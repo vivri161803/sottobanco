@@ -388,6 +388,7 @@ Accettazione:
   - agy: conversation 8eb09358-12be-4ae2-9b83-92de30a9a7c2, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati, nessun commento, suite verde (vitest 67, build web ok, Python 132).
   - esecutore: agy (tentativi 1)
   - Con la cache valida l'indice non si ricostruisce, ma i dati dei libri (`books`) si leggono ancora dallo snapshot al primo run: spostarli nel main thread è T14.
+  - Esito in Chromium headless (Playwright, server di sviluppo): tutti i 18 casi di `relate-check.html` "pass", compreso "graphIndex cache on OPFS" (firstCalls=1, secondCalls=0, identical=true). T13-A4 resta da confermare nel Chrome dell'autore.
 
 ## T14 · Ricerca reattiva e libri nel main thread [todo]
 
