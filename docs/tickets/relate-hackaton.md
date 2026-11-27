@@ -685,6 +685,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation f6b8782c-9b89-4efb-8d57-25cd3bd347ff, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelato invariato, nessun commento, suite verde (vitest 149, build web ok, Python 137).
   - esecutore: agy (tentativi 1)
+  - review: correttezza OK; conformità con 1 IMPORTANTE (se la seconda chiamata a `neighborhood` fallisce il replay resta bloccato al 100% e i rifiuti non sono gestiti). Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation f6b8782c-9b89-4efb-8d57-25cd3bd347ff, status SUCCESS, esito FATTO; verificato da me: solo `run.ts`, `loadExpanded` non rifiuta più (registra con `console.warn`, azzera la promise per riprovare), il replay arriva comunque allo stato finale; suite verde.
   - Prova in Chromium headless (catalogo della fixture): il replay parte a fine run e la barra va da 0 a 100 in circa 4 s; con `prefers-reduced-motion: reduce` è subito a 100 (stato finale); nessun errore in pagina. La schermata ha anche "Skip" e "Replay"; i libri più visitati sono quelli contati nei lotti di visite (più le raccomandazioni) e arrivano con la seconda chiamata a `neighborhood`.
 
 ## T25 · Testi reali del catalogo e font locali [todo]

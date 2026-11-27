@@ -246,9 +246,19 @@ function mountRunResult(
   const route = location.hash;
   const current = () => location.hash === route;
 
-  let expandedPromise: Promise<void> | null = null;
+  let expandedPromise: Promise<boolean> | null = null;
   const loadExpanded = () => {
-    expandedPromise ??= graph.load(graphNeighborhood(seedIds, extra, pathBridges));
+    if (!expandedPromise) {
+      const request = graph.load(graphNeighborhood(seedIds, extra, pathBridges)).then(
+        () => true,
+        (error: unknown) => {
+          if (expandedPromise === request) expandedPromise = null;
+          console.warn("Could not load expanded neighborhood:", error);
+          return false;
+        },
+      );
+      expandedPromise = request;
+    }
     return expandedPromise;
   };
 
@@ -391,8 +401,8 @@ function mountRunResult(
       replayProgress = 1;
       currentHeat = finalReplayState(batches, topBooks);
       paint();
-      void loadExpanded().then(() => {
-        if (!current() || token !== replayToken) return;
+      void loadExpanded().then((ok) => {
+        if (!ok || !current() || token !== replayToken) return;
         graph.refresh(graphOpts());
       });
       return;
@@ -437,8 +447,8 @@ function mountRunResult(
     phase = "idle";
     currentHeat = null;
     paint();
-    void loadExpanded().then(() => {
-      if (!current() || token !== replayToken) return;
+    void loadExpanded().then((ok) => {
+      if (!ok || !current() || token !== replayToken) return;
       graph.refresh(graphOpts());
     });
   };
@@ -474,7 +484,7 @@ function mountRunResult(
     startReplay(opts.initialGraph);
   } else {
     paint();
-    void loadExpanded().then(() => { if (current()) paint(); });
+    void loadExpanded().then((ok) => { if (ok && current()) paint(); });
   }
   void getBooks([...seedIds, ...recBooks, ...pathBooks]).then(() => {
     if (current() && phase !== "playing") paint();
