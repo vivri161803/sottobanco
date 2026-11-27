@@ -92,7 +92,7 @@ const PROBES: Probe[] = [
       const indexes = execute("SHOW INDEXES").filter((r) => json(r.labelsOrTypes) === json(["Work"]) && json(r.properties) === json(["key"]));
       const rows = execute("MATCH (w:Work {key: 'W2'}) RETURN w.title AS title");
       return {
-        pass: indexes.length > 0 && rows[0]?.title === "Red Sea",
+        pass: indexes.some((r) => r.type === "RANGE") && rows[0]?.title === "Red Sea",
         detail: `index ${json(indexes.map((r) => r.type))}, lookup ${json(rows)}`,
       };
     },
@@ -130,7 +130,11 @@ const PROBES: Probe[] = [
       });
       const stored = execute("MATCH (n:CheckVec8 {key: 'y'}) RETURN n.embedding AS e");
       const rows = execute("MATCH (n:CheckVec8) SEARCH n IN (VECTOR INDEX check_vec8 FOR $q LIMIT 2) SCORE AS score RETURN n.key AS key, score", { q: [0.1, 0.9, 0, 0] });
-      return { pass: rows[0]?.key === "y", detail: `stored ${json(stored[0]?.e)}, nearest to [0.1, 0.9, 0, 0]: ${json(rows)}` };
+      const storedType = (stored[0]?.e as { type?: string } | undefined)?.type;
+      return {
+        pass: storedType === "INTEGER8" && rows[0]?.key === "y",
+        detail: `stored ${json(stored[0]?.e)}, nearest to [0.1, 0.9, 0, 0]: ${json(rows)}`,
+      };
     },
   },
   {

@@ -57,9 +57,49 @@ function isolationCase(smoke: CheckCase): CheckCase {
   };
 }
 
+async function secondOpenCase(): Promise<CheckCase> {
+  const name = "second open of the same store is locked";
+  const first = await RelateDb.open("opfs://relate-check-lock");
+  try {
+    const second = await RelateDb.open("opfs://relate-check-lock");
+    second.free();
+    return { name, pass: false, detail: "second open succeeded: no lock" };
+  } catch (error) {
+    const message = String(error);
+    return { name, pass: /locked/.test(message), detail: `second open refused: ${message}` };
+  } finally {
+    first.free();
+  }
+}
+
+function beginCase(): CheckCase {
+  const name = "BEGIN is refused (commit per statement)";
+  const db = new RelateDb();
+  try {
+    const envelope = run(db, "BEGIN");
+    return { name, pass: Boolean(envelope.error), detail: envelope.error ? `BEGIN refused: ${envelope.error}` : "BEGIN accepted" };
+  } finally {
+    db.free();
+  }
+}
+
+async function caught(name: string, make: () => Promise<CheckCase> | CheckCase): Promise<CheckCase> {
+  try {
+    return await make();
+  } catch (error) {
+    return { name, pass: false, detail: String(error) };
+  }
+}
+
 async function allCases(): Promise<CheckCase[]> {
   const smoke = await opfsSmokeCase();
-  return [smoke, isolationCase(smoke), ...(await d10Cases())];
+  return [
+    smoke,
+    isolationCase(smoke),
+    ...(await d10Cases()),
+    await caught("second open of the same store is locked", secondOpenCase),
+    await caught("BEGIN is refused (commit per statement)", beginCase),
+  ];
 }
 
 allCases()
