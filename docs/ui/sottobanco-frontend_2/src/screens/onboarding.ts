@@ -1,0 +1,83 @@
+// Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
+import { state, type Provider } from "../app/state";
+import { BOOKS, bookById, authorName } from "../data/mock";
+import { GENRES } from "../data/genres";
+import type { GenreId } from "../types";
+import { coverHTML } from "../lib/cover";
+import { esc } from "../lib/explain";
+
+const LANGS = ["English", "Italian", "French", "Spanish", "German"];
+
+export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
+  let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
+  let query = "thorne";
+  let picked = ["OL1013W", "OL1004W", "OL1002W"];
+  let choice: Provider = "openrouter";
+
+  const results = () => {
+    const q = query.trim().toLowerCase();
+    return q ? BOOKS.filter((b) => b.title.toLowerCase().includes(q) || b.authors.some((a) => authorName(a).toLowerCase().includes(q))).slice(0, 5) : [];
+  };
+  const chip = (on: boolean, attrs: string, label: string, extra = "") => `<button class="sb-chip sb-chip--lg" aria-pressed="${on}" ${attrs}>${extra}${label}</button>`;
+
+  function stepHTML() {
+    if (step === 1) return `
+      <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from the last two years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
+      <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
+      <ul class="sb-pool sb-pool--boxed">${results().map((b) => { const on = picked.includes(b.id); return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.map(authorName).join(", "))} · ${b.year}</span></span>
+        <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${b.id}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`; }).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>
+      <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookById(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookById(id).title)}</span></span>`).join("")}</span>
+        <strong role="status" style="color:${picked.length >= 3 ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
+    if (step === 2) return `
+      <div class="sb-onb__intro"><h1 class="t-h1">Languages you read in</h1><p class="t-muted">Pick one or more. The catalogue has books in many languages; I'll lean towards these.</p></div>
+      <div class="g-wrap">${LANGS.map((l) => chip(state.languages.includes(l), `data-lang="${l}"`, l)).join("")}</div>
+      <div class="sb-choice" role="radiogroup" aria-label="How strict">
+        <button class="sb-choice__opt" role="radio" aria-checked="${!state.languagesStrict}" data-strict="0"><span class="sb-choice__title">Prefer these</span><span class="t-small t-muted">Books in other languages can still turn up, a little lower.</span></button>
+        <button class="sb-choice__opt" role="radio" aria-checked="${state.languagesStrict}" data-strict="1"><span class="sb-choice__title">Only these</span><span class="t-small t-muted">I never show you a book that isn't available in your languages.</span></button>
+      </div>`;
+    if (step === 3) return `
+      <div class="sb-onb__intro"><h1 class="t-h1">Genres you enjoy</h1><p class="t-muted">Only a preference: I'll still show you good books from other shelves.</p></div>
+      <div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => chip(state.genres.includes(g), `data-genre="${g}" style="--cover-bg:var(--g-${g})"`, GENRES[g].label, `<span class="sb-badge__swatch"></span>`)).join("")}</div>`;
+    const opts: [Provider, string, string, string][] = [
+      ["openrouter", "outbound", "OpenRouter", "Your own key. Fast; titles and paths go to OpenRouter."],
+      ["ollama", "on-device", "A local model", "Ollama or WebLLM on this device. Slower, nothing leaves."],
+      ["none", "pixie", "Skip for now", "Pixie and notes from the graph. You can add a model later in Settings."],
+    ];
+    return `
+      <div class="sb-onb__intro"><span class="sc t-faint">Optional</span><h1 class="t-h1 g-inline"><span class="sb-icon sb-icon--48 sb-icon--tog" style="--size:36px"></span>The bookseller who reasons</h1>
+      <p class="t-muted">ToG and the bookseller's notes use a language model. Pixie and the notes built from the graph never need one. If you connect a model, this is what it sees:</p></div>
+      <table class="sb-outflow"><tbody><tr><th scope="row">Leaves</th><td>the titles of your starting books, the paths in the graph, short descriptions of the candidates</td></tr><tr><th scope="row">Stays here</th><td>your full profile, your history, your library</td></tr></tbody></table>
+      <div class="sb-choice sb-choice--3" role="radiogroup" aria-label="Language model">${opts.map(([id, icon, title, desc]) => `
+        <button class="sb-choice__opt" role="radio" aria-checked="${choice === id}" data-llm="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--24 sb-icon--${icon}"></span>${title}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
+      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="sk-or-v1-example"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
+  }
+
+  function render() {
+    const blocked = (step === 1 && picked.length < 3) || (step === 2 && state.languages.length === 0);
+    main.className = "sb-onb";
+    main.innerHTML = `<div class="sb-onb__inner">
+      <header class="g-between" style="align-items:center"><span class="sb-brand"><span class="sb-icon sb-icon--logo"></span><span class="sb-brand__name">Sottobanco</span></span><span class="sc t-faint">Step ${step} of 4</span></header>
+      <div class="sb-steps" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${step}">${[1, 2, 3, 4].map((i) => `<span ${i <= step ? 'class="on"' : ""}></span>`).join("")}</div>
+      <section class="sb-onb__body">${stepHTML()}</section>
+      <footer class="sb-onb__foot">${step > 1 ? `<button class="sb-btn sb-btn--quiet" data-nav="-1">Back</button>` : "<span></span>"}
+        ${step < 4 ? `<button class="sb-btn sb-btn--primary sb-btn--lg" data-nav="1" ${blocked ? "disabled" : ""}>Next</button>` : `<button class="sb-btn sb-btn--primary sb-btn--lg" data-action="finish">${choice === "none" ? "Start without a model" : "Start"}</button>`}</footer>
+    </div>`;
+  }
+
+  main.onclick = (e) => {
+    const t = e.target as HTMLElement;
+    const nav = t.closest<HTMLElement>("[data-nav]")?.dataset.nav; if (nav) { step += Number(nav); return render(); }
+    const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick; if (pick) { picked = picked.includes(pick) ? picked.filter((x) => x !== pick) : [...picked, pick]; return render(); }
+    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
+    const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; return render(); }
+    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
+    const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { choice = llm; return render(); }
+    if (t.closest("[data-action='finish']")) {
+      state.provider = choice; state.onboarded = true;
+      state.pool = [...new Set([...picked, ...state.pool])];
+      location.hash = "#/new";
+    }
+  };
+  main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "onb-q") { query = t.value; const pos = t.selectionStart; render(); const el = main.querySelector<HTMLInputElement>("#onb-q")!; el.focus(); el.setSelectionRange(pos, pos); } };
+  render();
+}

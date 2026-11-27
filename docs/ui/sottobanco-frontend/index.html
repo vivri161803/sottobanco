@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sottobanco — components (step 1)</title>
+  <link rel="icon" href="/src/assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/icons.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/gallery.css">
+</head>
+<body>
+<main class="g-page">
+
+  <header class="g-head">
+    <div>
+      <p class="sc t-faint">Component gallery · step 1</p>
+      <div class="g-logo"><span class="sb-icon sb-icon--48 sb-icon--logo" role="img" aria-label="Sottobanco logo"></span><h1 class="t-display">Sottobanco</h1></div>
+      <p class="t-note t-muted">The best books for you from the last two years, without anyone knowing what you read.</p>
+    </div>
+    <p class="t-small t-muted g-head__aside">This page isn't the app: it's the catalogue of parts to build it with. Every <code class="t-mono">.sb-*</code> class lives in <code class="t-mono">src/styles/components.css</code>, colours in <code class="t-mono">tokens.css</code>, icons in <code class="t-mono">icons.css</code>.</p>
+  </header>
+
+  <!-- Marks -->
+  <section class="g-section" aria-labelledby="h-marks">
+    <h2 id="h-marks" class="t-h2">Logo, icons and imprints</h2>
+    <div class="g-grid4" data-render="icons"></div>
+    <div class="g-grid8" data-render="imprints"></div>
+  </section>
+
+  <!-- Covers -->
+  <section class="g-section" aria-labelledby="h-covers">
+    <h2 id="h-covers" class="t-h2">Typographic covers</h2>
+    <p class="t-small t-muted">Layout from <code class="t-mono">djb2(title) mod 4</code>, imprint from <code class="t-mono">(djb2(title) &gt;&gt; 3) mod 8</code>. Three sizes: <code class="t-mono">sm</code> 40×60, <code class="t-mono">md</code> 120×180, <code class="t-mono">lg</code> 240×360.</p>
+    <div class="g-row" data-render="schemes"></div>
+    <div class="g-row g-row--end" data-render="sizes"></div>
+    <div class="g-grid8" data-render="genres"></div>
+  </section>
+
+  <!-- Recommendation -->
+  <section class="g-section g-split" aria-labelledby="h-rec">
+    <div class="g-col">
+      <h2 id="h-rec" class="t-h2">Recommendation card · expanded</h2>
+      <article class="sb-rec sb-rec--expanded" aria-labelledby="rec1-title">
+        <span class="sb-rec__rank">1</span>
+        <div data-cover="OL1040W" data-size="md"></div>
+        <div class="sb-rec__main">
+          <h3 id="rec1-title" class="sb-rec__title">A Year Without Mail</h3>
+          <span class="sb-rec__meta">Owen Pike · 2025</span>
+          <div class="sb-rec__badges">
+            <span class="sb-badge" style="--cover-bg:var(--g-literary)"><span class="sb-badge__swatch"></span>Literary fiction</span>
+            <span class="sb-badge sb-badge--lang">EN</span><span class="sb-badge sb-badge--lang">IT</span>
+          </div>
+          <p class="sb-rec__blurb">A country postman's last year before the post office closes: the houses, the letters nobody writes any more, the people who wait anyway.</p>
+          <div class="sb-score" style="--v:1"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">1.00</span></div>
+        </div>
+        <div class="sb-rec__wide">
+          <p class="sb-rec__why">Because you picked <em>Nordljus</em> (62%) and <em>La stanza delle arance</em> (38%)</p>
+          <p class="sb-note">As in <cite>Nordljus</cite>, loneliness here travels by letter<button class="sb-note__ref" aria-expanded="true" aria-controls="c1" aria-label="Note 1" data-path="p1">1</button>; and it sits among the books that keep you company, next to <cite>La stanza delle arance</cite><button class="sb-note__ref" aria-expanded="false" aria-controls="c2" aria-label="Note 2" data-path="p2">2</button>.</p>
+          <div class="sb-note__claim" id="c1">
+            <span class="sb-note__kind"><span class="sb-note__num">1</span><span class="sb-kind sb-kind--subject"></span><span class="sc" style="color:var(--node-subject)">Shared subject</span></span>
+            <span class="sb-note__path"><em>Nordljus</em> <span class="sb-note__edge">—has subject→</span> <span class="sb-note__bridge">correspondence</span> <span class="sb-note__edge">←has subject—</span> <em>A Year Without Mail</em></span>
+            <span class="sb-note__hint">Only this path lights up on the graph.</span>
+          </div>
+          <div class="sb-note__claim" id="c2" hidden>
+            <span class="sb-note__kind"><span class="sb-note__num">2</span><span class="sb-kind sb-kind--list"></span><span class="sc" style="color:var(--node-list)">Same list</span></span>
+            <span class="sb-note__path"><em>La stanza delle arance</em> <span class="sb-note__edge">—in list→</span> <span class="sb-note__bridge">Books that keep you company</span> <span class="sb-note__edge">←in list—</span> <em>A Year Without Mail</em></span>
+          </div>
+        </div>
+        <div class="sb-rec__foot">
+          <span class="sb-badge sb-badge--llm">the bookseller's note · LLM</span>
+          <div class="sb-rec__actions">
+            <button class="sb-btn" aria-pressed="false" data-action="like"><span class="sb-icon sb-icon--add-book"></span><span data-label>I like it</span></button>
+            <button class="sb-btn sb-btn--quiet" data-action="dislike"><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>
+          </div>
+        </div>
+        <div class="sb-rec__foot"><div class="sb-toast" role="status" hidden><span data-toast-text></span><button class="sb-link-btn" data-action="undo">Undo</button></div></div>
+      </article>
+    </div>
+
+    <div class="g-col">
+      <h2 class="t-h2">Compact · the list of ten</h2>
+      <ol class="g-list" data-render="compact" aria-label="Recommendations"></ol>
+    </div>
+  </section>
+
+  <!-- Badges -->
+  <section class="g-section" aria-labelledby="h-badges">
+    <h2 id="h-badges" class="t-h2">Badges</h2>
+    <div class="g-grid4">
+      <div class="g-stack"><span class="sc t-faint">Algorithm</span><div class="g-wrap"><span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span><span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span><span class="sb-badge sb-badge--both"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span><span class="sb-icon sb-icon--16 sb-icon--tog"></span>both</span></div></div>
+      <div class="g-stack"><span class="sc t-faint">Source of the note</span><div class="g-wrap"><span class="sb-badge sb-badge--llm">the bookseller's · LLM</span><span class="sb-badge sb-badge--template">from the graph · template</span></div></div>
+      <div class="g-stack"><span class="sc t-faint">Language and genre</span><div class="g-wrap"><span class="sb-badge sb-badge--lang">IT</span><span class="sb-badge sb-badge--lang">EN</span><span class="sb-badge" style="--cover-bg:var(--g-scifi)"><span class="sb-badge__swatch"></span>Science fiction</span></div></div>
+      <div class="g-stack"><span class="sc t-faint">Kind of claim</span><div class="g-wrap"><span class="sb-badge"><span class="sb-kind sb-kind--author"></span>same author</span><span class="sb-badge"><span class="sb-kind sb-kind--subject"></span>shared subject</span><span class="sb-badge"><span class="sb-kind sb-kind--list"></span>same list</span><span class="sb-badge"><span class="sb-kind sb-kind--indirect"></span>indirect</span></div></div>
+    </div>
+  </section>
+
+  <!-- Seeds -->
+  <section class="g-section" aria-labelledby="h-seeds">
+    <div class="g-between"><h2 id="h-seeds" class="t-h2">Your starting books</h2><span class="t-small t-faint" data-render="weights-label"></span></div>
+    <div class="sb-seeds" data-render="seeds"></div>
+    <p class="sb-alert sb-alert--error" role="status" data-seed-warning hidden><span class="sb-alert__body"><span class="sb-alert__text" style="color:var(--accent-strong)">You need at least 3 starting books. <button class="sb-link-btn" data-action="reset-seeds">Bring back the suggested ones</button></span></span></p>
+    <p class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>Your sentence stays on this device: mood search runs locally.</p>
+  </section>
+
+  <section class="g-section g-split" aria-label="Ordered seeds and algorithm">
+    <div class="g-col">
+      <h2 class="t-h2">From my books · reorderable</h2>
+      <ol class="sb-seed-list" data-render="seed-rows"></ol>
+      <p class="t-micro t-faint">Keyboard: space to pick up, arrows to move, space to drop.</p>
+    </div>
+    <div class="g-col">
+      <div class="g-between"><h2 class="t-h2">Algorithm</h2><label class="t-small t-muted g-check"><input type="checkbox" checked data-action="toggle-key"> LLM key set up</label></div>
+      <div class="sb-algo" role="radiogroup" aria-label="Algorithm">
+        <button class="sb-algo__opt" role="radio" aria-checked="false" data-algo="pixie"><span class="sb-algo__name"><span class="sb-algo__radio"></span>Pixie<span class="sb-algo__icons"><span class="sb-icon sb-icon--24 sb-icon--pixie"></span></span></span><span class="sb-algo__desc">Explores the catalogue by affinity. Fast, all on your device.</span></button>
+        <button class="sb-algo__opt" role="radio" aria-checked="false" data-algo="tog" data-needs-key><span class="sb-algo__name"><span class="sb-algo__radio"></span>ToG<span class="sb-algo__icons"><span class="sb-icon sb-icon--24 sb-icon--tog"></span></span></span><span class="sb-algo__desc">An artificial bookseller reasons over the connections. Slower, uses the LLM.</span><span class="sb-algo__cta" hidden>Set up the LLM</span></button>
+        <button class="sb-algo__opt" role="radio" aria-checked="true" data-algo="both" data-needs-key><span class="sb-algo__name"><span class="sb-algo__radio"></span>Both<span class="sb-algo__icons"><span class="sb-icon sb-icon--24 sb-icon--pixie"></span><span class="sb-icon sb-icon--24 sb-icon--tog"></span></span></span><span class="sb-algo__desc">Compare the two on the same books.</span><span class="sb-algo__cta" hidden>Set up the LLM</span></button>
+      </div>
+      <div class="g-end"><button class="sb-btn sb-btn--primary sb-btn--lg" data-action="open-privacy">Recommend</button></div>
+    </div>
+  </section>
+
+  <!-- Search, privacy, details -->
+  <section class="g-section g-grid3" aria-label="Search, privacy and technical details">
+    <div class="g-stack">
+      <h2 class="t-h2">Search</h2>
+      <div class="sb-field">
+        <label class="sb-field__label" for="search">Search by title or author</label>
+        <input id="search" class="sb-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" value="lett" autocomplete="off">
+        <ul id="search-results" class="sb-results" role="listbox" data-render="results"></ul>
+      </div>
+      <div class="sb-field">
+        <label class="sb-field__label" for="hero">By mood</label>
+        <input id="hero" class="sb-input sb-input--hero" placeholder="What do you feel like reading?">
+      </div>
+    </div>
+    <div class="g-stack">
+      <h2 class="t-h2">Privacy indicator</h2>
+      <a class="sb-privacy" data-state="device" href="#settings-privacy"><span class="sb-privacy__state"><span class="sb-icon sb-icon--on-device"></span>Everything on device</span><span class="sb-privacy__version">ol-2025-2026-v1</span></a>
+      <a class="sb-privacy" data-state="remote" href="#settings-privacy"><span class="sb-privacy__state"><span class="sb-icon sb-icon--outbound"></span>LLM on · OpenRouter</span><span class="sb-privacy__version">ol-2025-2026-v1</span></a>
+      <a class="sb-privacy" data-state="local-llm" href="#settings-privacy"><span class="sb-privacy__state"><span class="sb-icon sb-icon--on-device"></span>Local LLM · Ollama</span><span class="sb-privacy__version">ol-2025-2026-v1</span></a>
+    </div>
+    <div class="g-stack">
+      <h2 class="t-h2">Technical details</h2>
+      <details class="sb-tech">
+        <summary class="sc">Technical details</summary>
+        <dl class="sb-tech__list">
+          <dt>algo</dt><dd>pixie</dd><dt>N · α · k</dt><dd>100000 · 0.5 · 10</dd><dt>rng_seed</dt><dd>42</dd>
+          <dt>steps</dt><dd>61230 (early stop)</dd><dt>duration</dt><dd>840 ms</dd><dt>LLM</dt><dd>0 calls</dd><dt>catalogue</dt><dd>ol-2025-2026-v1</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+
+  <!-- Graph and notebook -->
+  <section class="g-section g-split g-split--graph" aria-label="Graph and notebook">
+    <div class="g-col">
+      <div class="g-tabs" role="tablist" aria-label="Graph state" data-render="graph-tabs"></div>
+      <div class="sb-graph">
+        <div class="sb-graph__canvas" data-render="graph"></div>
+        <div class="sb-graph__zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Reset view">⤢</button></div>
+        <details class="sb-legend" open>
+          <summary class="sc">Legend</summary>
+          <div class="sb-legend__grid">
+            <svg width="20" height="14" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="#2A211B"/></svg><span>Book</span>
+            <svg width="20" height="14" aria-hidden="true"><circle cx="10" cy="7" r="5" fill="none" stroke="#A3432B" stroke-width="2"/></svg><span>Your starting book</span>
+            <svg width="20" height="14" aria-hidden="true"><circle cx="10" cy="7" r="5" fill="#DCE5EC" stroke="#3D6584" stroke-width="2"/></svg><span>Author</span>
+            <svg width="20" height="14" aria-hidden="true"><rect x="4" y="1" width="12" height="12" fill="#DFE5D3" stroke="#566A3A" stroke-width="1.5"/></svg><span>Subject</span>
+            <svg width="20" height="14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#F1E5C6" stroke="#82631E" stroke-dasharray="2 1.5"/></svg><span>List</span>
+            <svg width="20" height="14" aria-hidden="true"><line x1="1" y1="7" x2="19" y2="7" stroke="#8C7F72" stroke-dasharray="4 3"/></svg><span>in list</span>
+            <svg width="20" height="14" aria-hidden="true"><line x1="1" y1="7" x2="19" y2="7" stroke="#A3432B" stroke-width="3"/></svg><span>active path</span>
+          </div>
+        </details>
+      </div>
+      <div class="sb-replay" style="--p:.64">
+        <span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>
+        <span class="sb-replay__track" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64"><span class="sb-replay__fill"></span></span>
+        <span class="sb-replay__time">2.6 s / 4 s</span>
+        <button class="sb-btn sb-btn--sm sb-btn--quiet">Skip</button><button class="sb-btn sb-btn--sm sb-btn--quiet"><span class="sb-icon sb-icon--replay"></span>Replay</button>
+      </div>
+    </div>
+
+    <div class="g-col">
+      <h2 class="t-h2 g-inline"><span class="sb-icon sb-icon--24 sb-icon--tog"></span>The bookseller's notebook</h2>
+      <div class="sb-step">
+        <button class="sb-step__head" aria-expanded="false"><span class="sb-step__title"><span class="sc">Step 1 of 2</span><span class="sb-step__name">from your books to the bridges</span></span><span class="sb-step__sum">3 bridges · 4.1 s · reopen</span></button>
+      </div>
+      <div class="sb-step sb-step--active">
+        <div class="sb-step__head"><span class="sb-step__title"><span class="sc">Step 2 of 2</span><span class="sb-step__name">from the bridges to the books</span></span><span class="sb-step__status" role="status">in progress</span></div>
+        <div class="sb-step__body">
+          <span class="sc t-faint">Chosen bridges</span>
+          <div class="sb-bridges">
+            <span class="sb-kind sb-kind--subject"></span><span><strong>correspondence</strong> — <em>whoever writes letters writes to someone: that is the company you're after.</em></span><span class="sb-bridges__score">0.91</span>
+            <span class="sb-kind sb-kind--list"></span><span><strong>Books that keep you company</strong> — <em>a list made for exactly this mood.</em></span><span class="sb-bridges__score">0.86</span>
+            <span class="sb-kind sb-kind--author"></span><span><strong>Elias Thorne</strong> — <em>writes gentle loneliness, even in space.</em></span><span class="sb-bridges__score">0.74</span>
+          </div>
+          <div class="sb-pruned"><span class="sc">Set aside</span><s>islands 0.42</s><s>Grief and renewal 0.38</s><s>loneliness 0.35</s></div>
+          <details class="sb-cypher" open>
+            <summary>Cypher query run</summary>
+            <pre>MATCH (b:Bridge)&lt;-[r]-(c:Book)
+WHERE b.id IN $chosen AND NOT c.id IN $seen
+RETURN c.id, c.title, type(r), b.id
+LIMIT 60</pre>
+          </details>
+          <p class="t-note t-muted sb-pulse">The bookseller is thinking — step 2 of 2.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dialogs and states -->
+  <section class="g-section" aria-labelledby="h-states">
+    <h2 id="h-states" class="t-h2">Dialogs and states</h2>
+    <div class="g-wrap">
+      <button class="sb-btn" data-action="open-privacy"><span class="sb-icon sb-icon--outbound"></span>Open «LLM privacy notice»</button>
+      <button class="sb-btn sb-btn--danger" data-action="open-forget">Open «Forget everything»</button>
+    </div>
+    <div class="g-grid3">
+      <div class="sb-empty"><span class="sb-icon sb-icon--64 sb-icon--stamp sb-empty__glyph"></span><h3 class="t-h3">The shelf is empty</h3><p class="t-muted">Books you liked end up here. You'll need them to start from your own books.</p><a class="sb-btn sb-btn--primary" href="#search"><span class="sb-icon sb-icon--add-book"></span>Add a book</a></div>
+      <div class="sb-empty"><span class="sb-icon sb-icon--64 sb-icon--replay sb-empty__glyph"></span><h3 class="t-h3">No sessions yet</h3><p class="t-muted">Every time you ask for a recommendation, you'll find it here with its graph to replay.</p><a href="#counter">Go to the counter</a></div>
+      <div class="sb-empty"><span class="sb-empty__glyph" aria-hidden="true">¶</span><h3 class="t-h3">Your profile writes itself as you read</h3><p class="t-muted">Once you mark a few books «I like it», the subjects and authors that keep coming back show up here.</p></div>
+    </div>
+    <div class="g-split">
+      <div class="g-col">
+        <p class="t-note g-inline" role="status"><span class="sb-icon sb-icon--24 sb-icon--tog"></span>The bookseller is thinking — step 1 of 2.</p>
+        <div class="sb-skel" aria-hidden="true"><span style="width:14px;height:20px"></span><span style="width:40px;height:60px"></span><span class="sb-skel__lines"><span style="height:14px;width:70%"></span><span style="width:40%"></span><span style="width:90%"></span></span></div>
+        <div class="sb-skel" aria-hidden="true"><span style="width:14px;height:20px"></span><span style="width:40px;height:60px"></span><span class="sb-skel__lines"><span style="height:14px;width:55%"></span><span style="width:35%"></span><span style="width:85%"></span></span></div>
+      </div>
+      <div class="g-col">
+        <div class="sb-alert" role="status"><span class="sc sb-alert__tag">Fallback</span><span class="sb-alert__body"><span class="sb-alert__title">I couldn't find enough connections: here's what Pixie found.</span><span class="sb-alert__text">ToG stopped at step 2 with 3 candidates out of 10.</span></span></div>
+        <div class="sb-alert sb-alert--error" role="alert"><span class="sc sb-alert__tag">Error</span><span class="sb-alert__body"><span class="sb-alert__title">OpenRouter isn't responding.</span><span class="sb-alert__text">Step 1 is saved. You can try again, or see right away what Pixie finds — it doesn't use the network.</span><span class="g-wrap"><button class="sb-btn sb-btn--primary sb-btn--sm"><span class="sb-icon sb-icon--replay"></span>Try again</button><button class="sb-btn sb-btn--sm"><span class="sb-icon sb-icon--pixie"></span>Show Pixie</button></span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="colophon"><span class="sc">Colophon</span><span>Newsreader · IBM Plex Sans · IBM Plex Mono — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>
+</main>
+
+<dialog class="sb-dialog" id="dlg-privacy" aria-labelledby="dlg-privacy-t">
+  <form method="dialog" class="sb-dialog__body">
+    <span class="sb-dialog__eyebrow g-inline"><span class="sb-icon sb-icon--outbound"></span><span class="sc">First call to the bookseller</span></span>
+    <h2 id="dlg-privacy-t" class="t-h2">To reason, ToG sends a few things to OpenRouter</h2>
+    <table class="sb-outflow"><tbody>
+      <tr><th scope="row">Leaves</th><td>your sentence, the titles of your starting books, the paths in the graph, title and short description of the candidates</td></tr>
+      <tr><th scope="row">Stays here</th><td>your full profile, your history, your library, the books you excluded</td></tr>
+    </tbody></table>
+    <p class="t-small t-muted">I'll only ask this once. You can change your mind in Settings › Privacy.</p>
+    <div class="sb-dialog__actions"><button class="sb-btn" value="pixie" autofocus><span class="sb-icon sb-icon--pixie"></span>Use Pixie only</button><button class="sb-btn sb-btn--primary" value="ok">Continue</button></div>
+  </form>
+</dialog>
+
+<dialog class="sb-dialog" id="dlg-forget" aria-labelledby="dlg-forget-t">
+  <form method="dialog" class="sb-dialog__body">
+    <span class="sc t-faint">Profile</span>
+    <h2 id="dlg-forget-t" class="t-h2">Forget everything?</h2>
+    <p>I'll delete from this device your library, the books you excluded, your history, your reading profile and the LLM key.</p>
+    <p class="t-small t-muted">This can't be undone. The catalogue stays: you won't need to download it again.</p>
+    <div class="sb-field"><label class="sb-field__label" for="forget-confirm">Type «forget» to confirm</label><input id="forget-confirm" class="sb-input" autocomplete="off"></div>
+    <div class="sb-dialog__actions"><button class="sb-btn" value="keep" autofocus>Keep everything</button><button class="sb-btn sb-btn--danger" value="forget" disabled data-forget-confirm>Forget everything</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

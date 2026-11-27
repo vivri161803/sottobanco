@@ -1,0 +1,55 @@
+// Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
+import { state } from "../app/state";
+import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
+import { GENRES } from "../data/genres";
+import type { GenreId } from "../types";
+
+const LANGS = ["English", "Italian", "French", "Spanish", "German"];
+
+export function mountProfile(main: HTMLElement) {
+  function group(title: string, glyph: string, items: [string, number][], note: string) {
+    const kept = items.filter(([l]) => !state.removedProfile.has(l)); const max = Math.max(...items.map(([, n]) => n));
+    return `<div class="sb-summary__card"><h2 class="t-h3 g-inline"><span class="sb-kind ${glyph}"></span>${title}</h2>
+      <ul class="sb-evidence">${kept.map(([l, n]) => `<li><span>${l}</span><span class="sb-dist__track"><span class="sb-dist__fill" style="--v:${n / max}"></span></span><span class="sb-dist__n">${n}</span><button class="sb-evidence__x" data-forget-item="${l}" aria-label="Remove ${l}">×</button></li>`).join("")}</ul>
+      <span class="t-micro t-faint">${note}</span></div>`;
+  }
+  function render() {
+    main.className = "sb-main sb-main--narrow";
+    main.innerHTML = `
+      <header class="sb-screen-head"><span class="sc sb-eyebrow">Profile</span><h1 class="t-h1">Your reading profile</h1><p class="t-muted" style="max-width:640px">Built from the books you liked, by counting what they share in the graph. Remove anything that doesn't sound like you: I'll stop leaning on it.</p></header>
+      <section class="sb-two">${group("Subjects that keep coming back", "sb-kind--subject", PROFILE_SUBJECTS, "Counted over the books you liked and the books in your pool.")}${group("Authors you return to", "sb-kind--author", PROFILE_AUTHORS, "Removing an author doesn't exclude their books.")}</section>
+      <section class="g-section"><h2 class="t-h2">Preferences</h2><div class="sb-two">
+        <div class="g-col"><strong class="t-small">Languages</strong><div class="g-wrap">${LANGS.map((l) => `<button class="sb-chip sb-chip--lg" aria-pressed="${state.languages.includes(l)}" data-lang="${l}">${l}</button>`).join("")}</div>
+          <label class="g-check t-small t-muted"><input type="checkbox" ${state.languagesStrict ? "checked" : ""} data-strict> Only show books available in these languages</label></div>
+        <div class="g-col"><strong class="t-small">Genres you enjoy <span class="t-faint" style="font-weight:400">· a preference, not a filter</span></strong><div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => `<button class="sb-chip" aria-pressed="${state.genres.includes(g)}" data-genre="${g}" style="--cover-bg:var(--g-${g})"><span class="sb-badge__swatch"></span> ${GENRES[g].label}</button>`).join("")}</div></div>
+      </div></section>
+      <section class="g-section sb-rule-top"><h2 class="t-h2">Your data</h2><p class="t-muted">Everything here lives in this browser: library, history, profile, the LLM key. Export it to keep a copy or move it to another computer.</p>
+        <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div></section>
+      <footer class="colophon"><span class="sc">Colophon</span><span>From ${state.pool.length} books in your library and ${state.liked.size} you liked — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>
+      <dialog class="sb-dialog" id="dlg-forget" aria-labelledby="dlg-forget-t"><form method="dialog" class="sb-dialog__body">
+        <h2 id="dlg-forget-t" class="t-h2">Forget everything?</h2>
+        <p>I'll delete from this device your library (${state.pool.length} books), the ${state.excluded.size} excluded books, your history, your reading profile and the LLM key.</p>
+        <p class="t-small t-muted">This can't be undone. The catalogue stays: you won't need to download it again.</p>
+        <div class="sb-field"><label class="sb-field__label" for="forget-confirm">Type «forget» to confirm</label><input id="forget-confirm" class="sb-input" autocomplete="off"></div>
+        <div class="sb-dialog__actions"><button class="sb-btn" value="keep" autofocus>Keep everything</button><button class="sb-btn sb-btn--danger" value="forget" disabled data-forget-confirm>Forget everything</button></div>
+      </form></dialog>`;
+  }
+  main.onclick = (e) => {
+    const t = e.target as HTMLElement;
+    const item = t.closest<HTMLElement>("[data-forget-item]")?.dataset.forgetItem; if (item) { state.removedProfile.add(item); return render(); }
+    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
+    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
+    if (t.closest("[data-action='export']")) {
+      const data = { library: state.pool, liked: [...state.liked], excluded: [...state.excluded], languages: state.languages, genres: state.genres };
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = "sottobanco-my-data.json"; a.click(); return;
+    }
+    if (t.closest("[data-action='forget']")) {
+      const dlg = main.querySelector<HTMLDialogElement>("#dlg-forget")!;
+      dlg.onclose = () => { if (dlg.returnValue === "forget") { state.pool = []; state.liked.clear(); state.excluded.clear(); state.removedProfile.clear(); state.provider = "none"; state.onboarded = false; location.hash = "#/onboarding"; } };
+      dlg.showModal();
+    }
+  };
+  main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "forget-confirm") main.querySelector<HTMLButtonElement>("[data-forget-confirm]")!.disabled = t.value.trim().toLowerCase() !== "forget"; };
+  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; } };
+  render();
+}

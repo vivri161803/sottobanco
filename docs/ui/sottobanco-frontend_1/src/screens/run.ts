@@ -1,0 +1,146 @@
+// Run and results: graph on the left (~55%), the ten books on the right, notebook under the graph for ToG.
+import { state } from "../app/state";
+import { bookById, authorName, SESSION_A } from "../data/mock";
+import { GENRES, LANG_LABEL } from "../data/genres";
+import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockRec } from "../data/session-a";
+import { coverHTML } from "../lib/cover";
+import { formatNum } from "../lib/weights";
+import { esc, explanationHTML, claimHTML } from "../lib/explain";
+import { runGraphSVG } from "../lib/graph-svg";
+
+type Tab = "pixie" | "tog";
+const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
+
+export function mountRun(main: HTMLElement, params: URLSearchParams) {
+  const algo = (params.get("algo") ?? "both") as "pixie" | "tog" | "both";
+  const ui = { tab: (algo === "tog" || (algo === "both" && params.get("tab") === "tog") ? "tog" : "pixie") as Tab, sel: 1 as number | null, claim: "c1" as string | null, openStep: 2 };
+  const recsFor = (t: Tab): MockRec[] => (t === "pixie" ? PIXIE_A : TOG_A);
+
+  function render() {
+    const recs = recsFor(ui.tab);
+    main.className = "sb-main";
+    main.innerHTML = `
+      <header class="sb-run-head">
+        <div class="sb-run-head__top"><span class="sc sb-eyebrow">By mood · ${RUN_A.date}</span>${algoBadge()}</div>
+        <h1 class="sb-quote">“${esc(SESSION_A.phrase)}”</h1>
+        <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${SEEDS_A.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookById(s.id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookById(s.id).title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
+      </header>
+      ${tabsHTML()}
+      <div class="sb-run">
+        <section class="sb-run__graph" aria-label="Graph">
+          <div class="sb-graph">
+            <div class="sb-graph__canvas">${runGraphSVG({ algo: ui.tab, seeds: SEEDS_A.map((s) => s.id), recs, selected: ui.sel, claim: ui.claim,
+              chosen: TOG_STEPS_A.flatMap((st) => st.chosen.map((c) => c.id)), pruned: ["subject:isole", "subject:cucina"] })}</div>
+            <div class="sb-graph__zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Reset view">⤢</button></div>
+            <div class="sb-graph__key" aria-hidden="true"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="#FBF8F1" stroke="#A3432B" stroke-width="2"/></svg>your book</span><span><span class="sb-kind sb-kind--author"></span>author</span><span><span class="sb-kind sb-kind--subject"></span>subject</span><span><span class="sb-kind sb-kind--list"></span>list</span></div>
+          </div>
+          ${ui.tab === "pixie" ? replayHTML() : notebookHTML()}
+        </section>
+        <section class="sb-run__list" aria-labelledby="list-h">
+          <div class="sb-list-head"><h2 id="list-h" class="t-h2">Here are ten books for you.</h2><span class="t-micro t-faint">${ui.tab === "pixie" ? `Pixie · ${formatNum(RUN_A.pixie.durationMs / 1000)} s · on this device` : `ToG · ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s · ${RUN_A.tog.llmCalls} LLM calls`}</span></div>
+          <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
+          ${techHTML()}
+        </section>
+      </div>
+      <footer class="colophon"><span class="sc">Colophon</span><span>Every note points to a real path in the graph — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+  }
+
+  const algoBadge = () => algo === "both"
+    ? `<span class="sb-badge sb-badge--both"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span><span class="sb-icon sb-icon--16 sb-icon--tog"></span>Both</span>`
+    : `<span class="sb-badge sb-badge--${algo}"><span class="sb-icon sb-icon--16 sb-icon--${algo}"></span>${algo === "pixie" ? "Pixie" : "ToG"}</span>`;
+
+  function tabsHTML() {
+    if (algo !== "both") return "";
+    const common = PIXIE_A.filter((p) => TOG_A.some((t) => t.book === p.book)).length;
+    return `<div class="sb-tabs" role="tablist" aria-label="Results">
+      <button class="sb-tab" role="tab" aria-selected="${ui.tab === "pixie"}" data-tab="pixie"><span class="sb-icon sb-icon--pixie"></span>Pixie</button>
+      <button class="sb-tab" role="tab" aria-selected="${ui.tab === "tog"}" data-tab="tog"><span class="sb-icon sb-icon--tog"></span>ToG</button>
+      <a class="sb-tab" role="tab" aria-selected="false" href="#/compare/a">Compare · ${common} in common</a>
+    </div>`;
+  }
+
+  const replayHTML = () => `
+    <div class="sb-replay" style="--p:1"><span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>
+      <span class="sb-replay__track" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="sb-replay__fill"></span></span>
+      <span class="sb-replay__time">4 s / 4 s</span><button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="replay"><span class="sb-icon sb-icon--replay"></span>Replay</button></div>
+    <p class="t-micro t-faint">The walk took ${formatNum(RUN_A.pixie.durationMs / 1000)} s over ${RUN_A.pixie.steps.toLocaleString("en")} steps; it's replayed slowly so you can watch the nodes warm up from your books.</p>`;
+
+  function notebookHTML() {
+    return `<div class="sb-notebook"><h2 class="t-h3 g-inline"><span class="sb-icon sb-icon--24 sb-icon--tog"></span>The bookseller's notebook</h2>
+      ${TOG_STEPS_A.map((st) => { const open = ui.openStep === st.i; return `
+        <div class="sb-step ${open ? "sb-step--active" : ""}">
+          <button class="sb-step__head" aria-expanded="${open}" data-step="${st.i}"><span class="sb-step__title"><span class="sc">Step ${st.i} of 2</span><span class="sb-step__name">${st.title}</span></span><span class="sb-step__sum">${st.chosen.length} bridges · ${st.seconds} s${open ? "" : " · reopen"}</span></button>
+          ${open ? `<div class="sb-step__body"><span class="sc t-faint">Chosen bridges</span>
+            <div class="sb-bridges">${st.chosen.map((b) => `<span class="sb-kind ${KIND_GLYPH[b.kind]}"></span><span><strong>${esc(b.label)}</strong> — <em>${esc(b.why)}</em></span><span class="sb-bridges__score">${formatNum(b.score)}</span>`).join("")}</div>
+            <div class="sb-pruned"><span class="sc">Set aside</span>${st.pruned.map((p) => `<s>${esc(p.label)} ${formatNum(p.score)}</s>`).join("")}</div>
+            <span class="t-small t-muted">${st.entered} books entered the pool.</span>
+            <details class="sb-cypher"><summary>Cypher query run</summary><pre>${esc(st.cypher)}</pre></details></div>` : ""}
+        </div>`; }).join("")}
+      <p class="t-micro t-faint">Reopening a step takes the graph back to that moment. ${RUN_A.tog.llmCalls} LLM calls · ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s.</p></div>`;
+  }
+
+  function recHTML(r: MockRec) {
+    const b = bookById(r.book); const isSel = ui.sel === r.rank; const liked = state.liked.has(r.book);
+    if (state.excluded.has(r.book)) return `<li><article class="sb-rec" data-rank="${r.rank}" style="opacity:.7"><span class="sb-rec__rank">${r.rank}</span>${coverHTML(b, "sm")}
+      <div class="sb-rec__main"><span class="sb-rec__title"><s>${esc(b.title)}</s></span><span class="t-small t-muted">Not for you: I won't suggest it again.</span></div>
+      <div class="sb-rec__foot"><button class="sb-link-btn" data-undo-exclude="${r.book}">Undo</button></div></article></li>`;
+    const why = [...new Set(r.claims.map((c) => bookById(c.seed).title))].map((t) => `<em>${esc(t)}</em>`).join(" and ");
+    return `<li><article class="sb-rec" ${isSel ? 'aria-current="true"' : ""} data-rank="${r.rank}">
+      <span class="sb-rec__rank">${r.rank}</span>${coverHTML(b, "sm")}
+      <button class="sb-rec__pick" data-pick="${r.rank}" aria-expanded="${isSel}">
+        <span class="sb-rec__title">${esc(b.title)}</span>
+        <span class="sb-rec__meta">${esc(b.authors.map(authorName).join(", "))} · ${GENRES[b.genre].label} · ${b.languages.map((l) => LANG_LABEL[l]).join(" · ")}</span>
+        <span class="sb-score" style="--v:${r.score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(r.score)}</span></span>
+      </button>
+      <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, isSel ? ui.claim : null)}</p>
+      ${isSel ? `<div class="sb-rec__more">
+        <p class="t-small t-muted">${esc(b.blurb)}</p>
+        <span class="sb-rec__why">Because you picked ${why}</span>
+        ${r.claims.map((c) => claimHTML(c, r.book, ui.claim !== c.id)).join("")}
+        <div class="g-between" style="align-items:center">
+          <span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span>
+          <span class="sb-rec__actions">
+            <button class="sb-btn sb-btn--sm" aria-pressed="${liked}" data-like="${r.book}"><span class="sb-icon sb-icon--add-book"></span>${liked ? "In your library" : "I like it"}</button>
+            <button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.book}"><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>
+          </span>
+        </div>
+        ${r.explanation.fallback ? `<span class="t-micro t-faint">The bookseller's note didn't match the graph: this one is built from the graph.</span>` : ""}
+      </div>` : ""}
+    </article></li>`;
+  }
+
+  function techHTML() {
+    const rows = ui.tab === "pixie"
+      ? [["algo", "pixie"], ["params", RUN_A.pixie.params], ["steps", `${RUN_A.pixie.steps} (early stop)`], ["duration", `${RUN_A.pixie.durationMs} ms`], ["LLM", `${RUN_A.pixie.llmCalls} call · notes only`], ["catalogue", "ol-2025-2026-v1"]]
+      : [["algo", "tog"], ["params", RUN_A.tog.params], ["model", RUN_A.tog.model], ["LLM", `${RUN_A.tog.llmCalls} calls`], ["duration", `${RUN_A.tog.durationMs} ms`], ["catalogue", "ol-2025-2026-v1"]];
+    return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
+  }
+
+  main.onclick = (e) => {
+    const t = e.target as HTMLElement;
+    const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
+    if (tab) { ui.tab = tab as Tab; ui.sel = 1; ui.claim = "c1"; return render(); }
+    const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick;
+    if (pick) { const n = Number(pick); ui.sel = ui.sel === n ? null : n; ui.claim = "c1"; return render(); }
+    const ref = t.closest<HTMLElement>(".sb-note__ref");
+    if (ref) { const rank = Number(ref.closest<HTMLElement>("[data-rank]")!.dataset.rank); const id = ref.dataset.claim!;
+      if (ui.sel === rank && ui.claim === id) ui.claim = null; else { ui.sel = rank; ui.claim = id; } return render(); }
+    const step = t.closest<HTMLElement>("[data-step]")?.dataset.step;
+    if (step) { ui.openStep = ui.openStep === Number(step) ? 0 : Number(step); return render(); }
+    const like = t.closest<HTMLElement>("[data-like]")?.dataset.like;
+    if (like) { state.liked.has(like) ? state.liked.delete(like) : state.liked.add(like); return render(); }
+    const ex = t.closest<HTMLElement>("[data-exclude]")?.dataset.exclude;
+    if (ex) { state.excluded.add(ex); state.liked.delete(ex); return render(); }
+    const undo = t.closest<HTMLElement>("[data-undo-exclude]")?.dataset.undoExclude;
+    if (undo) { state.excluded.delete(undo); return render(); }
+  };
+  // Keyboard: up/down on a result moves the selection and lights its paths.
+  main.onkeydown = (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key) || !(e.target as HTMLElement).closest("[data-pick]")) return;
+    e.preventDefault();
+    const n = Math.min(10, Math.max(1, (ui.sel ?? 1) + (e.key === "ArrowDown" ? 1 : -1)));
+    ui.sel = n; ui.claim = "c1"; render();
+    main.querySelector<HTMLElement>(`[data-pick="${n}"]`)?.focus();
+  };
+  render();
+}
