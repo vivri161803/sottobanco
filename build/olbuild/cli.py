@@ -8,7 +8,7 @@ from olbuild.derive import Encoder
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
-from olbuild.parse import attach_editions, iter_works, parse_authors, parse_lists
+from olbuild.parse import attach_editions, fill_works, iter_works, parse_authors, parse_lists, slim_work
 from olbuild.perimeter import in_window, passes_quality
 from olbuild.spike import SPIKE_FIRST_YEAR, spike_stats
 
@@ -54,10 +54,11 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
         if work.first_publish_year is not None and work.first_publish_year < floor:
             early_years[work.key] = None
         else:
-            works[work.key] = work
+            works[work.key] = slim_work(work)
     edition_works = attach_editions(paths["editions"], works, stats, list_editions, early_years)
     quality_works = works
     works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
+    fill_works(paths["works"], works)
     wanted_authors = {a for w in works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
     graph = build_graph(works, author_names, lists, edition_works, encode=encode)

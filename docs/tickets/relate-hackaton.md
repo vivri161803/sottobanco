@@ -177,6 +177,9 @@ Accettazione:
   - `year_changes` conta i work che con le sole edition sarebbero nella finestra: `changed` se `first_publish_date` cambia l'anno, `left_window` se li fa uscire.
   - Liste reali (dump 2026-10-31): 272.921 liste, 0 righe rotte; seed: 1.269.358 edition, 1.098.787 work, 49.118 autori (ignorati), 2.487 nella forma `{"thing": {"key": …}, "notes": …}` (non lette, 0,1%), alcune centinaia di stringhe `subject:`/`person:` (ignorate).
   - Dump: scaricati da archive.org in `build/dumps/` (lists, reading-log, authors, works, editions del 2026-10-31); il dump del reading log esiste (125 MB).
+  - review: correttezza OK; conformità con 2 IMPORTANTI: (1) il campione dei generi non diceva da dove viene il genere, e senza encoder nella CLI (arriva in T6) le soglie 0,80 e 0,95 di D6 non entrano in gioco; (2) i work senza `first_publish_date` restavano in memoria interi. Corretti in fix(T5): ogni voce di `genre_sample` ha `source` (`keyword`, `embedding`, `none`); la prima lettura dei works tiene solo chiave e anni (`slim_work`), e titolo, descrizione, subject e autori si rileggono con una seconda passata solo per i work nella finestra (`fill_works`).
+  - Misura sui dump reali (primo pezzo del dump dei works, 1,64 M righe): 42.745 work tenuti, 8.573 scartati in anticipo, picco 46 MB (circa 600 byte per work); quasi nessun work ha `first_publish_date`. Stima sul dump intero: circa 1,1 M work tenuti, circa 700 MB.
+  - Le soglie di D6 (0,80 e 0,95) non si possono controllare finché la CLI non ha l'encoder: il controllo a mano di T5-A3 copre ora solo le parole chiave; quello delle soglie si rimanda a dopo T6.
 
 ## T6 · Embedding dei libri nella build [todo]
 

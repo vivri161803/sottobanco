@@ -11,7 +11,7 @@ BLURB_CHARS = 300
 PLACEHOLDER_AUTHORS = {"anonymous", "unknown", "various", "collectif", "n/a"}
 
 
-@dataclass
+@dataclass(slots=True)
 class Work:
     key: str
     title: str
@@ -75,7 +75,7 @@ def make_blurb(description: str) -> str:
     return (cut[:space] if space > 0 else cut).rstrip() + "…"
 
 
-def iter_works(path: Path, stats: DumpStats) -> Iterator[Work]:
+def iter_works(path: Path, stats: DumpStats | None) -> Iterator[Work]:
     for record in iter_records(path, stats):
         key = record.get("key")
         title = record.get("title")
@@ -100,6 +100,28 @@ def iter_works(path: Path, stats: DumpStats) -> Iterator[Work]:
 
 def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
     return {work.key: work for work in iter_works(path, stats)}
+
+
+def slim_work(work: Work) -> Work:
+    return Work(
+        key=work.key,
+        title="",
+        description="",
+        subjects=[],
+        author_keys=[],
+        first_publish_year=work.first_publish_year,
+    )
+
+
+def fill_works(path: Path, works: dict[str, Work]) -> None:
+    for full in iter_works(path, None):
+        work = works.get(full.key)
+        if work is None:
+            continue
+        work.title = full.title
+        work.description = full.description
+        work.subjects = full.subjects
+        work.author_keys = full.author_keys
 
 
 def attach_editions(

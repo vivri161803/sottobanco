@@ -1,6 +1,7 @@
 import random
 from collections import Counter
 
+from olbuild.derive import keyword_genre
 from olbuild.graph import Graph
 from olbuild.parse import OLList, Work, list_work_keys
 
@@ -63,13 +64,21 @@ def top_authors(graph: Graph) -> list[dict]:
     return [{"key": key, "name": graph.author_names[key], "degree": degrees[key]} for key in ranked]
 
 
+def genre_source(label: str, genre: str) -> str:
+    if keyword_genre(label) is not None:
+        return "keyword"
+    return "embedding" if genre != "other" else "none"
+
+
 def genre_sample(graph: Graph) -> list[dict]:
     keys = sorted(graph.subject_labels)
     chosen = random.Random(SAMPLE_SEED).sample(keys, min(GENRE_SAMPLE, len(keys)))
-    return [
-        {"subject": graph.subject_labels[key], "key": key, "genre": graph.subject_genres.get(key, "other")}
-        for key in sorted(chosen)
-    ]
+    sample = []
+    for key in sorted(chosen):
+        label = graph.subject_labels[key]
+        genre = graph.subject_genres.get(key, "other")
+        sample.append({"subject": label, "key": key, "genre": genre, "source": genre_source(label, genre)})
+    return sample
 
 
 def spike_stats(
