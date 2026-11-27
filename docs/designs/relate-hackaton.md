@@ -317,7 +317,7 @@ Ogni run produce un solo oggetto JSON, che serve l'interfaccia, l'LLM, la visual
       "explanation": {"source": "template", "text": "Because you chose Book A: same author as Book A.", "cited": ["c1"]}
     }
   ],
-  "trace": {"kind": "pixie", "steps_total": 61230, "early_stopped": true}
+  "trace": {"kind": "pixie", "steps_total": 61230, "steps_per_seed": {"OL111W": 41000}, "early_stopped": true}
 }
 ```
 
@@ -361,7 +361,7 @@ w(b, p) = \omega_{\text{lang}}(p) \cdot \omega_{\text{genre}}(p), \qquad \omega_
 
 ### Budget per seed
 
-C è `max_work_degree`, il grado massimo tra i libri del grafo potato. Il fattore s\_q cresce meno che linearmente con il grado, così anche i seed con pochi archi ricevono passi.
+C è `max_work_degree`, il grado massimo tra i libri del grafo potato. La formula è quella del paper. Con i 3–10 archi per libro attesi, s\_q è quasi proporzionale al grado: un seed con pochi archi e in fondo all'ordine riceve pochi passi (circa il 7% di N per un terzo seed con 3 archi contro un primo con 10) e può restare sotto τ. Lo si accetta per restare fedeli al paper; ogni run registra in `trace` i passi N\_q di ogni seed, così l'effetto si vede. Decisione dell'autore del 27 novembre.
 
 ```latex
 s_q = |E(q)| \cdot \left(C - \log |E(q)|\right), \qquad N_q = N \cdot \frac{w_q \, s_q}{\sum_{r \in Q} w_r \, s_r}
@@ -466,7 +466,7 @@ Tutte in JSON mode tramite il client `llm`. Ogni prompt contiene l'intento e i c
 | Potatura dei libri | Passo 4 di ogni meta-hop | `{"books": [{"id": "OL…W", "score": 0.3, "why": "…"}], "sufficient": false}` |
 | Ranking finale | Fine del run | `{"rec": [{"id": "OL…W", "text": "…", "cited": ["c3"]}]}` |
 
-I punteggi di una chiamata sommano a 1, come nel paper. Con il batch tutti i candidati di un passo stanno nella stessa chiamata, quindi i punteggi sono confrontabili tra beam. Temperatura 0,4 nelle potature e 0 nel ranking. La risposta del ranking passa dagli stessi controlli dell'explainer: un libro con citazioni non valide prende il template.
+I punteggi di una chiamata sommano a 1, come nel paper. Con il batch tutti i candidati di un passo stanno nella stessa chiamata, quindi i punteggi sono confrontabili tra beam. Tra chiamate diverse no: con 30 candidati un buon libro prende circa 0,03, con 5 circa 0,2. Per questo, prima della media geometrica, ogni punteggio si moltiplica per il numero di candidati della sua chiamata: 1 vuol dire "nella media", e il prompt resta quello del paper. Decisione dell'autore del 27 novembre. Temperatura 0,4 nelle potature e 0 nel ranking. La risposta del ranking passa dagli stessi controlli dell'explainer: un libro con citazioni non valide prende il template.
 
 ### Costi
 
@@ -727,7 +727,9 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | ToG | Pool vuoto | `recommendations: []`; la UI mostra Pixie con l'avviso (D26) |
 | ToG | Ranking finale fallito due volte con pool non vuoto | Libri del pool in ordine di punteggio del cammino, template, `fallback = true` |
 | ToG | Id sconosciuto nella risposta di una potatura | Scartato, nessun errore |
-| ToG | Cammino di un meta-hop con punteggi 0,5 e 0,5; cammino di due meta-hop con 0,5, 0,5, 0,5 e 0,5 | Punteggio 0,5 per entrambi (media geometrica, D18) |
+| ToG | Cammino di un meta-hop con punteggi riscalati 0,5 e 0,5; cammino di due meta-hop con 0,5, 0,5, 0,5 e 0,5 | Punteggio 0,5 per entrambi (media geometrica, D18) |
+| ToG | Potatura dei libri con 4 candidati e punteggi 0,4, 0,3, 0,2, 0,1 | Punteggi riscalati 1,6, 1,2, 0,8, 0,4 (D18) |
+| Pixie | Run sulla fixture | `trace.steps_per_seed` ha una voce per seed e la somma è `steps_total` |
 | `userStore` | Un "non mi piace" | Il work entra in `exclude` della sessione seguente |
 | `state` | Provider `openai-compatible` con `baseUrl` `https://api.example.com/v1`, poi `http://localhost:8080/v1` | `privacyState()` = `remote`, poi `local-llm` (D35) |
 | `counter` | Pixie con explainer LLM, provider `openrouter`, senza consenso | Il dialog si apre prima della chiamata; "Use Pixie only" lancia Pixie con il template (D35) |
@@ -1056,7 +1058,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: sì (dipendenza esterna)
 
 - **D18: Dettagli di ToG.**
-  Al primo meta-hop la frontiera sono i seed di partenza. La potatura dei ponti tiene al massimo N ponti distinti, uno per beam. Per ogni ponte si prendono i libri fuori da `seen` e si tengono i primi M = 10 per coseno. I punteggi di ogni risposta si riportano a somma 1 nel codice, perché i modelli non lo garantiscono. Il punteggio di un cammino è la media geometrica dei punteggi dei suoi ponti e libri, (∏ s\_i)^(1/n), con n = 2 dopo un meta-hop e n = 4 dopo due; si calcola con la media dei logaritmi. Un cammino il cui id non compare nella risposta vale 0 e cade; un libro che non ha nessun cammino con punteggio maggiore di 0 esce dal pool, così la normalizzazione non divide mai per 0. Tutti i libri valutati entrano in `seen`, scelti o no. Se il ranking finale restituisce meno di k id validi, la lista si completa dal pool in ordine di punteggio, con il template. Restano i primi N cammini; i loro libri sono la frontiera del meta-hop seguente e finiscono in `seen`. Il riassunto della memoria si costruisce senza LLM con una query (fino a 5 libri piaciuti, 5 scartati, 5 subject ricorrenti) e va nel prompt della potatura dei ponti e del ranking: non costa chiamate. In valutazione la memoria è spenta.
+  Al primo meta-hop la frontiera sono i seed di partenza. La potatura dei ponti tiene al massimo N ponti distinti, uno per beam. Per ogni ponte si prendono i libri fuori da `seen` e si tengono i primi M = 10 per coseno. I punteggi di ogni risposta si riportano a somma 1 nel codice, perché i modelli non lo garantiscono, e poi si moltiplicano per il numero di candidati inviati in quella chiamata. Il punteggio di un cammino è la media geometrica di questi punteggi riscalati dei suoi ponti e libri, (∏ s\_i)^(1/n), con n = 2 dopo un meta-hop e n = 4 dopo due; si calcola con la media dei logaritmi. Un cammino il cui id non compare nella risposta vale 0 e cade; un libro che non ha nessun cammino con punteggio maggiore di 0 esce dal pool, così la normalizzazione non divide mai per 0. Tutti i libri valutati entrano in `seen`, scelti o no. Se il ranking finale restituisce meno di k id validi, la lista si completa dal pool in ordine di punteggio, con il template. Restano i primi N cammini; i loro libri sono la frontiera del meta-hop seguente e finiscono in `seen`. Il riassunto della memoria si costruisce senza LLM con una query (fino a 5 libri piaciuti, 5 scartati, 5 subject ricorrenti) e va nel prompt della potatura dei ponti e del ranking: non costa chiamate. In valutazione la memoria è spenta.
   Perché: chiude le scelte che l'Algoritmo lascia aperte senza aggiungere chiamate.
   Alternativa scartata: un riassunto scritto dall'LLM, che costerebbe una chiamata in più a run.
   Difficile da cambiare: no
@@ -1151,6 +1153,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 - **D28: Dettagli di Pixie.**
   - Il generatore è mulberry32 con seme `rng_seed`.
   - Il logaritmo di s\_q è naturale.
+  - `trace.steps_per_seed` registra i passi fatti da ogni seed (al più N\_q, meno con l'early stopping).
   - La lunghezza L della walk segue una geometrica su {1, 2, …} con P(L = l) = α(1 − α)^(l−1), quindi media 1/α = 2 passi doppi con α = 0,5.
   - Gli archi di ogni B in `graphIndex` sono ordinati per chiave prima del raggruppamento per peso, così l'ordine è stabile.
   - In `mmr`, con l'insieme scelto vuoto, il termine di somiglianza vale 0.
