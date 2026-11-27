@@ -16,7 +16,7 @@ Note di lettura:
 
 ---
 
-## T0 · Setup del progetto [in-corso]
+## T0 · Setup del progetto [fatto]
 
 Tipo: setup
 Fonte: Struttura del repo; Test; D1, D3, D37
@@ -33,6 +33,14 @@ Accettazione:
   Fuori scope: le verifiche complete di D10 (T2); font locali (T25); qualsiasi dato reale.
   Registro:
   - base: f7d3a9f
+  - test congelati: 0b03c01 — build/tests/test_setup.py (T0-A3). T0-A2 verificato dai comandi `npm test` (vitest, zero test) e `npm run build` (typecheck pagina + worker, Vite).
+  - T0-A1 e T0-A4 verificati da Claude in Chromium headless (Playwright): il prototipo si apre con i dati finti; `relate-check.html` dà "pass" su apertura di `opfs://relate-check` e query semplice.
+  - Pacchetto WASM: `@relate/relate-wasm` 1.3.0 (da scrivere in D3 con lo spike T2). Non richiede isolamento cross-origin secondo la documentazione; caricato con `init({module_or_path})` e il `.wasm` come asset di Vite.
+  - Ambiente: installato `uv` (dall'utente) e Python 3.12 via uv. Dipendenze pesanti di D3 (scikit-learn, sentence-transformers, sigma, transformers.js, web-llm, copy-ort) rimandate ai ticket che le usano.
+  - esecutore: claude
+  - review: 1 IMPORTANTE (worker di relate-check senza gestione errori) corretto in fix(T0); verifica OK da entrambi i revisori.
+  - MINORE: tsconfig.worker.json riformattato su più righe; `return` dentro `finally` nel worker di check (voluto, segnala "fail" se il rilascio dello store fallisce).
+  - sha finale: a899d61
 
 ## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [todo]
 
