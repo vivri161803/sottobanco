@@ -152,7 +152,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
 
-## T5 · Spike sui dump reali [in-corso]
+## T5 · Spike sui dump reali [attesa-umano]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Piano di lavoro › Fase 1 (Spike); Punti aperti; D6, D7, D9
@@ -180,6 +180,10 @@ Accettazione:
   - review: correttezza OK; conformità con 2 IMPORTANTI: (1) il campione dei generi non diceva da dove viene il genere, e senza encoder nella CLI (arriva in T6) le soglie 0,80 e 0,95 di D6 non entrano in gioco; (2) i work senza `first_publish_date` restavano in memoria interi. Corretti in fix(T5): ogni voce di `genre_sample` ha `source` (`keyword`, `embedding`, `none`); la prima lettura dei works tiene solo chiave e anni (`slim_work`), e titolo, descrizione, subject e autori si rileggono con una seconda passata solo per i work nella finestra (`fill_works`).
   - Misura sui dump reali (primo pezzo del dump dei works, 1,64 M righe): 42.745 work tenuti, 8.573 scartati in anticipo, picco 46 MB (circa 600 byte per work); quasi nessun work ha `first_publish_date`. Stima sul dump intero: circa 1,1 M work tenuti, circa 700 MB.
   - Le soglie di D6 (0,80 e 0,95) non si possono controllare finché la CLI non ha l'encoder: il controllo a mano di T5-A3 copre ora solo le parole chiave; quello delle soglie si rimanda a dopo T6.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale (parte automatica): b9b5459
+  - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
+  - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
 
 ## T6 · Embedding dei libri nella build [todo]
 
