@@ -1,18 +1,20 @@
 # Relate Hackathon — Book recommender su grafo: documento di progetto
 
-Nov 26, 2026 · @Carlo Bianchi
+Nov 26, 2026 · aggiornato il 27 novembre · @Carlo Bianchi
 
 ## Idea e confini
 
+### Problema e obiettivi
+
 Un recommender di libri usciti negli ultimi anni (da 2 a 5, secondo la mole dei dati: vedi Perimetro) che gira interamente nel browser: grafo e profilo restano sul dispositivo. Pitch, in inglese come tutto il prodotto: *"Recent books picked for you. Pixie runs entirely on your device; ToG and LLM explanations are optional and send data only to the service you choose."*
 
-L'utente parte in uno di due modi: racconta cosa ha voglia di leggere, come a un libraio, oppure indica libri che gli sono già piaciuti. Da qui nasce l'insieme Q dei seed; poi lancia Pixie, ToG o entrambi e riceve raccomandazioni spiegate. Mentre l'algoritmo lavora vede sul grafo archi che si accendono, nodi che si scaldano e rami potati.
+L'utente parte in uno di due modi: racconta cosa ha voglia di leggere, come a un libraio, oppure indica libri che gli sono già piaciuti. Da qui nasce l'insieme Q dei seed; poi lancia Pixie, ToG o entrambi e riceve raccomandazioni spiegate. Mentre l'algoritmo lavora, la UI mostra sul grafo gli archi percorsi, i nodi visitati e i rami potati.
 
 Il progetto confronta due famiglie sullo stesso grafo e sugli stessi seed: Pixie, una random walk che funziona senza LLM, e un agente in stile Think-on-Graph che ragiona con query Cypher. Le sessioni restano in Relate come grafo, così i due approcci si confrontano nel tempo.
 
 **Questo documento è la fonte di verità del progetto.** Sostituisce il piano dell'hackathon, la specifica del grafo, la specifica di Pixie e quella dell'agente ToG. Dove dicevano cose diverse vale questo; le contraddizioni risolte stanno in Decisioni fissate.
 
-**Vincoli**
+### Vincoli
 
 - **Scadenza:** 11 dicembre 2026, 18:00 PST (03:00 del 12 dicembre in Italia). Circa 15 giorni di lavoro.
 - **Un solo utente:** il grafo contiene solo libri e i nodi che li raggruppano. Niente collaborative filtering, niente modelli allenati sulle interazioni.
@@ -21,7 +23,9 @@ Il progetto confronta due famiglie sullo stesso grafo e sugli stessi seed: Pixie
 - **Lingua del prodotto.** Vincolo: tutto il prodotto è in inglese (UI, template delle spiegazioni, prompt, risposte dell'LLM, README, video), perché l'hackathon è in inglese. Questo documento resta in italiano.
 - **Concorso:** repo GitHub pubblico con topic `relate` e `relate-neo4j-hackathon`, README che spiega storage e modello del grafo, store persistente ispezionabile, video demo di 1–2 minuti.
 
-**Non-obiettivi** (raccolti dalle decisioni sotto)
+### Non-obiettivi
+
+Raccolti dalle decisioni sotto.
 
 - Raccomandazioni per più utenti, collaborative filtering o modelli allenati sulle interazioni.
 - Libri usciti prima della finestra scelta, che va al massimo a 5 anni (dal 2022).
@@ -32,7 +36,7 @@ Il progetto confronta due famiglie sullo stesso grafo e sugli stessi seed: Pixie
 
 ## Decisioni fissate
 
-I quattro documenti di partenza si contraddicevano in tredici punti, e due decisioni sono arrivate dopo (le ultime due righe). Questa tabella dice come sono stati chiusi tutti; il resto del documento li dà per acquisiti.
+I quattro documenti di partenza si contraddicevano in tredici punti, e tre decisioni sono arrivate dopo: le ultime due righe (26 novembre) e la finestra variabile nella riga Perimetro (27 novembre). Questa tabella dice come sono stati chiusi tutti; il resto del documento li dà per acquisiti.
 
 | Tema | Prima | Decisione |
 | --- | --- | --- |
@@ -60,7 +64,7 @@ Il lavoro pesante si fa una volta offline in Python; nel browser girano due work
 
 Solo il worker Relate può tenere aperto lo store, quindi il main thread fa da ponte. Il worker degli algoritmi tiene `graphIndex` in memoria ed esegue Pixie, ToG, la pipeline comune e l'encoder delle query (transformers.js). Stack: app statica Vite in TypeScript, sigma.js per il grafo, Python per la build.
 
-**Cosa esce dal dispositivo**
+### Cosa esce dal dispositivo
 
 | Funzione | Cosa esce | Verso |
 | --- | --- | --- |
@@ -70,7 +74,7 @@ Solo il worker Relate può tenere aperto lo store, quindi il main thread fa da p
 | Memoria dell'agente | Riassunto delle sessioni passate | Endpoint LLM configurato |
 | Ricerca per gusto | Niente: la query si incorpora nel browser. Con ToG il testo va comunque nel prompt come intento | — |
 
-Nella demo l'endpoint è OpenRouter, e la UI lo dice prima della prima chiamata. Con WebLLM o Ollama la tabella si svuota: è la sezione "Privacy e modalità locale" del README.
+Nella demo l'endpoint è OpenRouter, e la UI lo dice prima della prima chiamata. Con un endpoint che gira sul dispositivo (WebLLM, o Ollama in locale) la tabella si svuota: è la sezione "Privacy e modalità locale" del README.
 
 ## Il grafo
 
@@ -129,7 +133,7 @@ Le chiavi dei B hanno il prefisso del tipo, così una sola proprietà `key` iden
 Due tagli dal paper di Pixie, poi una pulizia. Nel paper potare migliora la qualità, non solo la velocità: sul grafo di Pinterest l'F1 sale del 58% con δ = 0,91. Sul nostro grafo l'effetto va misurato.
 
 1. **Hub B per entropia.** Si calcola l'entropia del vettore di topic di ogni B e si rimuove il 10% con entropia più alta, con i suoi archi. Dovrebbero cadere soprattutto subject generici ("Fiction", "Accessible book") e liste molto miste.
-2. **Archi per similarità.** Gli archi `WRITTEN_BY` restano tutti: l'autore è il segnale più forte e il grafo del paper non aveva autori. Tra gli altri archi di ogni libro p, E(p), si tengono i ⌈|E(p)|^δ⌉ verso i B con coseno(θ(p), θ(b)) più alto, con δ = 0,91. Top-k, non soglia: riproduce la riduzione del grado del paper.
+2. **Archi per similarità.** Gli archi `WRITTEN_BY` restano tutti: l'autore è il segnale più forte e il grafo del paper non aveva autori. Tra gli altri archi di ogni libro p, E(p), si tengono i ⌈|E(p)|^δ⌉ verso i B con coseno(θ(p), θ(b)) più alto, con δ = 0,91. Top-k, non soglia, come nel paper.
 3. **Pulizia.** Via i nodi rimasti senza archi e i B con un solo libro.
 
 ```latex
@@ -153,13 +157,13 @@ Pixie e ToG cambiano soprattutto nel modo in cui trovano i candidati; le poche a
 
 &#91;embedded content: pipeline di un run · un solo passo specifico dell'algoritmo\]
 
-Ogni run attraversa la stessa pipeline; solo il riquadro Algoritmo ha due implementazioni.
+Ogni run attraversa la stessa pipeline; il riquadro Algoritmo è l'unico con due implementazioni intere.
 
 ### Moduli condivisi
 
 | Modulo | Cosa fa | Pixie lo usa per | ToG lo usa per |
 | --- | --- | --- | --- |
-| `relate` | Unico worker che apre `opfs://books`; query Cypher e scritture batch con `UNWIND` | Leggere il grafo al primo avvio | Ricerca dei ponti e dei libri a ogni meta-hop |
+| `relate` | Unico worker che apre `opfs://books`; query Cypher e scritture batch con `UNWIND` | Niente: legge `graphIndex`, costruito dallo snapshot | Ricerca dei ponti e dei libri a ogni meta-hop |
 | `graphIndex` | Grafo potato in memoria: CSR in typed array, mappe `key` ↔ indice, lingue come bitmask, genere, label, embedding in Int8Array. Salvato in OPFS per versione | Walk e pesi degli archi | Coseno del pre-filtro, centroide, etichette nei prompt |
 | `session` | Costruisce `SessionInput` (sotto) | Budget per seed e pesi | Intento, seed di partenza, `seen` |
 | `postfilter` | Esclusioni, filtro *hard*, top-k, score normalizzato | Sì | Sì |
@@ -260,7 +264,7 @@ Le varianti partono dalle stesse affermazioni. Il template le mette in frase con
 3. Output: `{"text": "...", "cited": ["c1", "c2"]}`.
 4. Controlli: ogni frase cita almeno un id e tutti gli id esistono. Se un controllo fallisce, per quel libro si mostra il template.
 
-Pixie fa una sola chiamata per tutti i top-k, e solo se c'è la chiave. ToG non aggiunge chiamate: la sua chiamata finale sceglie i top-k e restituisce per ciascuno `text` e `cited`, con nel prompt le affermazioni di ogni candidato del pool.
+Pixie fa una sola chiamata per tutti i top-k, e solo se è configurato un endpoint LLM. ToG non aggiunge chiamate: la sua chiamata finale sceglie i top-k e restituisce per ciascuno `text` e `cited`, con nel prompt le affermazioni di ogni candidato del pool.
 
 **Fedeltà dell'LLM**, misurata uguale per i due algoritmi:
 
@@ -322,7 +326,7 @@ Un solo componente sigma.js mostra il vicinato dei seed letto da `graphIndex` e 
 
 ### Riproducibilità
 
-Ogni `RunResult` porta `graph_version` e `params`. Pixie usa un generatore pseudocasuale con `rng_seed`; ToG usa temperatura 0 nel ranking. Lo stesso Q sulla stessa versione, con lo stesso profilo, dà quindi lo stesso Pixie. ToG resta variabile nelle potature (temperatura 0,4) e dipende dal modello scelto.
+Ogni `RunResult` porta `graph_version` e `params`. Pixie usa un generatore pseudocasuale con `rng_seed`; ToG usa temperatura 0 nel ranking. Lo stesso Q sulla stessa versione, con lo stesso profilo, dovrebbe quindi dare lo stesso Pixie, purché l'ordine degli archi in `graphIndex` sia stabile; lo verifica un test. ToG resta variabile nelle potature (temperatura 0,4) e dipende dal modello scelto.
 
 ## Pixie
 
@@ -468,20 +472,20 @@ Le sessioni sono un sottografo dell'utente nello stesso store `opfs://books`, se
 (:User)-[:FEEDBACK {value, at}]->(:Rec)
 ```
 
-**Ciclo dei seed**
+### Ciclo dei seed
 
 1. All'onboarding l'utente cerca e sceglie i primi libri, che entrano nella sua libreria (serve alla modalità dai miei libri), poi indica lingue, modalità e generi. La libreria raccoglie questi libri e quelli con "mi piace"; è diversa dal pool di candidati di un singolo run di ToG o di `mmr`.
 2. A ogni sessione sceglie la modalità: per gusto scrive cosa ha voglia di leggere e conferma i seed proposti; dai miei libri sceglie Q dalla libreria. Pixie e ToG usano lo stesso Q.
 3. Un "mi piace" su una raccomandazione aggiunge il libro alla libreria, senza toccare la sessione in corso. Un "non mi piace" mette il libro in `exclude` per le sessioni future, senza modificare pesi o seed.
 
-**A cosa serve**
+### A cosa serve
 
 - **Confronto Pixie/ToG:** a parità di Q, una query mostra i libri in comune, quelli esclusivi di ciascun algoritmo e su quali `kind` di affermazione si appoggiano.
 - **Profilo:** l'aggregazione delle prove delle raccomandazioni piaciute mostra subject e autori ricorrenti; l'utente può rimuoverli.
 - **Memoria dell'agente:** all'avvio ToG legge un riassunto delle sessioni passate (libri piaciuti e scartati, subject ricorrenti). Passa dall'endpoint LLM configurato come il resto delle chiamate.
 - **Controllo:** "Dimentica tutto" cancella il sottografo utente con `DETACH DELETE`; "Esporta" restituisce i dati in JSON.
 
-**Dettagli tecnici**
+### Dettagli tecnici
 
 - Nella build WASM ogni statement fa commit da solo: un run intero si scrive in un unico statement con `UNWIND`.
 - I `Rec` copiano `work_key`, `title` e i loro cammini (`paths`, come liste di `key`). Dopo il reimport di una nuova versione, gli archi utente verso i `Work` e gli archi `EVIDENCE` si ricreano per chiave dove i nodi esistono ancora. Così la storia sopravvive anche se un libro o un B esce dal catalogo.
@@ -635,6 +639,8 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | ToG | Errore di rete due volte di fila | Esito secondo D15 |
 | `runWriter` | Run con 10 raccomandazioni | Un solo statement; 10 `Rec` con `paths`, archi `EVIDENCE` uguali ai nodi dei `paths` |
 | Nuova versione | Reimport di un catalogo senza uno dei B citati | Il sottografo utente resta; gli `EVIDENCE` si ricreano verso i nodi rimasti; `Rec.paths` non cambia |
+| `explainer` | Frase sul libro P che cita un'affermazione del libro Q nella stessa chiamata | Template per P (D23) |
+| Nuova versione | Import interrotto dopo la cancellazione del catalogo | Al riavvio il backup in OPFS ricrea libreria e sessioni (D24) |
 | `explainer` | Template con due seed | Testo in inglese: "Because you chose A and B: …" |
 
 Il filtro hard, le esclusioni e i pesi usano gli stessi valori dei Parametri.
@@ -672,7 +678,7 @@ Il filtro hard, le esclusioni e i pesi usano gli stessi valori dei Parametri.
 **Fase 3 — LLM e ToG**
 
 - [ ] Client `llm`: endpoint configurabile (OpenRouter, Ollama, WebLLM), chiave dell'utente, errori e tentativi, controllo degli id (D14, D15).
-- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.llmConsented`).
+- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.llmConsented`). Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
 - [ ] Prompt (D16) ed explainer LLM con controllo delle citazioni.
 - [ ] Loop ToG: scelta dei seed se \|Q\| > N, ponti, pre-filtro per coseno con M = 10, potature, ranking finale con citazioni, ripiego su Pixie a pool vuoto (D18).
 - [ ] UI: frontiera, rami potati e query eseguite, passo per passo.
@@ -681,7 +687,7 @@ Il filtro hard, le esclusioni e i pesi usano gli stessi valori dei Parametri.
 **Fase 4 — Memoria e confronto**
 
 - [ ] `runWriter`: un solo statement per run, con i cammini salvati sul `Rec` (D13).
-- [ ] Nuova versione del catalogo: cancellazione e reimport, con il sottografo utente ricollegato per chiave (D13).
+- [ ] Nuova versione del catalogo: cancellazione e reimport, con il sottografo utente ricollegato per chiave (D13, D24).
 - [ ] "Mi piace" e "non mi piace" (D13).
 - [ ] Vista di confronto Pixie/ToG sugli stessi Q (D13).
 - [ ] "Dimentica tutto" ed "Esporta" (D13, D17).
@@ -749,7 +755,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 | Fallback sulla conoscenza dell'LLM | Risposta anche a pool vuoto | L'LLM potrebbe citare libri fuori dal grafo, che il controllo degli id scarterebbe; il ripiego è Pixie |
 | Similarità vettoriale dentro Relate | Pre-filtro in una sola query | Il coseno su `graphIndex` basta |
 | Embedding al posto di LDA nel pruning | Un solo modello nella build | Ci allontanerebbe dal paper di Pixie, che il progetto segue |
-| Soglia fissa sul coseno al posto del top-k nel taglio degli archi | Taglio più semplice da spiegare | Il top-k riproduce la riduzione del grado del paper (Pruning) |
+| Soglia fissa sul coseno al posto del top-k nel taglio degli archi | Taglio più semplice da spiegare | Il top-k è la scelta del paper (Pruning) |
 | Proxy con tetto di spesa per la chiave LLM | Demo senza chiave dell'utente | Richiede un server; l'app è statica (D14) |
 
 ### Fonti
@@ -813,7 +819,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D9: Finestra variabile e soglie dello spike.**
-  La build conta i nodi per ogni finestra, dalla più larga (2022–2026) alla più stretta (2025–2026), e sceglie la prima che dopo il pruning resta sotto il limite dei Parametri (80.000 nodi). Per non rifare LDA quattro volte, la finestra candidata è la più larga con al massimo 1,3 × il limite di nodi dopo il perimetro (il pruning ne toglie una parte); la build completa gira su quella e, se dopo il pruning supera ancora il limite, scende di un anno. La versione si chiama `ol-<primo anno>-2026-v1`. Se già la finestra di 2 anni supera il limite, si aggiunge il filtro sul reading log. Luoghi ed epoche entrano come Subject se la mediana dei subject per libro dopo il pruning è sotto 4. Il ripiego di Pixie sul vicinato a 2 meta-hop scatta se `graphIndex` supera 100 MB in memoria o 10 secondi di costruzione. n\_p = max(50, 2% dei work), n\_v = 4; N di Pixie cala solo se un run supera 2 secondi. Liste di test: 200 se le liste idonee sono almeno 400, altrimenti la metà delle idonee; sotto 60 idonee la valutazione resta solo qualitativa. Il seme è 42.
+  La build conta i nodi per ogni finestra, dalla più larga (2022–2026) alla più stretta (2025–2026), e sceglie la prima che dopo il pruning resta sotto il limite dei Parametri (80.000 nodi). Per non rifare LDA quattro volte, la finestra candidata è la più larga con al massimo 1,3 × il limite di nodi dopo il perimetro (il pruning ne toglie una parte); la build completa gira su quella e, se dopo il pruning supera ancora il limite, scende di un anno. La versione si chiama `ol-<primo anno>-2026-v1`. Se già la finestra di 2 anni supera il limite, si aggiunge il filtro sul reading log. Luoghi ed epoche entrano come Subject se la mediana dei subject per libro dopo il pruning è sotto 4. Il ripiego di Pixie sul vicinato a 2 meta-hop scatta se `graphIndex` supera 100 MB in memoria o 10 secondi di costruzione. n\_p = max(50, 2% dei work), n\_v = 4; N di Pixie cala solo se un run supera 2 secondi. Liste di test: 200 se le liste idonee sono almeno 400, altrimenti la metà delle idonee; sotto 60 idonee la valutazione resta solo qualitativa. Il seme è 42. Dopo il pruning, `export.py` toglie dalle liste di test i libri che non sono più nel grafo, scarta le liste rimaste sotto 6 libri e scrive in `build/out/stats.json` quante ne ha scartate: così Pixie, ToG e la baseline hanno gli stessi bersagli raggiungibili. Budget del primo avvio, misurato su un portatile di riferimento con Chrome: snapshot compresso entro 40 MB, import e indici entro 90 secondi; se la finestra scelta lo supera, la build scende di un anno come per il limite di nodi. Il budget limita di fatto anche il numero di archi.
   Perché: applica la finestra variabile del Perimetro con un criterio misurabile e non toglie al grafo più di metà delle liste utili.
   Alternativa scartata: rifare la build completa per tutte e quattro le finestre, che costa quattro volte LDA ed embedding.
   Difficile da cambiare: no
@@ -895,3 +901,16 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Perché: sono i limiti del prototipo; oltre qualche centinaio di nodi il grafo non si legge.
   Alternativa scartata: mostrare tutto il vicinato.
   Difficile da cambiare: no
+
+- **D23: Id delle affermazioni unici in ogni chiamata e controllati per libro.**
+  Prima di una chiamata con più libri, `explainer` e ToG rinominano le affermazioni con il rango del libro (`r3c1`) e le riportano ai nomi locali dopo la risposta. Un id citato vale solo se appartiene alle affermazioni del libro di cui parla la frase; altrimenti quel libro prende il template.
+  Perché: con id locali (`c1`) le affermazioni di libri diversi collidono, e una frase potrebbe citare la prova di un altro libro e passare il controllo.
+  Alternativa scartata: id globali anche nel `RunResult`, che cambierebbero il contratto del prototipo.
+  Difficile da cambiare: no
+
+- **D24: Reimport del catalogo con backup del sottografo utente.**
+  Prima di cancellare il catalogo, il worker Relate scrive in OPFS `user-backup.json` con lo stesso formato di "Esporta" (D13), che contiene le chiavi dei `Work` di `CANDIDATE` e `SEEDED_BY`. Poi cancella tutti i nodi con label del catalogo, importa, ricrea gli archi utente per chiave e solo alla fine scrive `CatalogVersion` e cancella il backup. All'avvio: se manca `CatalogVersion`, cancella i nodi del catalogo rimasti a metà e reimporta; se esiste il backup, lo riapplica.
+  Perché: gli archi utente verso i `Work` non portano la chiave, e ogni statement fa commit da solo; un'interruzione a metà perderebbe la libreria.
+  Alternativa scartata: aggiungere `work_key` a `CANDIDATE` e `SEEDED_BY`, che cambierebbe lo schema di Memoria delle sessioni.
+  Difficile da cambiare: sì (persistenza e migrazione dei dati)
+
