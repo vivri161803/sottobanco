@@ -6,6 +6,7 @@ dependencies = [
     "orjson",
     "numpy",
     "jsonschema",
+    "scikit-learn",
     "sentence-transformers",
     "torch",
 ]
