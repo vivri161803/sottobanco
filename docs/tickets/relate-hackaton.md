@@ -100,7 +100,7 @@ Accettazione:
   - sha finale: 320eb0c
   - In attesa dell'autore (ticket _manuale_): aprire `relate-check.html` nel proprio Chrome (`cd web && npm run dev`, poi http://localhost:5173/relate-hackaton/relate-check.html) e confermare che tutti i casi mostrano "pass".
 
-## T3 · Parser completo dei dump [todo]
+## T3 · Parser completo dei dump [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Sorgente, Perimetro (punti 1–3); D7; D33; casi di Test "Parser", "Perimetro", "Dump", "Lingue"
@@ -115,7 +115,9 @@ Accettazione:
 - T3-A3 — Dati un work senza lingua nelle edition, un autore "Anonymous" e una lista che contiene un'edition e un subject, quando la build li legge, allora il work ha lingue vuote, l'autore segnaposto non diventa un nodo, l'edition della lista diventa il suo work e il subject della lista si ignora.
 - T3-A4 — Data una riga con 4 colonne o con JSON non valido, quando la build la incontra, allora la salta senza errori e la conta nelle statistiche.
   Fuori scope: liste di test (T8); reading log (T9).
-  Registro: —
+  Registro:
+  - base: 707c93f
+  - caratterizzazione: `build/tests/test_cli.py` di T1 (congelato, verde) fissa già il comportamento della build sui fixture che T3 non deve cambiare; nessun test nuovo.
 
 ## T4 · Generi e subject normalizzati [todo]
 
