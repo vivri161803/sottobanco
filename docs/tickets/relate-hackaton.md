@@ -663,7 +663,7 @@ Accettazione:
   - sha finale: dba4dd7
   - MINORE: il renderer sigma della schermata d'attesa non si distrugge quando arriva il risultato, e il router non distrugge il montaggio quando si cambia schermata (contesti WebGL che restano); la vista della camera si azzera nel passaggio dall'attesa al risultato; `graph.load(graphNeighborhood(...))` nella schermata del risultato non gestisce il rifiuto; `placedBySeeds` nel worker cresce senza limite; `MAX_GRAPH_BOOKS` importato da `core/neighborhood.ts` porta graphology e ForceAtlas2 anche nel bundle del main thread; un riferimento `[data-claim]` di una raccomandazione non selezionata cambia `claim` senza effetto visibile.
 
-## T24 · Animazione delle visite di Pixie [todo]
+## T24 · Animazione delle visite di Pixie [in-corso]
 
 Tipo: fetta verticale
 Fonte: Problema (UI mostra archi e nodi); Visualizzazione; D11 (Eventi `viz`), D22 (Dopo il run, Visite di Pixie)
@@ -677,7 +677,15 @@ Accettazione:
 - T24-A2 — Dato il run finito, quando parte il replay, allora dura tra 3 e 5 secondi e al termine il grafo mostra anche i libri più visitati.
 - T24-A3 — Dato Chrome con la riduzione del movimento attiva, quando finisce il run, allora il grafo mostra subito lo stato finale.
   Fuori scope: eventi di ToG (T38).
-  Registro: —
+  Registro:
+  - base: 47458c3
+  - caratterizzazione: Pixie, la pipeline e il grafo della schermata del run che T24 non deve cambiare sono fissati dai test congelati di T1, T15, T18, T19, T23; nessun test in più.
+  - test congelati: 66d39a9 — web/src/core/vizEvents.test.ts (interfacce: `runPixie` con `emit` nel contesto; `replayDuration(reducedMotion)`, `edgeKey`, `replayFrame`, `finalReplayState` in `vizEvents.ts`)
+  - Non coperti dai test automatici: eventi `visit`/`done` dal worker, lotti tenuti in `runController`, replay in `run.ts` con la seconda chiamata a `neighborhood`; li verifica il master leggendo il codice e in Chromium.
+  - agy: tentativo 1 avviato
+  - agy: conversation f6b8782c-9b89-4efb-8d57-25cd3bd347ff, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelato invariato, nessun commento, suite verde (vitest 149, build web ok, Python 137).
+  - esecutore: agy (tentativi 1)
+  - Prova in Chromium headless (catalogo della fixture): il replay parte a fine run e la barra va da 0 a 100 in circa 4 s; con `prefers-reduced-motion: reduce` è subito a 100 (stato finale); nessun errore in pagina. La schermata ha anche "Skip" e "Replay"; i libri più visitati sono quelli contati nei lotti di visite (più le raccomandazioni) e arrivano con la seconda chiamata a `neighborhood`.
 
 ## T25 · Testi reali del catalogo e font locali [todo]
 

@@ -1,6 +1,7 @@
 import type { Candidate, SessionInput } from "../types";
 import type { GraphIndex } from "../core/graphIndex";
 import { mulberry32 } from "../core/rng";
+import { MAX_VIZ_BATCH, MAX_VIZ_VISITS, type VizVisitEvent } from "../core/vizEvents";
 
 export interface PixieParams {
   N: number;
@@ -99,10 +100,27 @@ function walkLength(rand: () => number, alpha: number): number {
   return length;
 }
 
-export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, params: PixieParams): PixieOutput {
+export interface PixieContext {
+  graphIndex: GraphIndex;
+  emit?: (event: VizVisitEvent) => void;
+}
+
+export function runPixie(input: SessionInput, ctx: PixieContext, params: PixieParams): PixieOutput {
   const graph = ctx.graphIndex;
+  const emit = ctx.emit;
   const rand = mulberry32(params.rng_seed);
   const budgets = seedBudgets(input, graph, params.N);
+  const planned = budgets.reduce((a, b) => a + b, 0);
+  const stride = Math.max(1, Math.ceil(planned / MAX_VIZ_VISITS));
+  let stepIndex = 0;
+  let batchKeys: string[] = [];
+  let batchEdges: [string, string][] = [];
+  const flush = () => {
+    if (!emit || batchKeys.length === 0) return;
+    emit({ kind: "visit", keys: batchKeys, edges: batchEdges });
+    batchKeys = [];
+    batchEdges = [];
+  };
   const visitsBySeed: Record<string, Record<string, number>> = {};
   const usage: Record<string, Record<string, number>> = {};
   const via = new Map<number, Map<number, number>>();
@@ -137,6 +155,15 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
         if (!bridgeCounts) { bridgeCounts = new Map(); via.set(next, bridgeCounts); }
         bridgeCounts.set(bridge, (bridgeCounts.get(bridge) ?? 0) + 1);
         bridgeUsage.set(bridge, (bridgeUsage.get(bridge) ?? 0) + 1);
+        if (emit && stepIndex % stride === 0) {
+          const fromKey = graph.keyOf(current);
+          const bridgeKey = graph.keyOf(bridge);
+          const nextKey = graph.keyOf(next);
+          batchKeys.push(nextKey);
+          batchEdges.push([fromKey, bridgeKey], [bridgeKey, nextKey]);
+          if (batchKeys.length >= MAX_VIZ_BATCH) flush();
+        }
+        stepIndex++;
         current = next;
       }
       if (steps === before) break;
@@ -151,6 +178,8 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
     stepsPerSeed[seed.id] = steps;
     stepsTotal += steps;
   });
+
+  flush();
 
   const boosted = multiHitBooster(visitsBySeed, params.n_v);
   const candidates: Candidate[] = [];

@@ -1,19 +1,31 @@
-import type { AlgoRequests } from "../core/protocol";
+import type { AlgoEvent, AlgoRequests } from "../core/protocol";
 import type { RunResult, SessionInput } from "../types";
 import { WorkerClient } from "../core/workerClient";
 import { PIXIE_DEFAULTS } from "../algo/pixie";
 import { catalogueStatus, dataUrl } from "./catalogue";
 import { MAX_GRAPH_BOOKS } from "../core/neighborhood";
+import type { VizVisit } from "../core/vizEvents";
 
 let algo: WorkerClient<AlgoRequests> | null = null;
 let initialized: string | null = null;
 const runs = new Map<string, RunResult>();
+const visitsByRun = new Map<string, VizVisit[]>();
 let runCounter = 0;
 
 function algoClient(): WorkerClient<AlgoRequests> {
-  algo ??= new WorkerClient<AlgoRequests>(
-    new Worker(new URL("../workers/algo.worker.ts", import.meta.url), { type: "module", name: "algo" }),
-  );
+  if (!algo) {
+    algo = new WorkerClient<AlgoRequests>(
+      new Worker(new URL("../workers/algo.worker.ts", import.meta.url), { type: "module", name: "algo" }),
+    );
+    algo.onEvent((event) => {
+      const msg = event as AlgoEvent;
+      if (msg.type === "visit") {
+        const list = visitsByRun.get(msg.payload.runId);
+        if (list) list.push({ keys: msg.payload.keys, edges: msg.payload.edges });
+        else visitsByRun.set(msg.payload.runId, [{ keys: msg.payload.keys, edges: msg.payload.edges }]);
+      }
+    });
+  }
   return algo;
 }
 
@@ -44,6 +56,7 @@ export function startPixie(input: SessionInput): PendingRun {
   const version = catalogueStatus().version;
   if (!version) throw new Error("The catalogue is not ready yet.");
   const id = nextRunId();
+  visitsByRun.set(id, []);
   const seeds = input.seeds.map((s) => s.id);
   const ready = ensureInit(version);
   const graph = ready.then(() => algoClient().request("neighborhood", { seeds, extra: [], limit: MAX_GRAPH_BOOKS }));
@@ -68,4 +81,5 @@ export async function graphNeighborhood(seeds: string[], extra: string[], bridge
 }
 
 export const getRun = (id: string): RunResult | undefined => runs.get(id);
+export const getRunVisits = (id: string): VizVisit[] => visitsByRun.get(id) ?? [];
 export const getPendingRun = (id: string): PendingRun | undefined => pending.get(id);

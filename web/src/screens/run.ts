@@ -7,9 +7,11 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getPendingRun, getRun, graphNeighborhood, type PendingRun } from "../app/runController";
+import { getPendingRun, getRun, getRunVisits, graphNeighborhood, type PendingRun } from "../app/runController";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
 import { buildGraphState } from "../lib/graph-state";
+import { replayDuration } from "../lib/graph-style";
+import { finalReplayState, replayFrame, type ReplayHeat } from "../core/vizEvents";
 import type { NeighborhoodEdge, NeighborhoodNode } from "../core/neighborhood";
 import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
@@ -194,7 +196,17 @@ function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
   ];
 }
 
-function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: PendingRun) {
+type NeighborhoodData = { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
+type ReplayPhase = "idle" | "playing" | "final";
+
+const FINAL_HOLD_MS = 800;
+
+function mountRunResult(
+  main: HTMLElement,
+  initial: RunResult | null,
+  pending?: PendingRun,
+  opts?: { initialGraph?: Promise<NeighborhoodData>; autoReplay?: boolean },
+) {
   if (!initial && pending) {
     mountRunPending(main, pending);
     return;
@@ -202,16 +214,98 @@ function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: 
   const result = initial!;
   let selected: number | null = 1;
   let claim: string | null = null;
+  let phase: ReplayPhase = "idle";
+  let replayProgress = 1;
+  let currentHeat: ReplayHeat | null = null;
+  let rafId: number | null = null;
+  let holdTimer: number | null = null;
+  let replayToken = 0;
   const date = result.run.started_at.slice(0, 10);
   const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
   cacheBridgeLabels(result.recommendations.flatMap((r) => r.via));
   const seedIds = result.profile.seeds.map((s) => s.id);
+  const batches = getRunVisits(result.run.id);
+  const visitCounts = new Map<string, number>();
+  for (const b of batches) {
+    for (const k of b.keys) {
+      if (!bridgeType(k)) visitCounts.set(k, (visitCounts.get(k) ?? 0) + 1);
+    }
+  }
+  const seedSet = new Set(seedIds);
+  const visitedBooks = [...visitCounts.entries()]
+    .filter(([k]) => !seedSet.has(k))
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .map(([k]) => k);
   const pathNodes = result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
-  const extra = [...result.recommendations.map((r) => r.book.id), ...pathNodes.filter((k) => !bridgeType(k))];
+  const recBooks = result.recommendations.map((r) => r.book.id);
+  const pathBooks = pathNodes.filter((k) => !bridgeType(k));
+  const extra = [...new Set([...recBooks, ...pathBooks, ...visitedBooks])];
+  const topBooks = [...new Set([...recBooks, ...visitedBooks.slice(0, 20)])];
   const pathBridges = pathNodes.filter((k) => bridgeType(k));
   const graph = runGraph(main);
   const route = location.hash;
   const current = () => location.hash === route;
+
+  let expandedPromise: Promise<void> | null = null;
+  const loadExpanded = () => {
+    expandedPromise ??= graph.load(graphNeighborhood(seedIds, extra, pathBridges));
+    return expandedPromise;
+  };
+
+  const stopTimers = () => {
+    replayToken++;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (holdTimer !== null) {
+      window.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  };
+
+  const graphOpts = () => {
+    if (phase !== "idle" && currentHeat) {
+      return { seeds: seedIds, rec: null, claim: null, replay: currentHeat };
+    }
+    const rec = result.recommendations.find((r) => r.rank === selected) ?? null;
+    return { seeds: seedIds, rec, claim: rec ? claim : null };
+  };
+
+  const replayBarHTML = () => {
+    if (batches.length === 0) return "";
+    const duration = replayDuration();
+    const totalSec = duration / 1000;
+    const progress = phase === "playing" ? replayProgress : 1;
+    const pct = Math.round(progress * 100);
+    const timeText = duration === 0 ? "0 s / 0 s" : `${(totalSec * progress).toFixed(1)} s / ${totalSec} s`;
+    const btn = phase === "playing"
+      ? `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="skip-replay">Skip</button>`
+      : `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="replay"><span class="sb-icon sb-icon--replay"></span>Replay</button>`;
+    const steps = result.trace.kind === "pixie" ? result.trace.steps_total : 0;
+    return `
+      <div class="sb-replay" style="--p:${progress}">
+        <span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>
+        <span class="sb-replay__track" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span class="sb-replay__fill"></span></span>
+        <span class="sb-replay__time">${timeText}</span>
+        ${btn}
+      </div>
+      <p class="t-micro t-faint">The walk took ${formatNum(result.run.duration_ms / 1000)} s over ${steps.toLocaleString("en")} steps; it's replayed slowly so you can watch the nodes warm up from your books.</p>`;
+  };
+
+  const updateReplayBar = (progress: number, durationMs: number) => {
+    replayProgress = progress;
+    const bar = main.querySelector<HTMLElement>(".sb-replay");
+    if (!bar) return;
+    bar.style.setProperty("--p", String(progress));
+    const track = bar.querySelector<HTMLElement>(".sb-replay__track");
+    if (track) track.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+    const time = bar.querySelector<HTMLElement>(".sb-replay__time");
+    if (time) {
+      const totalSec = durationMs / 1000;
+      time.textContent = durationMs === 0 ? "0 s / 0 s" : `${(totalSec * progress).toFixed(1)} s / ${totalSec} s`;
+    }
+  };
 
   const recHTML = (r: Recommendation) => {
     const isSel = selected === r.rank;
@@ -257,7 +351,7 @@ function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: 
         <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${result.profile.seeds.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-other)"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(s.title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
       </header>
       <div class="sb-run">
-        ${GRAPH_PANEL}
+        ${graphPanelHTML(replayBarHTML())}
         <section class="sb-run__list" aria-labelledby="list-h">
           <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">Pixie · ${formatNum(result.run.duration_ms / 1000)} s · on this device</span></div>
           <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
@@ -269,37 +363,140 @@ function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: 
 
   const paint = () => {
     render();
-    const rec = result.recommendations.find((r) => r.rank === selected) ?? null;
-    graph.show({ seeds: seedIds, rec, claim: rec ? claim : null });
+    graph.show(graphOpts());
   };
+
+  const finishReplay = async (token: number) => {
+    await loadExpanded();
+    if (!current() || token !== replayToken) return;
+    phase = "final";
+    replayProgress = 1;
+    currentHeat = finalReplayState(batches, topBooks);
+    paint();
+    holdTimer = window.setTimeout(() => {
+      holdTimer = null;
+      if (!current() || token !== replayToken) return;
+      phase = "idle";
+      currentHeat = null;
+      paint();
+    }, FINAL_HOLD_MS);
+  };
+
+  const startReplay = (initialSource?: Promise<NeighborhoodData>) => {
+    stopTimers();
+    const token = replayToken;
+    const duration = replayDuration();
+    if (duration === 0) {
+      phase = "final";
+      replayProgress = 1;
+      currentHeat = finalReplayState(batches, topBooks);
+      paint();
+      void loadExpanded().then(() => {
+        if (!current() || token !== replayToken) return;
+        graph.refresh(graphOpts());
+      });
+      return;
+    }
+    phase = "playing";
+    replayProgress = 0;
+    currentHeat = replayFrame(batches, 0, duration);
+    paint();
+    const begin = () => {
+      if (!current() || token !== replayToken) return;
+      graph.refresh(graphOpts());
+      const startedAt = performance.now();
+      const tick = (now: number) => {
+        if (!current() || token !== replayToken) {
+          if (!current()) graph.destroy();
+          return;
+        }
+        const elapsed = Math.max(0, now - startedAt);
+        const progress = Math.min(1, elapsed / duration);
+        currentHeat = replayFrame(batches, elapsed, duration);
+        graph.refresh(graphOpts());
+        updateReplayBar(progress, duration);
+        if (elapsed < duration) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        rafId = null;
+        void finishReplay(token);
+      };
+      rafId = requestAnimationFrame(tick);
+    };
+    if (initialSource) {
+      void graph.load(initialSource).then(begin, begin);
+    } else {
+      begin();
+    }
+  };
+
+  const exitReplayToPath = () => {
+    stopTimers();
+    const token = replayToken;
+    phase = "idle";
+    currentHeat = null;
+    paint();
+    void loadExpanded().then(() => {
+      if (!current() || token !== replayToken) return;
+      graph.refresh(graphOpts());
+    });
+  };
+
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     if (graph.zoom(t)) return;
+    const action = t.closest<HTMLElement>("[data-action]")?.dataset.action;
+    if (action === "replay" && batches.length > 0) {
+      startReplay();
+      return;
+    }
+    if (action === "skip-replay") {
+      exitReplayToPath();
+      return;
+    }
     const ref = t.closest<HTMLElement>("[data-claim]")?.dataset.claim;
-    if (ref) { claim = claim === ref ? null : ref; paint(); return; }
+    if (ref) {
+      claim = claim === ref ? null : ref;
+      exitReplayToPath();
+      return;
+    }
     const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick;
-    if (pick) { const n = Number(pick); selected = selected === n ? null : n; claim = null; paint(); }
+    if (pick) {
+      const n = Number(pick);
+      selected = selected === n ? null : n;
+      claim = null;
+      exitReplayToPath();
+    }
   };
   main.onkeydown = null;
-  paint();
-  void graph.load(graphNeighborhood(seedIds, extra, pathBridges)).then(() => { if (current()) paint(); });
-  void getBooks([...seedIds, ...extra]).then(() => { if (current()) paint(); });
+  if (opts?.autoReplay && batches.length > 0) {
+    startReplay(opts.initialGraph);
+  } else {
+    paint();
+    void loadExpanded().then(() => { if (current()) paint(); });
+  }
+  void getBooks([...seedIds, ...recBooks, ...pathBooks]).then(() => {
+    if (current() && phase !== "playing") paint();
+  });
 }
 
-const GRAPH_PANEL = `<section class="sb-run__graph" aria-label="Graph of your books">
+const graphPanelHTML = (replayBar = "") => `<section class="sb-run__graph" aria-label="Graph of your books">
   <div class="sb-graph">
     <div class="sb-graph__canvas"></div>
     <div class="sb-graph__zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="reset" aria-label="Reset view">⤢</button></div>
     <div class="sb-graph__key" aria-hidden="true"><span><span class="sb-kind sb-kind--author"></span>author</span><span><span class="sb-kind sb-kind--subject"></span>subject</span><span><span class="sb-kind sb-kind--list"></span>list</span></div>
   </div>
+  ${replayBar}
 </section>`;
 
 function runGraph(main: HTMLElement) {
-  let data: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] } = { nodes: [], edges: [] };
+  let data: NeighborhoodData = { nodes: [], edges: [] };
   let handle: GraphHandle | null = null;
   let view: CameraView | null = null;
+  let canvasEl: HTMLElement | null = null;
   return {
-    async load(source: Promise<{ nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] }>) {
+    async load(source: Promise<NeighborhoodData>) {
       data = await source;
       cacheBridgeLabels(data.nodes.filter((n) => n.type !== "book").map((n) => ({ id: n.key, label: n.label })));
     },
@@ -309,11 +506,27 @@ function runGraph(main: HTMLElement) {
         handle.destroy();
       }
       handle = null;
+      canvasEl = null;
       const canvas = main.querySelector<HTMLElement>(".sb-graph__canvas");
       if (!canvas || data.nodes.length === 0) return;
+      canvasEl = canvas;
       handle = mountGraph(canvas, { mode: "run" });
       handle.update(buildGraphState(data, opts));
       if (view) handle.restore(view);
+    },
+    refresh(opts: Parameters<typeof buildGraphState>[1]) {
+      const canvas = main.querySelector<HTMLElement>(".sb-graph__canvas");
+      if (!canvas || data.nodes.length === 0) return;
+      if (!handle || canvasEl !== canvas) {
+        this.show(opts);
+        return;
+      }
+      handle.update(buildGraphState(data, opts));
+    },
+    destroy() {
+      handle?.destroy();
+      handle = null;
+      canvasEl = null;
     },
     zoom(target: HTMLElement): boolean {
       const which = target.closest<HTMLElement>("[data-zoom]")?.dataset.zoom;
@@ -338,7 +551,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     main.className = "sb-main";
     main.innerHTML = `
       <div class="sb-run">
-        ${GRAPH_PANEL}
+        ${graphPanelHTML()}
         <section class="sb-run__list" aria-live="polite">
           <h2 class="t-h2">${failure ? "The run did not finish." : "Walking the graph from your books…"}</h2>
           ${failure ? `<p class="sb-alert sb-alert--error">${esc(failure)}</p>` : `<p class="t-small t-muted">${seedIds.map((id) => `<em>${esc(bookView(id).title)}</em>`).join(", ")}</p>`}
@@ -353,7 +566,8 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     (result) => {
       if (!current()) return;
       active = false;
-      mountRunResult(main, result);
+      graph.destroy();
+      mountRunResult(main, result, undefined, { initialGraph: pending.graph, autoReplay: true });
     },
     (error: unknown) => { failure = error instanceof Error ? error.message : String(error); paint(); },
   );

@@ -5,6 +5,7 @@ import { postfilter } from "./postfilter";
 import { templateExplanation } from "./explainer";
 import { findEvidence } from "./evidence";
 import { runPixie, type PixieParams } from "../algo/pixie";
+import type { VizVisitEvent } from "./vizEvents";
 
 export interface PipelineBook {
   id: string;
@@ -20,6 +21,7 @@ export interface PipelineContext {
   books: (keys: string[]) => PipelineBook[];
   vectors?: (id: string) => ArrayLike<number> | undefined;
   now?: () => number;
+  emit?: (event: VizVisitEvent) => void;
 }
 
 function viaEntries(via: Record<string, number>, graph: GraphIndex): Recommendation["via"] {
@@ -50,7 +52,7 @@ export function runPipeline(
 ): RunResult {
   const now = ctx.now ?? (() => Date.now());
   const startedAt = now();
-  const { candidates, trace, usage } = runPixie(input, { graphIndex: ctx.graphIndex }, params);
+  const { candidates, trace, usage } = runPixie(input, { graphIndex: ctx.graphIndex, emit: ctx.emit }, params);
   const ranked = postfilter(candidates, {
     exclude: input.exclude,
     k: params.k,

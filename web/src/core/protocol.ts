@@ -43,5 +43,9 @@ export interface AlgoRequests {
 
 export type RelateEvent = WorkerEvent<"importProgress", ImportProgress>;
 
+export type AlgoEvent =
+  | WorkerEvent<"visit", { runId: string; keys: string[]; edges: [string, string][] }>
+  | WorkerEvent<"done", { runId: string }>;
+
 export const isResponse = (data: unknown): data is Response =>
   typeof data === "object" && data !== null && "id" in data && "ok" in data;

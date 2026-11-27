@@ -69,12 +69,17 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       loaded.data = dataFrom(await loadSnapshot(loaded.graphIndex.version, loaded.url));
     }
     const { graphIndex, data } = loaded;
-    return runPipeline(input, "pixie", params, runId, {
+    const result = runPipeline(input, "pixie", params, runId, {
       graphIndex,
       books: (keys) => keys.flatMap((k) => data.books.get(k) ?? []),
       vectors: (id) => data.vectors.get(id),
       now: () => performance.now() + performance.timeOrigin,
+      emit: (event) => {
+        self.postMessage({ type: "visit", payload: { runId, keys: event.keys, edges: event.edges } });
+      },
     });
+    self.postMessage({ type: "done", payload: { runId } });
+    return result;
   },
 };
 
