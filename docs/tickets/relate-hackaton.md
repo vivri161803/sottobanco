@@ -663,7 +663,7 @@ Accettazione:
   - sha finale: dba4dd7
   - MINORE: il renderer sigma della schermata d'attesa non si distrugge quando arriva il risultato, e il router non distrugge il montaggio quando si cambia schermata (contesti WebGL che restano); la vista della camera si azzera nel passaggio dall'attesa al risultato; `graph.load(graphNeighborhood(...))` nella schermata del risultato non gestisce il rifiuto; `placedBySeeds` nel worker cresce senza limite; `MAX_GRAPH_BOOKS` importato da `core/neighborhood.ts` porta graphology e ForceAtlas2 anche nel bundle del main thread; un riferimento `[data-claim]` di una raccomandazione non selezionata cambia `claim` senza effetto visibile.
 
-## T24 · Animazione delle visite di Pixie [in-corso]
+## T24 · Animazione delle visite di Pixie [fatto]
 
 Tipo: fetta verticale
 Fonte: Problema (UI mostra archi e nodi); Visualizzazione; D11 (Eventi `viz`), D22 (Dopo il run, Visite di Pixie)
@@ -688,6 +688,9 @@ Accettazione:
   - review: correttezza OK; conformità con 1 IMPORTANTE (se la seconda chiamata a `neighborhood` fallisce il replay resta bloccato al 100% e i rifiuti non sono gestiti). Giro di fix affidato ad Antigravity.
   - agy: tentativo 2 avviato (rilievi della review)
   - agy: conversation f6b8782c-9b89-4efb-8d57-25cd3bd347ff, status SUCCESS, esito FATTO; verificato da me: solo `run.ts`, `loadExpanded` non rifiuta più (registra con `console.warn`, azzera la promise per riprovare), il replay arriva comunque allo stato finale; suite verde.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: c3f7b76
+  - MINORE: con la riduzione del movimento la schermata resta nella fase finale del replay e non torna alla vista dei cammini senza un clic; l'evento `done` del worker non lo legge nessuno; `visitsByRun` in `runController` non si svuota mai; `FINAL_HOLD_MS = 800` (lo stato finale resta 0,8 s prima di tornare ai cammini) non è nel design.
   - Prova in Chromium headless (catalogo della fixture): il replay parte a fine run e la barra va da 0 a 100 in circa 4 s; con `prefers-reduced-motion: reduce` è subito a 100 (stato finale); nessun errore in pagina. La schermata ha anche "Skip" e "Replay"; i libri più visitati sono quelli contati nei lotti di visite (più le raccomandazioni) e arrivano con la seconda chiamata a `neighborhood`.
 
 ## T25 · Testi reali del catalogo e font locali [todo]
