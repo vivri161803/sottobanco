@@ -1,0 +1,32 @@
+// In-memory app state for the prototype. In the real app this lives in IndexedDB/OPFS (runWriter, library).
+import type { GenreId, PrivacyState } from "../types";
+import { SESSION_A, LIBRARY } from "../data/mock";
+
+export type AlgoChoice = "pixie" | "tog" | "both";
+export type Provider = "openrouter" | "ollama" | "webllm" | "none";
+
+export const state = {
+  onboarded: false,                        // first launch + onboarding done
+  catalogueReady: false,                   // the snapshot is downloaded and indexed
+  provider: "openrouter" as Provider,      // an OpenRouter key is set up in the demo
+  llmConsented: false,                     // the first-call notice has been accepted
+  seedsPerSession: 5,
+  languages: ["English", "Italian"],
+  languagesStrict: false,
+  genres: ["literary", "scifi", "poetry"] as GenreId[],
+  counter: {
+    mode: "mood" as "mood" | "mine",
+    phrase: SESSION_A.phrase,
+    moodSeeds: [...SESSION_A.seeds],
+    mineSeeds: LIBRARY.pool.slice(0, 5),
+    algo: "both" as AlgoChoice,
+  },
+  pool: [...LIBRARY.pool],
+  liked: new Set<string>(LIBRARY.liked),
+  excluded: new Set<string>(LIBRARY.excluded),
+  removedProfile: new Set<string>(),
+};
+
+export const privacyState = (): PrivacyState =>
+  state.provider === "openrouter" ? "remote" : state.provider === "none" ? "device" : "local-llm";
+export const hasLLM = () => state.provider !== "none";

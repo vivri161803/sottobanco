@@ -1,0 +1,94 @@
+/* Sottobanco — design tokens (step 1). Light theme only.
+   Every text/background pair is checked for WCAG AA (ratios in comments, on --paper). */
+
+:root {
+  /* Paper and ink */
+  --paper: #F6F1E7;          /* page background */
+  --paper-raised: #FBF8F1;   /* cards, fields, sidebar */
+  --paper-sunken: #EFE8DA;   /* graph, inset areas */
+  --skeleton: #E6DDCD;       /* skeletons, bar tracks */
+  --rule: #D9CFBF;           /* hairlines */
+  --ink: #2A211B;            /* 14.0:1 */
+  --ink-2: #5A4E44;          /* 7.2:1 */
+  --ink-3: #6E6054;          /* 5.4:1 */
+  --edge: #8C7F72;           /* graph edges (not text) */
+
+  /* Single accent */
+  --accent: #A3432B;         /* 5.5:1 on paper; white on accent 6.2:1 */
+  --accent-strong: #7E321F;  /* hover, text on --accent-soft */
+  --accent-soft: #F6E7E0;    /* notice and error background */
+  --accent-tint: #F1DDD3;
+  --on-accent: #FFFFFF;
+
+  /* Node types: colour + shape + label, never colour alone */
+  --node-book: var(--ink);
+  --node-author: #3D6584;     --node-author-fill: #DCE5EC;   /* ringed circle */
+  --node-subject: #566A3A;    --node-subject-fill: #DFE5D3;  /* square */
+  --node-list: #82631E;       --node-list-fill: #F1E5C6;     /* large dashed circle */
+
+  /* Genres (cover backgrounds). --g-*-fg is the text colour that passes AA on it */
+  --g-literary: #CDBBA0;   --g-literary-fg: var(--ink);
+  --g-crime: #3B4750;      --g-crime-fg: var(--paper-raised);
+  --g-scifi: #9DB2C0;      --g-scifi-fg: var(--ink);
+  --g-fantasy: #5F4E72;    --g-fantasy-fg: var(--paper-raised);
+  --g-romance: #DDB0A6;    --g-romance-fg: var(--ink);
+  --g-horror: #4A3A33;     --g-horror-fg: var(--paper-raised);
+  --g-historical: #B08E5E; --g-historical-fg: var(--ink);
+  --g-nonfiction: #BCC6A9; --g-nonfiction-fg: var(--ink);
+  --g-memoir: #D2A475;     --g-memoir-fg: var(--ink);
+  --g-poetry: #7E4F52;     --g-poetry-fg: var(--paper-raised);
+  --g-kids: #E4BE62;       --g-kids-fg: var(--ink);
+  --g-other: #B3ABA0;      --g-other-fg: var(--ink);
+
+  /* Typography */
+  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Scale: major third 1.25 on 16 */
+  --t-display: 500 3.5rem/3.75rem var(--font-serif);   /* 56/60 */
+  --t-h1: 500 2.5rem/2.875rem var(--font-serif);       /* 40/46 */
+  --t-h2: 500 1.75rem/2.125rem var(--font-serif);      /* 28/34 */
+  --t-h3: 500 1.375rem/1.75rem var(--font-serif);      /* 22/28 */
+  --t-note: italic 400 1.125rem/1.6875rem var(--font-serif); /* 18/27 */
+  --t-body: 400 0.9375rem/1.375rem var(--font-sans);   /* 15/22 */
+  --t-ui: 500 0.875rem/1.25rem var(--font-sans);       /* 14/20 */
+  --t-small: 400 0.8125rem/1.125rem var(--font-sans);  /* 13/18 */
+  --t-micro: 400 0.75rem/1.0625rem var(--font-sans);   /* 12/17 */
+  --t-label: 500 0.9375rem/1.25rem var(--font-serif);  /* 15, with small caps */
+  --t-mono: 400 0.8125rem/1.25rem var(--font-mono);    /* 13/20 */
+
+  /* Spacing: base 4 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  /* Grid */
+  --sidebar-w: 216px;
+  --grid-cols: 12;
+  --gutter: 24px;
+  --margin: 64px;          /* 1440 */
+  --content-max: 1160px;
+
+  /* Shapes */
+  --radius: 2px;
+  --radius-pill: 999px;
+  --rule-w: 1px;
+  --shadow-dialog: 0 8px 32px rgb(42 33 27 / 0.16);
+  --scrim: rgb(42 33 27 / 0.4);
+  --focus-ring: 2px solid var(--accent);
+  --focus-offset: 2px;
+  --tap: 44px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --dur-slow: 480ms;
+}
+
+@media (max-width: 1359px) { :root { --margin: 48px; } }
+@media (max-width: 720px)  { :root { --margin: 16px; --gutter: 16px; --grid-cols: 4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+}

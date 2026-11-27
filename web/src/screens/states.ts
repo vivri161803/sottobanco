@@ -1,0 +1,43 @@
+// #/states — every screen in its non-happy states, side by side (the "states page" of the brief).
+const ic = (n: string, size = "") => `<span class="sb-icon ${size} sb-icon--${n}"></span>`;
+const card = (title: string, body: string, kind = "") => `<figure class="sb-state"><figcaption class="sc t-faint">${title}</figcaption><div class="sb-state__box ${kind}">${body}</div></figure>`;
+const skel = `<div class="sb-skel" aria-hidden="true"><span style="width:14px;height:20px"></span><span style="width:40px;height:60px"></span><span class="sb-skel__lines"><span style="height:14px;width:70%"></span><span style="width:40%"></span></span></div>`;
+
+const GROUPS: [string, string[]][] = [
+  ["First launch and onboarding", [
+    card("First launch · downloading", `<span class="t-micro t-mono t-muted">ol-2025-2026-v1 · 38 MB</span><ol class="sb-phases"><li class="sb-phase" data-state="active"><span class="sb-phase__dot"></span><span class="sb-phase__body"><span class="sb-phase__label">Downloading the catalogue</span><span class="sb-phase__track"><span style="width:42%"></span></span></span><span class="sb-phase__status">16 MB</span></li><li class="sb-phase" data-state="waiting"><span class="sb-phase__dot"></span><span class="sb-phase__body"><span class="sb-phase__label">Setting the catalogue up</span><span class="sb-phase__track"><span style="width:0"></span></span></span><span class="sb-phase__status">waiting</span></li></ol>`),
+    card("First launch · network error", `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">The download stopped at 16 MB.</span><span class="sb-alert__text">Check your connection. I'll pick up from where it stopped.</span><span><a class="sb-btn sb-btn--primary sb-btn--sm" href="#/welcome?fail=1">${ic("replay")}Try again</a></span></span></div>`),
+    card("Unsupported browser", `${ic("logo", "sb-icon--24")}<strong class="serif" style="font-size:1.25rem;font-weight:400">Sottobanco needs Chrome.</strong><p class="t-small t-muted">It keeps the catalogue and a graph database inside the browser, using features only Chrome has today.</p><a class="sb-btn sb-btn--sm" href="#/unsupported">See the screen</a>`),
+    card("Onboarding · not enough books", `<span class="serif" style="font-size:1.25rem">Your books</span><div class="g-between" style="align-items:center"><strong style="color:var(--accent)">2 of at least 3</strong><button class="sb-btn sb-btn--primary" disabled>Next</button></div>`),
+    card("Onboarding · model skipped", `<span class="g-inline serif" style="font-size:1.25rem">${ic("pixie")}Skip for now</span><p class="t-small t-muted">Pixie and notes from the graph. You can add a model later in Settings.</p><a class="sb-btn sb-btn--primary sb-btn--sm" href="#/onboarding?step=4">Start without a model</a>`),
+  ]],
+  ["The counter", [
+    card("No LLM key", `<div class="sb-algo" style="grid-template-columns:1fr"><button class="sb-algo__opt" role="radio" aria-checked="true" style="min-height:0"><span class="sb-algo__name"><span class="sb-algo__radio"></span>Pixie<span class="sb-algo__icons">${ic("pixie")}</span></span></button><button class="sb-algo__opt" role="radio" aria-checked="false" aria-disabled="true" style="min-height:0"><span class="sb-algo__name"><span class="sb-algo__radio"></span>ToG<span class="sb-algo__icons">${ic("tog")}</span></span><a class="sb-algo__cta" href="#/settings?section=llm">Set up the LLM</a></button></div>`),
+    card("Too few starting books", `<p class="sb-alert sb-alert--error" role="status"><span class="sb-alert__text" style="color:var(--accent-strong)">I need at least 3 starting books. <span class="sb-link-btn">Bring back the suggested ones</span></span></p>`),
+    card("Mood search · nothing close", `<div class="sb-input serif" style="display:flex;align-items:center">quantum knitting for cats</div><span class="t-note">Nothing in the catalogue sounds like that yet.</span><span class="t-small t-muted">Try other words, or start from your own books instead.</span>`),
+  ]],
+  ["Run and results", [
+    card("Pixie · replaying the walk", `<div class="sb-replay" style="--p:.45"><span class="g-inline t-faint">${ic("pixie")}</span><span class="sb-replay__track"><span class="sb-replay__fill"></span></span><span class="sb-replay__time">1.8 s / 4 s</span><button class="sb-btn sb-btn--sm sb-btn--quiet">Skip</button></div>`),
+    card("ToG · thinking", `<p class="t-note g-inline" role="status">${ic("tog")}The bookseller is thinking — step 1 of 2.</p>${skel}${skel}`),
+    card("ToG · falls back to Pixie", `<div class="sb-alert" role="status"><span class="sc sb-alert__tag">Fallback</span><span class="sb-alert__body"><span class="sb-alert__title">I couldn't find enough connections: here's what Pixie found.</span><span class="sb-alert__text">ToG stopped at step 2 with 3 candidates out of 10.</span></span></div>`),
+    card("A note fell back to the template", `<p class="sb-note" style="font-size:1rem">Because you picked <cite>Nordljus</cite>: shares the subject islands with <cite>Nordljus</cite><span class="sb-note__ref">1</span>.</p><span class="sb-badge sb-badge--template">from the graph · template</span><span class="t-micro t-faint">The bookseller's note cited a link the graph doesn't have.</span>`),
+    card("Network error during ToG", `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">OpenRouter isn't responding.</span><span class="sb-alert__text">Step 1 is saved. Try again, or see what Pixie finds.</span><span class="g-wrap"><button class="sb-btn sb-btn--primary sb-btn--sm">${ic("replay")}Try again</button><button class="sb-btn sb-btn--sm">${ic("pixie")}Show Pixie</button></span></span></div>`),
+    card("Invalid key", `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">The OpenRouter key isn't valid.</span><span class="sb-alert__text">Nothing was sent.</span><span><a class="sb-btn sb-btn--sm" href="#/settings?section=llm">${ic("settings")}Open Settings</a></span></span></div>`),
+  ]],
+  ["Library, history, profile, settings", [
+    card("Library · empty", `${ic("stamp", "sb-icon--48")}<strong class="serif" style="font-size:1.25rem;font-weight:400">The shelf is empty</strong><p class="t-small t-muted">Books you liked end up here.</p>`, "is-empty"),
+    card("History · empty", `${ic("replay", "sb-icon--48")}<strong class="serif" style="font-size:1.25rem;font-weight:400">No sessions yet</strong><a class="t-small" href="#/history?empty=1">See the screen</a>`, "is-empty"),
+    card("Profile · nothing liked yet", `${ic("profile", "sb-icon--48")}<strong class="serif" style="font-size:1.25rem;font-weight:400">Your profile writes itself as you read</strong><p class="t-small t-muted">Mark a few books «I like it» first.</p>`, "is-empty"),
+    card("Settings · catalogue", `<span class="t-small"><strong>Up to date</strong> · <span class="t-muted">the latest catalogue</span></span><span class="t-small"><strong>New version</strong> · <span class="t-muted">ol-2025-2026-v2 · 39 MB</span></span><span class="sb-replay__track" style="--p:.58;flex:none"><span class="sb-replay__fill"></span></span>`),
+    card("Settings · connection test", `<span class="t-small">Connected · openai/gpt-4.1-mini · 420 ms</span><span class="t-small" style="color:var(--accent-strong)">That key isn't valid.</span><span class="t-small t-muted">Ollama isn't running on localhost:11434.</span>`),
+    card("Privacy indicator · three states", `<span class="sb-privacy" data-state="device"><span class="sb-privacy__state">${ic("on-device")}Everything on device</span></span><span class="sb-privacy" data-state="remote"><span class="sb-privacy__state">${ic("outbound")}LLM on · OpenRouter</span></span><span class="sb-privacy" data-state="local-llm"><span class="sb-privacy__state">${ic("on-device")}Local LLM · WebLLM</span></span>`),
+  ]],
+];
+
+export function mountStates(main: HTMLElement) {
+  main.className = "sb-main";
+  main.innerHTML = `<header class="sb-screen-head"><span class="sc sb-eyebrow">Prototype</span><h1 class="t-h1">Every screen, every state</h1><p class="t-muted">The moments that aren't the happy path, side by side so none is forgotten.</p></header>
+    ${GROUPS.map(([title, cards]) => `<section class="g-section"><h2 class="t-h2">${title}</h2><div class="sb-states">${cards.join("")}</div></section>`).join("")}
+    <footer class="colophon"><span class="sc">Colophon</span><span>catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+  main.onclick = null;
+}

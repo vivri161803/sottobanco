@@ -1,0 +1,27 @@
+/* Icons and imprint marks: single-colour SVGs used as CSS masks, so they take currentColor. */
+.sb-icon { --size: 20px; display: inline-block; flex: none; width: var(--size); height: var(--size); background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.sb-icon--16 { --size: 16px; } .sb-icon--24 { --size: 24px; } .sb-icon--48 { --size: 48px; } .sb-icon--64 { --size: 64px; }
+.sb-icon--logo { width: calc(var(--size) * 2.46); }  /* the logo mark is 2.46:1 */
+
+.sb-icon--pixie { --icon: url("../assets/icons/pixie.svg"); }
+.sb-icon--tog { --icon: url("../assets/icons/tog.svg"); }
+.sb-icon--on-device { --icon: url("../assets/icons/on-device.svg"); }
+.sb-icon--outbound { --icon: url("../assets/icons/outbound.svg"); }
+.sb-icon--replay { --icon: url("../assets/icons/replay.svg"); }
+.sb-icon--add-book { --icon: url("../assets/icons/add-book.svg"); }
+.sb-icon--exclude-book { --icon: url("../assets/icons/exclude-book.svg"); }
+.sb-icon--stamp { --icon: url("../assets/icons/stamp.svg"); }
+.sb-icon--logo { --icon: url("../assets/icons/logo.svg"); }
+.sb-icon--new-session { --icon: url("../assets/icons/new-session.svg"); }
+.sb-icon--profile { --icon: url("../assets/icons/profile.svg"); }
+.sb-icon--settings { --icon: url("../assets/icons/settings.svg"); }
+
+.sb-imprint--0 { --icon: url("../assets/imprints/imprint-circolo.svg"); }
+.sb-imprint--1 { --icon: url("../assets/imprints/imprint-fermata.svg"); }
+.sb-imprint--2 { --icon: url("../assets/imprints/imprint-germoglio.svg"); }
+.sb-imprint--3 { --icon: url("../assets/imprints/imprint-margine.svg"); }
+.sb-imprint--4 { --icon: url("../assets/imprints/imprint-rombo.svg"); }
+.sb-imprint--5 { --icon: url("../assets/imprints/imprint-leggio.svg"); }
+.sb-imprint--6 { --icon: url("../assets/imprints/imprint-trifoglio.svg"); }
+.sb-imprint--7 { --icon: url("../assets/imprints/imprint-esagono.svg"); }
