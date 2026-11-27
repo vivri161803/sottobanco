@@ -274,7 +274,7 @@ Accettazione:
   - sha finale: e4bda0e
   - MINORE: a livello di build i test di T8-A3 controllano solo che i conteggi in stats.json siano interi (lo scarto della lista da 7 è verificato su `finalize_test_lists`); `eval-unpruned.json.gz` ha la stessa versione `-eval` di `eval.json.gz`.
 
-## T9 · Finestra variabile e limiti di dimensione [in-corso]
+## T9 · Finestra variabile e limiti di dimensione [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Perimetro (Finestra variabile); Parametri (Finestra, Limite del grafo); Piano di lavoro › Comando della build; D9 (Finestra, Reading log, Budget, Ultimo ripiego), D39; casi di Test "Finestra", "Export" (oltre `--size-limit`)
@@ -300,6 +300,9 @@ Accettazione:
   - Il commit 3cec6bd (feat) ha svuotato per errore questo file (script del master); ripristinato in 2f7eb53 e completato nel commit successivo.
   - Scelte dell'implementazione: `_pre_pruning_nodes` conta i subject come etichette normalizzate prima della fusione per coseno (approssimazione per eccesso del conteggio "dopo il perimetro", che con i dati reali può scegliere una candidata più stretta); `cached_encoder` e la deduplica per testo in `work_embeddings` fanno sì che nessun testo si codifichi due volte; il filtro del reading log si applica alla lettura dei works, quindi con `--reading-log` anche le statistiche dello spike valgono sul sottoinsieme del reading log.
   - review: correttezza con 1 IMPORTANTE (D9 descriveva ancora il "campo `work.key`" del reading log), conformità OK. Corretto da me nel design doc (D9, voce Reading log) in fix(T9); nessun codice da cambiare.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: eaa0064
+  - MINORE: `--max-years` non ha un limite superiore (con 8 la finestra parte dal 2019, oltre i 5 anni del design); ruff non è installato, quindi il linter non è stato eseguito.
 
 ## T10 · Luoghi ed epoche come subject (opzionale) [todo]
 
