@@ -422,7 +422,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: il client manda al worker una richiesta alla volta, quindi una richiesta lunga già partita (un `import`) blocca anche le ricerche, senza timeout (oggi l'import avviene prima dell'onboarding); il gestore `error` del worker non chiama `pump()` (le richieste nuove ripartono comunque); nessun test per l'errore del worker né per il cablaggio del debounce in `onboarding.ts`; non c'è un linter.
 
-## T15 · Pixie fedele al paper [in-corso]
+## T15 · Pixie fedele al paper [fatto]
 
 Tipo: fetta verticale
 Fonte: Pixie › Budget per seed, Walk di un seed q, Multi-hit booster; Fondamenta comuni › Ingresso (pesi dei seed); Riproducibilità; D28; casi di Test "`session`", "Pixie" (booster, budget, early stopping, determinismo, trace)
@@ -447,6 +447,9 @@ Accettazione:
   - review: correttezza con 1 IMPORTANTE (la walk di un seed senza vicini non termina); conformità OK. Giro di fix affidato ad Antigravity.
   - agy: tentativo 2 avviato (rilievi della review)
   - agy: conversation d14faf9e-e990-4102-9707-317c3839e590, status SUCCESS, esito FATTO; verificato da me: una walk senza passi ferma il seed; test congelati invariati, suite verde.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: 66ba80c
+  - MINORE: il default `n_p: 500` in `pixie.ts` non è `max(50, 2% dei work)` dei Parametri (D9): ora l'early stopping conta davvero, da sistemare dove si costruiscono i parametri del run (T28 sul catalogo reale); un seed con chiave sconosciuta non è gestito a parte (budget 0, nessun passo).
 
 ## T16 · Preferenze di lingua e genere [todo]
 
