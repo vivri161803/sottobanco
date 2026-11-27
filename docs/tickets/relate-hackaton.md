@@ -1,0 +1,1137 @@
+# Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
+
+Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
+Criteri approvati: sì (2026-11-27)
+Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
+Branch: feat/relate-hackaton
+
+Stati: `todo` · `in-corso` · `attesa-umano` · `fatto` · `bloccato`
+
+Note di lettura:
+
+- Le sezioni del doc sono citate per titolo; le decisioni implementative come D1…D39.
+- "Caso di Test" rimanda a una riga della tabella in Piano di lavoro › Test.
+- I ticket marcati _taglio_ sono le voci della Regola di taglio: si saltano per primi se il tempo stringe.
+- I ticket marcati _manuale_ hanno criteri che verifica l'autore (Chrome reale, dump reali, giudizio a mano): `implement` li porta in `attesa-umano` quando la parte automatica è finita.
+
+---
+
+## T0 · Setup del progetto [fatto]
+
+Tipo: setup
+Fonte: Struttura del repo; Test; D1, D3, D37
+Dipende da: —
+Codice esistente toccato: nessuno (il prototipo si copia da `docs/ui/sottobanco-frontend-step3.zip`)
+Esecutore: claude
+Obiettivo: Il repo ha le due metà pronte a ricevere codice: l'app del prototipo in `web/` e il progetto Python in `build/`, ciascuna con il suo framework di test, più il pacchetto WASM di Relate installato.
+Accettazione:
+
+- T0-A1 — Dato il repo appena clonato, quando si installa e si avvia l'app in `web/`, allora si apre il prototipo dello zip step3 con i suoi dati finti, uguale all'originale.
+- T0-A2 — Dato `web/`, quando si lancia la build, allora passano il controllo dei tipi della pagina, quello separato dei worker e la build di Vite; i test (vitest) girano e passano anche se sono zero.
+- T0-A3 — Dato `build/`, quando si lanciano i test Python, allora pytest gira con esito positivo; il `.gitignore` esclude dump, output, ambienti e dipendenze come da Struttura del repo.
+- T0-A4 — Dato il pacchetto WASM di Relate installato, quando si apre `relate-check.html` in Chrome, allora la pagina apre uno store di prova in OPFS ed esegue una query semplice, mostrando "pass" o "fail".
+  Fuori scope: le verifiche complete di D10 (T2); font locali (T25); qualsiasi dato reale.
+  Registro:
+  - base: f7d3a9f
+  - test congelati: 0b03c01 — build/tests/test_setup.py (T0-A3). T0-A2 verificato dai comandi `npm test` (vitest, zero test) e `npm run build` (typecheck pagina + worker, Vite).
+  - T0-A1 e T0-A4 verificati da Claude in Chromium headless (Playwright): il prototipo si apre con i dati finti; `relate-check.html` dà "pass" su apertura di `opfs://relate-check` e query semplice.
+  - Pacchetto WASM: `@relate/relate-wasm` 1.3.0 (da scrivere in D3 con lo spike T2). Non richiede isolamento cross-origin secondo la documentazione; caricato con `init({module_or_path})` e il `.wasm` come asset di Vite.
+  - Ambiente: installato `uv` (dall'utente) e Python 3.12 via uv. Dipendenze pesanti di D3 (scikit-learn, sentence-transformers, sigma, transformers.js, web-llm, copy-ort) rimandate ai ticket che le usano.
+  - esecutore: claude
+  - review: 1 IMPORTANTE (worker di relate-check senza gestione errori) corretto in fix(T0); verifica OK da entrambi i revisori.
+  - MINORE: tsconfig.worker.json riformattato su più righe; `return` dentro `finally` nel worker di check (voluto, segnala "fail" se il rilascio dello store fallisce).
+  - sha finale: a899d61
+
+## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [fatto]
+
+Tipo: tracer bullet
+Fonte: Architettura; Il grafo › Sorgente, Perimetro, Schema, Build e consegna; Fondamenta comuni › Interfaccia degli algoritmi, Post-filtro comune, Contratto di output; Pixie › Walk di un seed q; D2, D7, D11, D26, D27, D34
+Dipende da: T0
+Codice esistente toccato: `web/src/types.ts`, `web/src/app/main.ts`, `web/src/app/state.ts`, `web/src/screens/welcome.ts`, `web/src/screens/onboarding.ts`, `web/src/screens/counter.ts`, `web/src/screens/run.ts`, `web/vite.config.ts`
+Esecutore: claude
+Obiettivo: Il percorso intero funziona per la prima volta con dati veri, anche se minimale: la build trasforma i dump di prova in uno snapshot, il browser lo importa in Relate, l'utente cerca tre libri, lancia Pixie e vede raccomandazioni con una spiegazione a template. Fissa i pattern che seguono tutti gli altri ticket (formato dello snapshot, messaggi tra worker, contratto `RunResult`).
+Accettazione:
+
+- T1-A1 — Dati i dump di prova scritti a mano, quando si lancia il comando della build, allora escono `snapshot.json.gz` (valido contro lo schema dello snapshot) e `current.json`, con dentro solo i work della finestra che hanno descrizione e almeno 3 subject, e il comando termina senza errori.
+- T1-A2 — Dato lo snapshot pubblicato con l'app, quando la si apre in Chrome su un profilo pulito, allora la schermata di benvenuto mostra l'avanzamento reale dell'import e poi il catalogo è pronto; ricaricando la pagina, l'import non si ripete.
+- T1-A3 — Dato il catalogo caricato, quando nell'onboarding si cerca una parola del titolo o dell'autore, allora compaiono i libri corrispondenti del catalogo, con titolo e autore, e si possono aggiungere alla libreria.
+- T1-A4 — Dati tre libri della libreria scelti come seed in "From my books", quando si lancia Pixie, allora la schermata del run mostra fino a 10 libri, nessuno dei quali è un seed, ognuno con titolo, autori e una spiegazione a template in inglese, senza nessuna richiesta di rete.
+  Fuori scope: generi (tutti `other`), embedding, LDA, pruning e finestra variabile (lo schema dello snapshot è già completo, i campi derivati hanno valori neutri); pesi di lingua e genere, early stopping e soglia n_v di Pixie; cammini e affermazioni (la spiegazione usa la forma "Close to the books you chose, through X" di D20); libreria salvata (in T1 resta in memoria, la persistenza è T17); grafo sigma.js.
+  Registro:
+  - base: 4950495
+  - caratterizzazione: fatta con Chromium headless (Playwright, script nello scratchpad), non con test nel repo: le schermate toccate sono DOM e vitest gira in ambiente node. Testo di #/library, #/history, #/profile, #/settings, #/compare/a, #/states e gallery.html identico prima e dopo il ticket, nessun errore JS.
+  - test congelati: de5b559 — build/tests/test_cli.py, build/tests/fixtures/*.txt.gz, web/src/test/fixtureGraph.ts, web/src/core/{graphIndex,session,postfilter,rng,pipeline}.test.ts, web/src/algo/pixie.test.ts
+  - esecutore: claude
+  - Scelte: in T1 la finestra è fissa (2026 − max-years + 1 … 2026, default 2022–2026, versione `ol-2022-2026-v1`); embedding neutro `model: "none"`, 384 byte a zero; Pixie senza pesi, early stopping e soglia n_v (T15); post-filtro solo exclude + top-k + normalizzazione (mmr in T18). La libreria scelta nell'onboarding sta in `state.library` (in memoria, T17), separata da `state.pool` che resta ai dati finti delle schermate non ancora migrate. "By mood" e #/run/a restano sul prototipo.
+  - File in più rispetto alla tabella di Struttura del repo: `core/snapshot.ts` (tipo dello snapshot), `core/candidate.ts`, `core/workerClient.ts` (client generico dei due worker), `core/relateImport.ts` (import e ricerca, testabili in Node), `app/catalogue.ts` (avvio e stato del catalogo), `workers/snapshotFile.ts` (download e copia OPFS dello snapshot).
+  - Relate: sintassi verificata su `@relate/relate-wasm` 1.3.0 in Node: `CREATE INDEX … FOR (n:L) ON (n.key)`, `CREATE FULLTEXT INDEX … ON EACH [w.title, w.authors]` (funziona anche sulla lista degli autori), query `SEARCH w IN (FULLTEXT INDEX … FOR $q LIMIT $k) SCORE AS score`. Indice vettoriale non creato in T1 (serve dalla modalità per gusto; sintassi da fissare in T2).
+  - Il server di sviluppo di Vite serve `snapshot.json.gz` con `Content-Encoding: gzip`: il worker riconosce l'intestazione gzip e decomprime solo se serve.
+  - `web/public/data/` contiene lo snapshot dei dump di prova (4 libri), da sostituire con la build sui dump reali (T5/T9).
+  - tsconfig.json: aggiunto `"node"` ai `types` perché `fixtureGraph.ts` (congelato) usa `Buffer`.
+  - Verifica in Chromium headless (profilo pulito): import con avanzamento e "All set"; dopo il ricaricamento nessun nuovo download dello snapshot; la ricerca "ada" e "gamma" nell'onboarding trova i libri; Pixie su tre libri dà la raccomandazione con il template "Close to the books you chose, through Bruno Pen." senza richieste di dati. Unica richiesta di rete: i font di Google (T25).
+  - review: 1 IMPORTANTE (A2/A3 senza test automatici) corretto in fix(T1) con test su Relate WASM in Node (`core/relateImport.test.ts`) e su `syncCatalogue` (`app/catalogue.test.ts`); verifica OK da entrambi i revisori.
+  - MINORE (non corretti): #/run/<id> non in memoria ricade sui dati finti (persistenza in T17); senza `content-length` la barra del download salta al 100% (usare `size_bytes` di current.json); il dump delle edition si legge due volte e l'ordine delle passate differisce da D7 (works, editions, lists, editions, authors); il filtro di qualità conta i subject grezzi, non quelli distinti dopo la normalizzazione; `init` del worker degli algoritmi riceve anche `url` (D11 dice solo `version`); `"node"` nei types di tsconfig; il test del totale dell'import usa conteggi fissi della fixture; `load()` chiede `status` dopo `current.json` invece che in parallelo; cast `as CatalogueRelate` sul client.
+  - sha finale: 86659df
+
+## T2 · Verifica di Relate WASM (spike) [attesa-umano]
+
+Tipo: fetta verticale (spike, _manuale_)
+Fonte: Vincoli; Rischi; D3, D4, D10, D17, D27
+Dipende da: T1
+Codice esistente toccato: `web/relate-check.html`, `web/src/check/relateCheck.ts` (da T0)
+Esecutore: claude
+Obiettivo: Prima di scrivere il codice di ToG e della memoria si sa cosa Relate WASM accetta davvero; ogni funzione mancante ha il suo ripiego scelto e scritto nel design doc.
+Accettazione:
+
+- T2-A1 — Dato un grafo di prova, quando si apre `relate-check.html` in Chrome, allora ogni costrutto di D10 (`UNWIND` con lista, `type(r)`, relazioni con `|`, `IN` su parametro, `FOREACH`, `MERGE` su arco, `DETACH DELETE`, `SET n = r`, indici full-text, vettoriale e su `key`, vettori int8) mostra "pass" o "fail".
+- T2-A2 — Dato uno statement che fallisce a metà, quando la pagina lo esegue, allora mostra se nello store sono rimaste scritture parziali.
+- T2-A3 — Dati gli esiti, quando lo spike è chiuso, allora D3, D10, D17 e D27 del design doc riportano nomi dei pacchetti, statement definitivi, ripieghi scelti, l'esito sull'isolamento cross-origin (D4) e se esiste uno strumento nativo che scrive file `.rl`.
+  Fuori scope: casi di `runWriter`, reimport e schede (nei rispettivi ticket).
+  Registro:
+  - base: 91c4fe3
+  - test congelati: dada2b1 — web/src/check/relateCases.test.ts (i 13 casi di D10 su Relate WASM vero in Node)
+  - esecutore: claude
+  - Casi in `web/src/check/relateCases.ts`, usati dal test in Node e dalla pagina sullo store `opfs://relate-check-d10`; la pagina aggiunge apertura OPFS, isolamento cross-origin, lock al secondo `open` e `BEGIN`.
+  - Esito in Chromium headless (Playwright): tutti i 17 casi "pass", con `crossOriginIsolated=false`; nessuna scrittura parziale dopo uno statement fallito; `storage locked` al secondo open; i vettori `vector(..., INT8)` sono `INTEGER8` e l'indice vettoriale li usa.
+  - Design doc aggiornato (T2-A3): D3 (pacchetti `@relate/relate-wasm` 1.3.0 e `relate-db`), D4 (niente isolamento: resta GitHub Pages), D10 (statement definitivi, nessun ripiego), D17 (strumento nativo: client Python `relate-db`, da provare in T11), D27 (statement di import con `vector(r.embedding, 384, INT8)`).
+  - Impatto su ticket successivi: l'import di T1 salva ancora `embedding` come lista semplice di interi; va passato a `vector(..., 384, INT8)` e serve l'indice vettoriale quando arriva la ricerca per gusto (T21/T22). Il pacchetto `relate-db` non è stato installato (permesso negato in questa sessione): la prova di scrittura del `.rl` resta a T11.
+  - review: 2 IMPORTANTI (esiti di D10 dichiarati ma non verificati; probe int8 senza controllo del tipo) corretti in fix(T2); verifica OK da entrambi i revisori.
+  - MINORE: la frase "una lista semplice di interi resta LIST" in D10 non ha un caso che la verifichi; nomi dei due casi nuovi ripetuti nel worker; il caso di isolamento passa anche se la pagina fosse isolata (l'esito si legge nel detail); un errore in `d10Cases` sostituirebbe tutti i risultati con un caso solo.
+  - sha finale: 320eb0c
+  - In attesa dell'autore (ticket _manuale_): aprire `relate-check.html` nel proprio Chrome (`cd web && npm run dev`, poi http://localhost:5173/relate-hackaton/relate-check.html) e confermare che tutti i casi mostrano "pass".
+
+## T3 · Parser completo dei dump [fatto]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Sorgente, Perimetro (punti 1–3); D7; D33; casi di Test "Parser", "Perimetro", "Dump", "Lingue"
+Dipende da: T1
+Codice esistente toccato: `build/olbuild/dumps.py`, `parse.py`, `perimeter.py` (da T1)
+Esecutore: agy
+Obiettivo: La build legge correttamente date, lingue, chiavi, autori segnaposto e liste in tutte le forme che si trovano nei dump, e non si ferma su righe rotte.
+Accettazione:
+
+- T3-A1 — Date le date "2025", "March 3, 2026", "c. 2025" e "n.d.", quando la build le legge, allora ricava 2025, 2026, 2025 e scarta l'ultima; un work senza nessuna data leggibile resta fuori.
+- T3-A2 — Dato un work con edition del 2019 e del 2025, oppure con una sola edition del 2025 e prima pubblicazione nel 1998, quando la build calcola l'anno, allora vale l'anno più vecchio e il work esce dalla finestra; con una sola edition del 2025 e nessuna prima pubblicazione l'anno è 2025.
+- T3-A3 — Dati un work senza lingua nelle edition, un autore "Anonymous" e una lista che contiene un'edition e un subject, quando la build li legge, allora il work ha lingue vuote, l'autore segnaposto non diventa un nodo, l'edition della lista diventa il suo work e il subject della lista si ignora.
+- T3-A4 — Data una riga con 4 colonne o con JSON non valido, quando la build la incontra, allora la salta senza errori e la conta nelle statistiche.
+  Fuori scope: liste di test (T8); reading log (T9).
+  Registro:
+  - base: 707c93f
+  - caratterizzazione: `build/tests/test_cli.py` di T1 (congelato, verde) fissa già il comportamento della build sui fixture che T3 non deve cambiare; nessun test di caratterizzazione in più.
+  - test congelati: b521acf — build/tests/test_parse.py, test_dumps.py, test_perimeter.py, conftest.py (24 test, verdi già sul parser scritto in T1)
+  - esecutore: claude (nessun codice da scrivere: i criteri erano già soddisfatti dal codice di T1, Antigravity non lanciato)
+  - review: 2 IMPORTANTI corretti in fix(T3): il dump delle edition si leggeva due volte (ora quattro passate: lists, works, editions con le edition-seed delle liste, authors; D7 aggiornato); i casi di Test stanno in dump generati da conftest.py e non nei fixture versionati (congelati da T1), dichiarato in D33. Verifica OK da entrambi i revisori.
+  - MINORE: `edition_to_work` resta solo per un test congelato (la build usa la mappa di `attach_editions`); `subjects`/`authors`/`seeds` non controllano di essere liste; un gzip troncato ferma la build; seed delle liste nella forma `{"url": …}` non gestiti (da controllare sui dump reali in T5); alcune asserzioni dei test sono deboli (lunghezze invece del contenuto).
+  - sha finale: 38f481e
+
+## T4 · Generi e subject normalizzati [fatto]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Attributi derivati (Genere); D6; D39 (encoder finto); casi di Test "Genere", "Generi", "Subject", "Derive"
+Dipende da: T3
+Codice esistente toccato: `build/olbuild/derive.py` (da T1)
+Esecutore: agy
+Obiettivo: Ogni libro ha uno dei 12 generi del prototipo e i subject scritti in modi diversi diventano un solo nodo con una chiave stabile.
+Accettazione:
+
+- T4-A1 — Dati i subject "Science fiction" e "Space opera", quando la build assegna i generi con l'encoder finto, allora entrambi vanno a `scifi`, senza scaricare modelli; un work con due subject `scifi` e uno `fantasy` è `scifi`.
+- T4-A2 — Dato un work i cui subject non corrispondono a nessun genere, quando la build lo elabora, allora il suo genere è `other`.
+- T4-A3 — Data l'etichetta "Magical realism" e la parola chiave "magic", quando la build cerca corrispondenze, allora non ne trova: le parole chiave valgono solo come parole intere.
+- T4-A4 — Date le etichette "Space Opera" e "space opera", quando la build gira due volte sugli stessi dump, allora entrambe le volte diventano un solo subject con chiave `subject:space_opera`.
+  Fuori scope: embedding reali (T6); controllo a mano sui subject reali (T5).
+  Registro:
+  - base: b39202f
+  - caratterizzazione: `derive.py` non esiste ancora (il ticket lo crea); il comportamento della build che T4 non deve cambiare è fissato dai test congelati di T1 e T3.
+  - test congelati: 62fcb2e — build/tests/test_genres.py, test_derive.py, fake_encoder.py
+  - agy: conversation 245146e0-4040-4984-9122-a4d9f5a0ed51, status SUCCESS, esito BLOCCATO (l'agente non aveva strumenti di scrittura; corretto in 5261c13, tentativo non conteggiato)
+  - agy: tentativo 1 avviato (rilancio)
+  - agy: conversation 8b716048-bdc0-456e-9ebb-a0bf866d6396, status SUCCESS, esito DEVIAZIONE (fondata: vedi D1); i 26 test di T4 passavano, fallisce solo un test di T1. Working tree riportato a HEAD; il lavoro è salvato in `.egm/relate-hackaton/agy/T4-r1b.patch` e `T4-r1b-new/`.
+  - D1 accettata: tolto il controllo `genre == "other"` dal test di T1 (776beec); ripristinato il lavoro di Antigravity, verificato da me: suite verde, test congelati invariati, nessun commento.
+  - esecutore: agy (tentativi 1)
+  - sha finale: a078d5d
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
+
+## T5 · Spike sui dump reali [attesa-umano]
+
+Tipo: fetta verticale (spike, _manuale_)
+Fonte: Piano di lavoro › Fase 1 (Spike); Punti aperti; D6, D7, D9
+Dipende da: T3, T4
+Codice esistente toccato: `build/olbuild/cli.py`, `parse.py`
+Esecutore: claude
+Obiettivo: Si conoscono i numeri veri dei dump prima di scegliere finestra e soglie, e le regole del parser e dei generi sono confermate o corrette nel design doc.
+Accettazione:
+
+- T5-A1 — Dati i dump reali, quando si lancia il conteggio, allora le statistiche riportano, anno per anno dal 2022 al 2026, i work con descrizione e almeno 3 subject e le liste con almeno 6 di questi libri.
+- T5-A2 — Dati gli stessi dump, quando il conteggio finisce, allora le statistiche riportano la quota di work senza lingua, la distribuzione dei gradi per tipo di nodo raggruppante, i 50 autori di grado più alto e quanti work cambiano anno (o escono dalla finestra) usando la prima pubblicazione.
+- T5-A3 — Dati 50 subject reali con il genere assegnato e i 50 autori più frequenti, quando l'autore del progetto li controlla a mano, allora soglie dei generi e lista degli autori segnaposto sono confermate o corrette in D6 e D7, e D7 e D9 dicono dove stanno lingue e date e se esiste il dump del reading log.
+  Fuori scope: prova del modello di embedding (T21); verifiche su Relate (T2).
+  Registro:
+  - base: 404002e
+  - caratterizzazione: il comportamento di `cli.py build` e del parser che T5 non deve cambiare è fissato dai test congelati di T1 e T3; nessun test in più.
+  - test congelati: 9cdc3f8 — build/tests/test_spike.py (contratto: chiave `spike` in stats.json; `per_year` conta i work con anno esatto Y, non cumulativo)
+  - T5-A3 non testabile automaticamente per la parte manuale: i test verificano solo che le statistiche contengano il campione di 50 subject con genere e i 50 autori di grado più alto.
+  - esecutore: claude
+  - Le statistiche dello spike le scrive `cli.py build` sotto la chiave `spike` di `stats.json`; il calcolo sta nel modulo nuovo `build/olbuild/spike.py`. `parse.py` ha `iter_works` (lettura in streaming) e `list_work_keys` (condivisa con `graph.py`).
+  - Memoria (decisione con l'utente, 2026-11-27): la macchina ha 4 GB di RAM, e leggere tutti i work prima di filtrarli non ci sta. Ora la build filtra la qualità durante la lettura e scarta subito i work con `first_publish_date` prima del primo anno utile (min(finestra, 2022)), che non possono entrare nella finestra: è equivalente a D7. Di questi tiene solo la chiave e l'anno minimo delle edition, per contare `year_changes`.
+  - `year_changes` conta i work che con le sole edition sarebbero nella finestra: `changed` se `first_publish_date` cambia l'anno, `left_window` se li fa uscire.
+  - Liste reali (dump 2026-10-31): 272.921 liste, 0 righe rotte; seed: 1.269.358 edition, 1.098.787 work, 49.118 autori (ignorati), 2.487 nella forma `{"thing": {"key": …}, "notes": …}` (non lette, 0,1%), alcune centinaia di stringhe `subject:`/`person:` (ignorate).
+  - Dump: scaricati da archive.org in `build/dumps/` (lists, reading-log, authors, works, editions del 2026-10-31); il dump del reading log esiste (125 MB).
+  - review: correttezza OK; conformità con 2 IMPORTANTI: (1) il campione dei generi non diceva da dove viene il genere, e senza encoder nella CLI (arriva in T6) le soglie 0,80 e 0,95 di D6 non entrano in gioco; (2) i work senza `first_publish_date` restavano in memoria interi. Corretti in fix(T5): ogni voce di `genre_sample` ha `source` (`keyword`, `embedding`, `none`); la prima lettura dei works tiene solo chiave e anni (`slim_work`), e titolo, descrizione, subject e autori si rileggono con una seconda passata solo per i work nella finestra (`fill_works`).
+  - Misura sui dump reali (primo pezzo del dump dei works, 1,64 M righe): 42.745 work tenuti, 8.573 scartati in anticipo, picco 46 MB (circa 600 byte per work); quasi nessun work ha `first_publish_date`. Stima sul dump intero: circa 1,1 M work tenuti, circa 700 MB.
+  - Le soglie di D6 (0,80 e 0,95) non si possono controllare finché la CLI non ha l'encoder: il controllo a mano di T5-A3 copre ora solo le parole chiave; quello delle soglie si rimanda a dopo T6.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale (parte automatica): b9b5459
+  - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
+  - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
+
+## T6 · Embedding dei libri nella build [fatto]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Attributi derivati (Embedding); Build e consegna; D2 (Embedding), D5, D39
+Dipende da: T4
+Codice esistente toccato: `build/olbuild/derive.py`, `export.py`, `snapshot_schema.json`, `build/pyproject.toml`
+Esecutore: claude
+Obiettivo: Ogni libro dello snapshot porta il suo vettore compresso, calcolato con lo stesso modello che userà il browser, e lo snapshot dice quale modello e quali prefissi usare.
+Accettazione:
+
+- T6-A1 — Dati i dump di prova e l'encoder finto, quando si lancia la build, allora ogni libro dello snapshot ha un vettore codificato che, decodificato, ha la dimensione dichiarata e norma circa 1.
+- T6-A2 — Dato lo snapshot, quando lo si legge, allora l'intestazione riporta nome del modello, dimensione e i prefissi `query:` e `passage:`, e il testo incorporato di ogni libro è titolo più descrizione con il prefisso `passage:`.
+- T6-A3 — Dato il modello vero, quando si lancia il test lento (escluso di default), allora la build produce vettori senza errori.
+  Fuori scope: encoder nel browser (T21).
+  Registro:
+  - base: 7ab8c27
+  - caratterizzazione: il comportamento che T6 non deve cambiare (build senza encoder con embedding neutro, schema dello snapshot, generi) è fissato dai test congelati di T1, T3, T4 e T5; nessun test in più.
+  - test congelati: 02daf34 — build/tests/test_embedding.py (il test lento costruisce da sé l'encoder con `SentenceTransformer`; con un encoder qualsiasi l'intestazione riporta `intfloat/multilingual-e5-small`)
+  - esecutore: claude
+  - Dipendenze: `sentence-transformers` e `torch` dall'indice CPU di PyTorch (`[tool.uv.sources]`), per non scaricare le librerie CUDA; `.venv` circa 1,1 GB. Marker `slow` registrato in `pyproject.toml` ed escluso di default (`-m 'not slow'`); il test lento si lancia con `uv run pytest -m slow` (passa in 24 s, modello scaricato da Hugging Face).
+  - Il testo incorporato è `"<titolo>. <descrizione>"` con prefisso `passage: `, a lotti di 256. `python -m olbuild.cli` usa il modello vero (`sentence_encoder`); `main(argv, encode=None)` lascia l'embedding neutro, come fissa il test di T1. `snapshot_schema.json` non è cambiato: il formato di `emb` e dell'intestazione c'era già.
+  - sha finale: bb2dac6
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: `sentence_encoder(model_name)` accetta un modello qualsiasi ma l'intestazione dichiara sempre `intfloat/multilingual-e5-small`; nessun test esegue `sentence_encoder` (il test lento costruisce l'encoder da sé); riga vuota in più a fine `derive.py`; una riga di `export.py` supera 140 caratteri; ruff non è installato, quindi il linter non è stato eseguito.
+
+## T7 · Topic e pruning del grafo [fatto]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Attributi derivati (Topic, Grado), Pruning; D8; casi di Test "Pruning" (primo e terzo), "Export" (snapshot)
+Dipende da: T3
+Codice esistente toccato: `build/olbuild/derive.py`, `prune.py`, `export.py`
+Esecutore: agy
+Obiettivo: Il grafo della demo è potato come nel paper di Pixie: cadono i gruppi con un solo libro e il 10% di subject e liste più generici, mentre gli autori restano tutti.
+Accettazione:
+
+- T7-A1 — Dati 10 subject e liste con almeno 2 libri e un autore con entropia massima, quando la build pota, allora cade un solo nodo, il subject o la lista con entropia più alta, e l'autore resta.
+- T7-A2 — Dato un gruppo che dopo il taglio resta con un solo libro, quando la build pota, allora anche lui cade, e la pulizia si ripete finché non cambia più nulla.
+- T7-A3 — Dato lo snapshot della fixture, quando lo si legge, allora ogni gruppo ha il suo grado e `max_work_degree` è il grado massimo tra i libri; i vettori dei topic non compaiono nello snapshot.
+  Fuori scope: varianti per la valutazione (T8).
+  Registro:
+  - base: bfa17de
+  - caratterizzazione: `prune.py` non esiste ancora; il comportamento della build che T7 non deve cambiare (snapshot, generi, embedding, statistiche dello spike) è fissato dai test congelati di T1, T3, T4, T5 e T6; nessun test in più.
+  - test congelati: 8e8b8a6 — build/tests/test_prune.py (interfaccia: `olbuild.prune.prune_graph(graph, work_topics) -> Graph`; `main(argv, encode=None, vectorizer_params=None)`)
+  - Interpretazione del design: la pulizia (passi 1 e 3 di Pruning) toglie i B con un solo libro, autori compresi; gli autori sono esclusi solo dal taglio per entropia. Il passo 3 toglie anche i work rimasti senza archi.
+  - `scikit-learn` aggiunto in `pyproject.toml` (previsto da D3; era già installato come dipendenza di `sentence-transformers`).
+  - T7-A2 "la pulizia si ripete finché non cambia nulla": il taglio toglie solo Subject e List, quindi dopo la seconda pulizia il grafo è già stabile; i test verificano il punto fisso (potare di nuovo non cambia nulla).
+  - `vectorizer_params`: con `main(..., vectorizer_params=None)` valgono i parametri dei test di D39 (`min_df=1, max_df=1.0`), `python -m olbuild.cli` passa quelli di produzione di D8, come per l'encoder. Le statistiche dello spike restano sul grafo prima del pruning.
+  - agy: tentativo 1 avviato
+  - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito DEVIAZIONE (fondata: vedi D3); lavoro salvato in `.egm/relate-hackaton/agy/T7-r1.patch` e `T7-r1-new/`.
+  - D2 e D3 accettate: test aggiornati in 417734d (test di T1 con i valori del grafo potato; sette test di T3 e T4 con un libro compagno dello stesso autore; in `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored` una seconda lista con gli stessi libri, che cade lei nel taglio a pari entropia; `test_t7_a2_pruning_again_changes_nothing` sostituito da `test_t7_a2_one_pruning_leaves_no_small_group_and_no_isolated_work`). Test congelati di T7 da qui: 417734d — build/tests/test_prune.py.
+  - Nella fixture di T1 la lista `list:OL2L` (quella con il seed edition) cade nel taglio per entropia: `test_t1_a1_list_seed_edition_becomes_its_work` ora controlla che non ci sia; il seed edition → work resta coperto da `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`.
+  - Ripristinato il lavoro di Antigravity; tolto da me il ripiego silenzioso su topic uniformi quando `CountVectorizer` fallisce (non serviva a nessun test).
+  - esecutore: agy (tentativi 1)
+  - review: correttezza con 1 IMPORTANTE (`CountVectorizer` senza vocabolario fa fallire la build con un traceback); conformità OK. Giro di fix affidato ad Antigravity: errore esplicito, niente ripiego.
+  - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `cli.py` e `derive.py` toccati, test congelati invariati.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: 761cfdd
+  - MINORE: `except ValueError` in `work_topics` è ampio, e anche parametri incoerenti (`max_df` sotto `min_df` su un corpus piccolo) diventano "LDA found no terms", con l'errore originale in coda; nessun test copre l'uscita con errore; con `vectorizer_params=None` valgono i parametri dei test, con un dizionario parziale si parte da quelli di produzione; `graph.all_author_names or graph.author_names` è un ripiego per i grafi costruiti a mano nei test; anche la prima pulizia toglie i work senza archi (stesso risultato del design).
+
+## T8 · Liste di test e grafi di valutazione [fatto]
+
+Tipo: fetta verticale
+Fonte: Il grafo (tre varianti), Perimetro (punto 4); Valutazione (punto 1); D2 (Varianti, Liste di test), D8, D9 (Liste di test), D39 (Poche liste); casi di Test "Perimetro" (liste di test), "Pruning" (varianti), "Export" (lista da 7, meno di 60 liste)
+Dipende da: T7
+Codice esistente toccato: `build/olbuild/perimeter.py`, `prune.py`, `export.py`
+Esecutore: claude
+Obiettivo: La build produce, oltre allo snapshot della demo, i due grafi di valutazione e l'elenco delle liste di test, senza che le liste di test influenzino i grafi su cui si valuta.
+Accettazione:
+
+- T8-A1 — Dati i dump di prova, quando si lancia la build, allora i due file di valutazione non contengono le liste di test né i loro archi, ma contengono i loro libri; lo snapshot della demo contiene anche le liste di test.
+- T8-A2 — Dati gli stessi dump, quando si confrontano i file, allora il grafo di valutazione senza taglio ha gli stessi libri di quello potato o più, e tutti i gruppi con almeno 2 libri.
+- T8-A3 — Data una lista di test con 7 libri, 2 dei quali tolti dal pruning del grafo di valutazione, quando la build scrive le liste di test, allora quella lista è esclusa e il conteggio delle scartate e delle liste quasi uguali (Jaccard > 0,5) compare nelle statistiche.
+- T8-A4 — Dati meno di 60 liste idonee, quando la build finisce, allora scrive comunque le liste e i file di valutazione e segna nelle statistiche che la valutazione è solo qualitativa.
+  Fuori scope: pagina di valutazione (T27).
+  Registro:
+  - base: e7ede18
+  - caratterizzazione: il comportamento della build che T8 non deve cambiare (snapshot della demo potato, statistiche dello spike, generi, embedding) è fissato dai test congelati di T1, T3–T7; nessun test in più.
+  - test congelati: cd25cbc — build/tests/test_eval_graphs.py (interfaccia: `olbuild.export.finalize_test_lists(candidates, eval_graph) -> (lists, stats)`; chiavi `test_lists_discarded`, `test_lists_near_duplicates`, `eval_quantitative` in stats.json)
+  - Lettura di D9 con D39: liste di test = tutte le idonee sotto 60 (valutazione solo qualitativa), la metà delle idonee da 60 a 399, 200 da 400 in su.
+  - esecutore: claude
+  - Scelta delle liste in `perimeter.py` (`choose_test_lists`: idonee = liste con almeno 6 libri del perimetro, prima del pruning; campione con `random.Random(42)`, libri di ogni lista mescolati con lo stesso generatore). `without_lists` toglie le liste di test e i loro archi; le tre varianti si potano con gli stessi topic (`prune_graph(..., cut_hubs=False)` per quella senza taglio).
+  - `eval-unpruned.json.gz` ha anche lui la versione `<version>-eval`: lo schema dello snapshot accetta solo `<version>` o `<version>-eval`, e il design non dà un nome diverso.
+  - Le liste quasi uguali si confrontano con le liste del grafo di valutazione già potato. In stats.json anche `test_lists_eligible` e `test_lists`.
+  - review: correttezza con 2 IMPORTANTI (Jaccard contro tutte le liste con copie degli insiemi, e ricerca lineare dei duplicati in `list_members`: costo quadratico sui dump reali); conformità OK. Corretti in fix(T8): indice libro → liste e unione calcolata come somma meno intersezione; `list_members` con dizionari ordinati, calcolato una volta sola; `without_lists` non copia gli archi che non cambia. Prova sintetica (100k libri, 270k liste, 2 M archi): scelta 1,5 s, controllo delle liste 2 s, picco 764 MB.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: e4bda0e
+  - MINORE: a livello di build i test di T8-A3 controllano solo che i conteggi in stats.json siano interi (lo scarto della lista da 7 è verificato su `finalize_test_lists`); `eval-unpruned.json.gz` ha la stessa versione `-eval` di `eval.json.gz`.
+
+## T9 · Finestra variabile e limiti di dimensione [todo]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Perimetro (Finestra variabile); Parametri (Finestra, Limite del grafo); Piano di lavoro › Comando della build; D9 (Finestra, Reading log, Budget, Ultimo ripiego), D39; casi di Test "Finestra", "Export" (oltre `--size-limit`)
+Dipende da: T6, T8
+Codice esistente toccato: `build/olbuild/window.py`, `cli.py`, `parse.py`, `export.py`
+Esecutore: agy
+Obiettivo: La build sceglie da sola la finestra più larga, da 2 a 5 anni, che tiene il grafo e lo snapshot sotto i limiti, e dà alla versione il nome della finestra scelta.
+Accettazione:
+
+- T9-A1 — Dati conteggi finti di 10 nodi per anno dal 2021 al 2026 e i limiti `--node-limit 35 --max-years 5`, quando la build sceglie la finestra, allora parte da 2023–2026, scende a 2024–2026 dopo il pruning, chiama la versione `ol-2024-2026-v1` e non include mai il 2021.
+- T9-A2 — Dato uno snapshot compresso oltre il limite di dimensione, quando la build lo scrive, allora scende di un anno senza ricalcolare embedding, subject, generi e LDA.
+- T9-A3 — Data l'opzione del reading log, quando la build gira, allora tiene solo i work che compaiono almeno una volta in quel dump.
+- T9-A4 — Dati limiti che neanche la finestra di 2 anni con il reading log rispetta, quando la build gira, allora si ferma con un errore che riporta i conteggi.
+  Fuori scope: file `.rl` (T11).
+  Registro: —
+
+## T10 · Luoghi ed epoche come subject (opzionale) [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate (Luoghi ed epoche); D2 (`kind`), D9 (Luoghi ed epoche)
+Dipende da: T9
+Codice esistente toccato: `build/olbuild/parse.py`, `export.py`, `cli.py`
+Esecutore: agy
+Obiettivo: Se dopo la prima build vera i subject per libro risultano scarsi, l'autore può rilanciarla aggiungendo luoghi ed epoche come subject.
+Accettazione:
+
+- T10-A1 — Dato un work con luoghi ed epoche, quando la build gira con l'opzione dei luoghi, allora lo snapshot ha subject con tipo `place` e `time` collegati a quel work.
+- T10-A2 — Dato lo stesso work, quando la build gira senza l'opzione, allora nessun subject ha un tipo e lo snapshot è come prima.
+- T10-A3 — Data la prima build reale, quando l'autore controlla la mediana dei subject per libro dopo il pruning, allora la decisione (rilanciare con l'opzione o no) è annotata nel registro. _manuale_
+  Fuori scope: uso di luoghi ed epoche negli algoritmi oltre al normale nodo subject.
+  Registro: —
+
+## T11 · File `.rl` del catalogo per i giudici [todo]
+
+Tipo: fetta verticale
+Fonte: Vincoli (Concorso); Build e consegna (Export); Rischi (`.rl` oltre 100 MB); D9 (File `.rl`), D17
+Dipende da: T2, T9
+Codice esistente toccato: `build/olbuild/make_rl.py`, `cli.py`
+Esecutore: claude
+Obiettivo: Il repo contiene uno store Relate ispezionabile con il catalogo della demo, oppure, se lo spike ha mostrato che non si può scrivere, il ripiego previsto.
+Accettazione:
+
+- T11-A1 — Dato lo strumento nativo di Relate trovato nello spike, quando si lancia la build, allora esce `data/<version>.rl` e una query sul file restituisce lo stesso numero di libri e di archi dello snapshot.
+- T11-A2 — Dato un `.rl` oltre 100 MB, quando la build lo scrive, allora lo comprime; se anche compresso supera il limite, la build scende di un anno.
+- T11-A3 — Dato che lo strumento nativo non esiste, quando si lancia la build, allora non c'è nessun `.rl`, la build non fallisce e le statistiche lo segnalano.
+  Fuori scope: sessioni demo nel `.rl` (T49).
+  Registro: —
+
+## T12 · Avvio robusto: schede, import interrotto, rete assente [todo]
+
+Tipo: fetta verticale
+Fonte: Build e consegna (Primo avvio, Nuova versione: `CatalogVersion` per ultimo); D10 (due schede), D24 (controllo all'avvio), D27, D29; casi di Test "Schede" (seconda scheda)
+Dipende da: T1, T2
+Codice esistente toccato: `web/src/workers/relate.worker.ts`, `web/src/app/main.ts`, `web/src/screens/welcome.ts`, `web/src/screens/settings.ts`
+Esecutore: claude
+Obiettivo: L'app si apre correttamente anche nei casi difficili: seconda scheda, import interrotto, rete assente, e chiede a Chrome di non cancellare i dati.
+Accettazione:
+
+- T12-A1 — Data l'app aperta in una scheda, quando la si apre in una seconda, allora la seconda mostra "Sottobanco is already open in another tab. Close it, then reload this page." nel riquadro di errore esistente e non tocca lo store.
+- T12-A2 — Dato un import interrotto chiudendo la scheda a metà, quando si riapre l'app, allora l'import riparte da zero e il catalogo finale è completo, senza nodi doppi.
+- T12-A3 — Dato un catalogo già caricato e la rete assente, quando si riapre l'app, allora parte con la versione già caricata, senza errori.
+- T12-A4 — Dato il primo avvio, quando l'import finisce, allora l'app ha chiesto lo storage persistente e le Impostazioni mostrano se Chrome l'ha concesso.
+  Fuori scope: aggiornamento a una nuova versione (T44).
+  Registro: —
+
+## T13 · Indice del grafo in cache [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Moduli condivisi (`graphIndex`); D12, D32; caso di Test "`graphIndex`"
+Dipende da: T1
+Codice esistente toccato: `web/src/core/graphIndex.ts`, `web/src/workers/algo.worker.ts`
+Esecutore: agy
+Obiettivo: Dal secondo avvio il grafo in memoria si carica dalla cache invece di essere ricostruito dallo snapshot, e una cache vecchia o rovinata non fa danni.
+Accettazione:
+
+- T13-A1 — Dato l'indice costruito dalla fixture, quando lo si salva in cache e lo si rilegge, allora tutti i dati riletti sono identici a quelli salvati.
+- T13-A2 — Data una cache scritta per un'altra versione del catalogo, quando l'app parte, allora la ignora e ricostruisce l'indice dallo snapshot.
+- T13-A3 — Data una cache illeggibile, quando l'app parte, allora ricostruisce l'indice senza errori visibili.
+- T13-A4 — Dato Chrome reale, quando si apre `relate-check.html`, allora il caso della cache su OPFS mostra "pass". _manuale_
+  Fuori scope: misure su catalogo reale (T28).
+  Registro: —
+
+## T14 · Ricerca reattiva e libri nel main thread [todo]
+
+Tipo: fetta verticale
+Fonte: D11 (Coda nel main thread), D34; casi di Test "`relateClient`", "`labels`"
+Dipende da: T1
+Codice esistente toccato: `web/src/core/relateClient.ts`, `web/src/core/labels.ts`, `web/src/screens/onboarding.ts`
+Esecutore: agy
+Obiettivo: La ricerca dei libri resta veloce anche mentre l'app scrive, e le schermate leggono titoli e autori con una sola query per schermata.
+Accettazione:
+
+- T14-A1 — Data una scrittura già in coda, quando arriva una ricerca dell'utente, allora la ricerca viene eseguita prima della scrittura.
+- T14-A2 — Dati tre libri da mostrare, uno già letto prima, quando la schermata si prepara, allora parte una sola query per i due mancanti e la schermata mostra tutti e tre.
+- T14-A3 — Dato un libro che non esiste nel catalogo, quando la schermata lo mostra, allora compare la sua chiave al posto del titolo, senza errori.
+- T14-A4 — Dato l'utente che scrive nella ricerca dell'onboarding, quando smette di digitare per 200 ms, allora parte una sola ricerca.
+  Fuori scope: etichette dei nodi raggruppanti nel grafo (T23).
+  Registro: —
+
+## T15 · Pixie fedele al paper [todo]
+
+Tipo: fetta verticale
+Fonte: Pixie › Budget per seed, Walk di un seed q, Multi-hit booster; Fondamenta comuni › Ingresso (pesi dei seed); Riproducibilità; D28; casi di Test "`session`", "Pixie" (booster, budget, early stopping, determinismo, trace)
+Dipende da: T1
+Codice esistente toccato: `web/src/algo/pixie.ts`, `web/src/core/session.ts`, `web/src/core/rng.ts`, `web/src/core/pipeline.ts`
+Esecutore: agy
+Obiettivo: Pixie distribuisce i passi tra i seed, premia i libri raggiunti da più seed, si ferma presto quando ha visto abbastanza e dà sempre lo stesso risultato a parità di ingresso.
+Accettazione:
+
+- T15-A1 — Dati tre seed, quando si costruisce la sessione, allora i loro pesi sono 0,50, 0,33 e 0,17; dati due seed con 2 e 8 archi e pesi uguali, i passi assegnati seguono la formula del paper e sommano al totale.
+- T15-A2 — Dato un libro raggiunto da due seed con 4 visite ciascuno e un altro con 8 visite da un solo seed, quando Pixie combina i risultati, allora il primo vale 16 e il secondo 8; i libri sotto la soglia minima di visite non arrivano ai risultati.
+- T15-A3 — Dati early stopping con soglie basse sulla fixture, quando Pixie gira, allora si ferma prima del budget, lo segnala nel risultato e il riepilogo riporta i passi di ogni seed, che sommano al totale.
+- T15-A4 — Dato lo stesso ingresso con lo stesso seme due volte, quando Pixie gira, allora i due risultati sono identici, salvo id, ora di inizio e durata.
+  Fuori scope: pesi di lingua e genere (T16).
+  Registro: —
+
+## T16 · Preferenze di lingua e genere [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate (Lingue e generi); Pixie › Peso degli archi; Post-filtro comune (punto 2); Fondamenta › Ingresso (`languages`, `genres`); D30 (Lingue, Impostazioni); casi di Test "Pixie" (arco fuori lingua), "`postfilter`" (modalità hard), "`genres`"
+Dipende da: T15, T17
+Codice esistente toccato: `web/src/algo/pixie.ts`, `web/src/core/postfilter.ts`, `web/src/data/genres.ts`, `web/src/app/state.ts`, `web/src/screens/onboarding.ts`, `web/src/screens/profile.ts`, `web/src/screens/settings.ts`, `web/src/screens/run.ts`
+Esecutore: agy
+Obiettivo: L'utente sceglie lingue, generi e se la lingua è un vincolo o solo una preferenza; Pixie preferisce quei libri e, in modalità vincolante, non ne mostra altri.
+Accettazione:
+
+- T16-A1 — Dato un gruppo con un libro nella lingua scelta e uno fuori, quando Pixie fa 10.000 passi da quel gruppo, allora il libro fuori lingua esce circa nel 20% dei casi (scarto relativo sotto il 5%).
+- T16-A2 — Dato un libro senza lingua nota, quando la lingua è vincolante, allora non compare tra i risultati; quando è solo una preferenza, può comparire.
+- T16-A3 — Dato l'onboarding, quando l'utente sceglie le lingue, allora vede le cinque lingue previste con il loro nome; una lingua fuori elenco si mostra con il codice in maiuscolo (es. "LAT").
+- T16-A4 — Dato un utente nuovo, quando apre le Impostazioni, allora il numero di seed per sessione vale 3 ed è modificabile da 3 a 10.
+  Fuori scope: uso di lingue e generi in ToG (T35).
+  Registro: —
+
+## T17 · Libreria e profilo salvati in Relate [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (schema, Ciclo dei seed punto 1); Fondamenta › Ingresso (`exclude`); D13 (Schema, Valori, Esclusioni); caso di Test "`userStore`" (onboarding e mi piace, parte onboarding)
+Dipende da: T1, T2
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/app/state.ts`, `web/src/screens/onboarding.ts`, `web/src/screens/library.ts`, `web/src/screens/counter.ts`
+Esecutore: claude
+Obiettivo: La libreria e le preferenze dell'utente restano salvate nello store tra un avvio e l'altro, e i libri della libreria non vengono mai raccomandati.
+Accettazione:
+
+- T17-A1 — Dati libri aggiunti alla libreria dall'onboarding o dalla ricerca, quando si ricarica la pagina, allora la libreria li mostra ancora, con la loro origine.
+- T17-A2 — Date lingue, modalità della lingua e generi scelti, quando si ricarica la pagina, allora sono ancora quelli scelti.
+- T17-A3 — Dato un libro della libreria non scelto come seed, quando si lancia una sessione, allora quel libro non compare tra le raccomandazioni.
+  Fuori scope: "mi piace" e "non mi piace" (T42); sessioni e run (T40).
+  Registro: —
+
+## T18 · Risultati vari: post-filtro completo e diversità [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Post-filtro comune, `mmr`; Parametri (λ, Candidati per mmr); D28 (mmr con insieme vuoto); casi di Test "`postfilter`" (meno di k, normalizzazione), "`mmr`"
+Dipende da: T15
+Codice esistente toccato: `web/src/core/postfilter.ts`, `web/src/core/mmr.ts`, `web/src/core/pipeline.ts`
+Esecutore: agy
+Obiettivo: Gli score sono sempre tra 0 e 1 e la lista finale evita dieci libri quasi uguali, per esempio della stessa serie.
+Accettazione:
+
+- T18-A1 — Dati score grezzi 412, 300 e 100, quando il post-filtro li normalizza, allora diventano 1, 0,73 e 0,24.
+- T18-A2 — Dati due libri con vettori identici e score alto e un terzo diverso con score poco più basso, quando si sceglie la lista, allora il terzo viene prima del secondo dei due gemelli.
+- T18-A3 — Dato l'insieme scelto ancora vuoto, quando si sceglie il primo libro, allora è quello con lo score più alto.
+- T18-A4 — Dati meno di 10 libri rimasti dopo i filtri, quando si chiude il run, allora si mostrano quelli che ci sono, senza errori.
+  Fuori scope: uso di `mmr` per i seed (T22) e per il pool di ToG (T37).
+  Registro: —
+
+## T19 · Prove: cammini e affermazioni [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Prove; Pixie › Cammini per le prove; Parametri (τ, Cammini); D21; casi di Test "`evidence`", "`pathText`"
+Dipende da: T15
+Codice esistente toccato: `web/src/core/evidence.ts`, `web/src/core/pathText.ts`, `web/src/core/edgeWords.ts`, `web/src/core/pipeline.ts`
+Esecutore: agy
+Obiettivo: Ogni raccomandazione di Pixie porta fino a due cammini reali nel grafo verso i seed, scelti tra quelli che la walk ha usato di più, e le affermazioni che ne derivano.
+Accettazione:
+
+- T19-A1 — Dati un seed e un libro con lo stesso autore, lo stesso subject, la stessa lista e un cammino indiretto, quando si cercano le prove, allora c'è un'affermazione per ciascun tipo, con cammini di 2 e 4 archi, e al massimo i 2 cammini più pesanti per libro.
+- T19-A2 — Dati un seed e un libro senza cammini entro 4 archi, quando si cercano le prove, allora il seed resta tra quelli che contribuiscono, senza affermazioni.
+- T19-A3 — Dati due subject da 300 libri sul cammino, quando si cercano le prove, allora si esaminano al massimo 200 nodi intermedi.
+- T19-A4 — Dato un cammino libro–autore–libro, quando lo si scrive in parole, allora diventa "Book A —written by→ Author X ←written by— Book B".
+  Fuori scope: cammini di ToG (T35).
+  Registro: —
+
+## T20 · Spiegazione a template e cammini nella UI [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Spiegazione (Template); D20, D30 (`explain.ts`); casi di Test "`explainer`" (due seed, tre seed, senza affermazioni), "`explain`"
+Dipende da: T19
+Codice esistente toccato: `web/src/core/explainer.ts`, `web/src/lib/explain.ts`, `web/src/screens/run.ts`
+Esecutore: agy
+Obiettivo: Ogni raccomandazione ha una frase in inglese che nomina i seed che contribuiscono e la prova più forte, e nella schermata del run si vede il cammino che la sostiene.
+Accettazione:
+
+- T20-A1 — Dati due o tre seed che contribuiscono, quando si scrive la spiegazione, allora inizia con "Because you chose A and B: …" o "Because you chose A, B and C: …" seguita dalla prova del cammino più pesante.
+- T20-A2 — Dato un libro senza affermazioni, quando si scrive la spiegazione, allora è "Close to the books you chose, through X", con X il gruppo più attraversato.
+- T20-A3 — Dato nessun seed sopra la quota minima, quando si scrive la spiegazione, allora il template usa il seed con la quota più alta.
+- T20-A4 — Dato un cammino libro–subject–libro–lista–libro, quando la schermata lo mostra, allora vede i cinque nodi in ordine con le parole "has subject" e "in list".
+  Fuori scope: spiegazione LLM (T33).
+  Registro: —
+
+## T21 · Encoder delle query nel browser [todo]
+
+Tipo: fetta verticale (_manuale_ in parte)
+Fonte: Architettura (Cosa esce dal dispositivo); Fondamenta › Moduli condivisi (`encoder`); Parametri (Embedding); Rischi (encoder pesante, query non inglesi); D5, D25; caso di Test "`encoder`"
+Dipende da: T6, T1
+Codice esistente toccato: `web/src/core/encoder.ts`, `web/src/workers/algo.worker.ts`, `web/scripts/copy-ort.mjs`, `web/package.json`, `web/vite.config.ts`
+Esecutore: claude
+Obiettivo: Il browser trasforma il testo dell'utente in un vettore con lo stesso modello della build, scaricandolo solo la prima volta e senza mandare il testo fuori dal dispositivo.
+Accettazione:
+
+- T21-A1 — Data una query dell'utente e il testo di un libro, quando l'encoder li prepara, allora usa i prefissi `query:` e `passage:`.
+- T21-A2 — Dato il primo uso della ricerca per gusto, quando il modello si scarica, allora i file del runtime arrivano dall'app stessa e verso Hugging Face parte solo la richiesta del modello, mai il testo; dal secondo uso non si riscarica.
+- T21-A3 — Dati 20 testi, quando si confrontano i vettori calcolati in Python e nel browser, allora il coseno differisce meno di 0,02. _manuale_
+- T21-A4 — Date 10 query di prova (7 in inglese, 3 in italiano), quando l'autore guarda i primi 10 risultati, allora almeno 8 query hanno almeno 3 libri pertinenti; altrimenti si prova il modello di ripiego di D5. _manuale_
+  Fuori scope: schermata per gusto (T22).
+  Registro: —
+
+## T22 · Modalità per gusto [todo]
+
+Tipo: fetta verticale
+Fonte: Idea e confini › Problema; Fondamenta comuni › Due modalità di ingresso; Parametri (Candidati semantici); D10 (ripiego indice vettoriale), D30 (Modalità); Piano › Fase 2 (Uscita)
+Dipende da: T21, T18, T17
+Codice esistente toccato: `web/src/screens/counter.ts`, `web/src/app/state.ts`, `web/src/core/session.ts`, `web/src/workers/relate.worker.ts`
+Esecutore: agy
+Obiettivo: L'utente scrive come si sente o cosa vuole leggere, vede i seed che l'app propone, ne toglie se vuole e lancia Pixie; tutto funziona anche senza rete dopo il primo download del modello.
+Accettazione:
+
+- T22-A1 — Data una frase dell'utente, quando chiede i seed, allora l'app propone 3 libri diversi tra loro scelti tra i 50 più vicini alla frase, e la frase non lascia il dispositivo.
+- T22-A2 — Dati i seed proposti, quando l'utente ne toglie uno e lancia Pixie, allora il run usa solo i seed rimasti.
+- T22-A3 — Dato lo store senza indice vettoriale (ripiego dello spike), quando l'utente chiede i seed, allora ottiene gli stessi libri calcolati nel browser.
+- T22-A4 — Dati il primo avvio e una ricerca per gusto fatta online, quando si stacca la rete senza ricaricare, allora un run Pixie in entrambe le modalità dà 10 raccomandazioni con spiegazione a template. _manuale_
+  Fuori scope: ToG con intento per gusto (T35).
+  Registro: —
+
+## T23 · Grafo sigma.js nella schermata del run [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Visualizzazione; D22 (Contenuto, Prima del run, Layout, Stile), D31, D36
+Dipende da: T19
+Codice esistente toccato: `web/src/lib/graph-sigma.ts`, `web/src/lib/graph-style.ts` (solo uso), `web/src/screens/run.ts`, `web/src/workers/algo.worker.ts`, `web/package.json`
+Esecutore: claude
+Obiettivo: Il grafo vero, disegnato con sigma.js, mostra seed e gruppi prima del run e accende i cammini della raccomandazione selezionata.
+Accettazione:
+
+- T23-A1 — Dati tre seed, quando si apre la schermata del run, allora il grafo mostra i seed e i loro gruppi con le posizioni calcolate, prima che il run finisca.
+- T23-A2 — Dato un run finito, quando l'utente seleziona una raccomandazione, allora si accendono gli archi dei suoi cammini e il gruppo di un'affermazione citata si evidenzia insieme alla frase che la cita.
+- T23-A3 — Dato qualsiasi run, quando il grafo si aggiorna, allora non mostra mai più di 300 libri, e i tre pulsanti di zoom ingrandiscono, rimpiccioliscono e riportano la vista.
+- T23-A4 — Data un'interazione che ridisegna la schermata, quando il grafo si rimonta, allora resta nello stesso stato senza ricalcolare il layout.
+  Fuori scope: animazione delle visite (T24); vista di confronto (T43).
+  Registro: —
+
+## T24 · Animazione delle visite di Pixie [todo]
+
+Tipo: fetta verticale
+Fonte: Problema (UI mostra archi e nodi); Visualizzazione; D11 (Eventi `viz`), D22 (Dopo il run, Visite di Pixie)
+Dipende da: T23
+Codice esistente toccato: `web/src/core/vizEvents.ts`, `web/src/algo/pixie.ts`, `web/src/app/runController.ts`, `web/src/lib/graph-sigma.ts`, `web/src/screens/run.ts`
+Esecutore: agy
+Obiettivo: Dopo un run di Pixie il grafo riproduce in pochi secondi le visite della walk e aggiunge i libri più visitati.
+Accettazione:
+
+- T24-A1 — Dato un run di Pixie da 100.000 passi, quando finisce, allora ha emesso al massimo 2.000 visite, a lotti di al massimo 200.
+- T24-A2 — Dato il run finito, quando parte il replay, allora dura tra 3 e 5 secondi e al termine il grafo mostra anche i libri più visitati.
+- T24-A3 — Dato Chrome con la riduzione del movimento attiva, quando finisce il run, allora il grafo mostra subito lo stato finale.
+  Fuori scope: eventi di ToG (T38).
+  Registro: —
+
+## T25 · Testi reali del catalogo e font locali [todo]
+
+Tipo: fetta verticale
+Fonte: Idea e confini (pitch); Vincoli (Lingua); Struttura del repo (`base.css`, `shell.ts`, `welcome.ts`, font); D30 (Testi del catalogo)
+Dipende da: T12
+Codice esistente toccato: `web/src/styles/base.css`, `web/src/app/shell.ts`, `web/src/screens/welcome.ts`, `web/src/screens/settings.ts`, `web/index.html`, `web/public/fonts/`
+Esecutore: agy
+Obiettivo: L'app non mostra più numeri o versioni inventati, presenta il pitch del progetto e non scarica nulla da Google Fonts.
+Accettazione:
+
+- T25-A1 — Dato il catalogo caricato, quando si guardano barra laterale, benvenuto e impostazioni, allora versione e numeri sono quelli del catalogo reale e nessun testo del prototipo ("ol-2025-2026-v1", "41,206", "last two years"…) resta fuori da galleria e stati.
+- T25-A2 — Dato il primo avvio, quando appare il benvenuto, allora il testo di presentazione è il pitch in inglese di Idea e confini.
+- T25-A3 — Data l'app aperta, quando si guardano le richieste di rete, allora nessuna va a Google Fonts e i font hanno lo stesso aspetto di prima.
+  Fuori scope: nome "Custom endpoint" (T29).
+  Registro: —
+
+## T26 · Split delle liste e metriche di valutazione [todo]
+
+Tipo: fetta verticale
+Fonte: Valutazione (punti 2, 4); D19 (split, Intervallo di confidenza); casi di Test "`eval/split`", "`eval/metrics`"
+Dipende da: T1
+Codice esistente toccato: `web/src/eval/split.ts`, `web/src/eval/metrics.ts`
+Esecutore: agy
+Obiettivo: Esiste il calcolo, uguale per tutti i metodi, che divide ogni lista in seed e bersagli e misura quanti bersagli si ritrovano, con il loro margine di incertezza.
+Accettazione:
+
+- T26-A1 — Data una lista di 7 libri e 3 seed per sessione, quando la si divide, allora ci sono 3 seed e 4 bersagli; con 5 libri, 2 seed e 3 bersagli.
+- T26-A2 — Dati 2 bersagli su 4 tra i primi 10, quando si misura, allora Recall@10 vale 0,5; su 3 liste con colpi in 2, hit rate vale 0,67.
+- T26-A3 — Dati recall per lista tutti 0,5, quando si calcola l'intervallo di confidenza, allora è [0,5, 0,5]; con metà 0 e metà 1 contiene 0,5 con estremi diversi, e con lo stesso seme dà lo stesso risultato.
+- T26-A4 — Date 4 frasi di cui 3 con un id valido, quando si misura la fedeltà, allora le citazioni valide valgono 0,75.
+  Fuori scope: pagina di valutazione (T27).
+  Registro: —
+
+## T27 · Pagina di valutazione: Pixie e baseline [todo]
+
+Tipo: fetta verticale
+Fonte: Obiettivi (grafo vs testi); Il grafo › Pruning (effetto misurato); Valutazione (punti 3, 5, 6, Baseline); D19 (Grafi, Liste, Baseline, Uscita); casi di Test "`eval/baseline`", "`eval/runEval`"; Piano › Fase 2 (Valutazione)
+Dipende da: T26, T18, T8, T13
+Codice esistente toccato: `web/eval.html`, `web/src/eval/baseline.ts`, `web/src/eval/runEval.ts`, `web/vite.config.ts`
+Esecutore: agy
+Obiettivo: Una pagina di sviluppo misura Pixie (con e senza taglio degli hub) e la baseline senza grafo sulle liste di test, e produce la tabella per il README.
+Accettazione:
+
+- T27-A1 — Dati tre seed sulla fixture, quando gira la baseline, allora restituisce i 10 libri più vicini alla media dei seed, senza i seed, dopo il post-filtro completo.
+- T27-A2 — Data una lista di test con un libro che è anche nella libreria dell'app, quando gira la valutazione, allora quel libro può essere un bersaglio colpito: si escludono solo i seed.
+- T27-A3 — Dati i file di valutazione, quando si apre la pagina e si lancia la valutazione, allora mostra Recall@10 e hit rate@10 con intervallo per Pixie, Pixie senza taglio degli hub e baseline, scarica `eval-results.json` e mostra la tabella markdown.
+- T27-A4 — Date statistiche che segnano la valutazione come solo qualitativa, quando si apre la pagina, allora lo dice sopra la tabella.
+  Fuori scope: ToG in valutazione (T50).
+  Registro: —
+
+## T28 · Misure sul catalogo reale [todo]
+
+Tipo: fetta verticale (_manuale_)
+Fonte: Il grafo › Build e consegna (dimensione misurata); D9 (Budget del primo avvio, Pixie); Piano › Fase 2 (misure di `graphIndex`, taratura di N e α)
+Dipende da: T9, T13, T15, T27
+Codice esistente toccato: nessuno (misure; eventuale rilancio della build con parametri diversi)
+Esecutore: claude
+Obiettivo: Con il catalogo vero si verifica che primo avvio, indice del grafo e Pixie stanno nei limiti, e si tarano i parametri prima di andare avanti.
+Accettazione:
+
+- T28-A1 — Dato lo snapshot reale, quando l'autore lo apre sul suo portatile, allora import e indici finiscono entro 90 secondi; tempo, modello, CPU e RAM sono annotati per il README.
+- T28-A2 — Dato lo stesso snapshot, quando si costruisce l'indice del grafo, allora resta sotto 100 MB e 10 secondi; altrimenti si rilancia la build con una finestra più stretta.
+- T28-A3 — Dati i risultati della pagina di valutazione, quando l'autore li guarda, allora N e α scelti e il tempo di un run Pixie (sotto 2 secondi) sono annotati nel registro e nei Parametri del design doc.
+  Fuori scope: —
+  Registro: —
+
+## T29 · Client LLM e impostazioni dei provider [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate (LLM sopra Pixie); Architettura › Sicurezza; Fondamenta › Moduli (`llm`); D14, D35 (Nomi); Piano › Fase 3 (Client `llm`)
+Dipende da: T17
+Codice esistente toccato: `web/src/core/llm.ts`, `web/src/screens/settings.ts`, `web/src/app/shell.ts`, `web/src/app/state.ts`, `web/src/styles/app.css`
+Esecutore: claude
+Obiettivo: L'utente configura il servizio LLM (OpenRouter, Ollama, endpoint compatibile o nessuno) con la sua chiave, che resta solo nel browser, e può provare la connessione.
+Accettazione:
+
+- T29-A1 — Data la schermata Impostazioni, quando l'utente la apre, allora vede quattro scelte di provider, compresa "Custom endpoint" con URL, modello e chiave, e su schermo stretto le scelte vanno in una colonna.
+- T29-A2 — Dati provider, URL, modello e chiave inseriti, quando si ricarica la pagina, allora sono ancora lì, e la chiave non compare mai nello store Relate né in un'esportazione.
+- T29-A3 — Dato Ollama senza URL, quando si prova la connessione, allora la richiesta va a `http://localhost:11434/v1` in formato JSON e la UI dice se ha funzionato.
+- T29-A4 — Data una risposta che contiene id non presenti tra i candidati inviati, quando il client la restituisce, allora quegli id sono scartati.
+  Fuori scope: tentativi ed errori (T30); WebLLM (T31); consenso (T32).
+  Registro: —
+
+## T30 · Errori e nuovi tentativi del client LLM [todo]
+
+Tipo: fetta verticale
+Fonte: Rischi (endpoint che fallisce); D15; casi di Test "`llm`" (429, 503 o timeout)
+Dipende da: T29
+Codice esistente toccato: `web/src/core/llm.ts`
+Esecutore: agy
+Obiettivo: Un errore momentaneo del servizio LLM costa al massimo un nuovo tentativo, e un servizio che non risponde non blocca l'app più di 30 secondi.
+Accettazione:
+
+- T30-A1 — Data una risposta 429 con attesa di 1 secondo e poi una valida, quando il client chiama, allora riprova una volta dopo 1 secondo e restituisce il risultato normale.
+- T30-A2 — Dati due 503 di fila, oppure nessuna risposta per 30 secondi, quando il client chiama, allora dopo un solo nuovo tentativo restituisce un errore, e la richiesta senza risposta viene annullata.
+- T30-A3 — Dato un run con un tentativo ripetuto, quando si legge il risultato, allora il conteggio delle chiamate include anche il tentativo, e ogni richiesta chiede al massimo 1.500 token.
+  Fuori scope: cosa fanno explainer e ToG dopo l'errore (T34, T37).
+  Registro: —
+
+## T31 · WebLLM come provider locale [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate (LLM sopra Pixie); Architettura (Cosa esce dal dispositivo); D14 (WebLLM); caso di Test "`llm`" (provider webllm)
+Dipende da: T29
+Codice esistente toccato: `web/src/core/llm.ts`, `web/src/screens/settings.ts`, `web/package.json`
+Esecutore: claude
+Obiettivo: Si possono usare explainer e ToG con un modello che gira nel browser, senza mandare dati a nessun servizio.
+Accettazione:
+
+- T31-A1 — Dato il provider WebLLM con un motore finto, quando il client chiama, allora richiesta e risposta hanno la stessa forma degli altri provider.
+- T31-A2 — Dato WebLLM scelto nelle Impostazioni, quando si lancia una funzione LLM, allora l'indicatore privacy dice che il modello è locale e nessuna richiesta parte verso un endpoint LLM remoto.
+- T31-A3 — Dati i modelli della lista di WebLLM dal più piccolo, quando l'autore li prova con i prompt reali, allora vince il primo con JSON valido in almeno 19 risposte su 20, ed è annotato in D14. _manuale_
+  Fuori scope: —
+  Registro: —
+
+## T32 · Avviso privacy prima delle chiamate LLM [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate (LLM sopra Pixie: avviso in UI); Architettura › Cosa esce dal dispositivo; Rischi (LLM in cloud); D35; casi di Test "`state`", "`counter`"; Piano › Fase 3 (Avviso privacy)
+Dipende da: T29
+Codice esistente toccato: `web/src/app/state.ts`, `web/src/screens/counter.ts`, `web/src/app/shell.ts`
+Esecutore: claude
+Obiettivo: Prima che un dato esca verso un servizio remoto l'utente lo sa e acconsente, e può sempre scegliere Pixie senza chiamate.
+Accettazione:
+
+- T32-A1 — Dato un endpoint compatibile con URL `https://api.example.com/v1`, poi `http://localhost:8080/v1`, quando si legge lo stato privacy, allora è prima "remoto" e poi "LLM locale"; Ollama e WebLLM sono locali, nessun provider vuol dire "sul dispositivo".
+- T32-A2 — Dato OpenRouter senza consenso, quando l'utente lancia Pixie con explainer LLM o ToG, allora prima di ogni chiamata si apre il dialog, che dice che le richieste passano anche al fornitore del modello scelto; "Use Pixie only" lancia Pixie con il template e nessuna chiamata.
+- T32-A3 — Dato il consenso dato per OpenRouter, quando l'utente passa a un endpoint compatibile remoto e lancia un run con LLM, allora il dialog si riapre.
+  Fuori scope: —
+  Registro: —
+
+## T33 · Spiegazioni LLM per Pixie [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Spiegazione (LLM); Architettura › Sicurezza; Cosa esce dal dispositivo (Explainer LLM); D16, D23 (Risposta, Id); caso di Test "`explainer`" (sessione per gusto)
+Dipende da: T20, T30, T32
+Codice esistente toccato: `web/src/core/explainer.ts`, `web/src/core/prompts.ts`, `web/src/core/pipeline.ts`, `web/src/screens/run.ts`
+Esecutore: agy
+Obiettivo: Con un servizio LLM configurato, le raccomandazioni di Pixie hanno una spiegazione più naturale, scritta con una sola chiamata e basata solo sulle prove del grafo.
+Accettazione:
+
+- T33-A1 — Dati 10 consigli di Pixie e un servizio LLM configurato, quando si chiude il run, allora parte una sola chiamata, che contiene solo titoli, autori, inizio della descrizione, seed e affermazioni di ogni libro, con i dati del catalogo in un blocco separato dalle istruzioni.
+- T33-A2 — Data una sessione per gusto, quando parte la chiamata dell'explainer, allora il prompt non contiene il testo scritto dall'utente.
+- T33-A3 — Data una risposta dell'LLM che contiene markup HTML, quando la UI la mostra, allora appare come testo semplice, con i richiami alle prove cliccabili.
+  Fuori scope: controlli delle citazioni (T34).
+  Registro: —
+
+## T34 · Controllo delle citazioni [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Spiegazione (Controlli); D15 (explainer), D23 (Controllo, Frasi); casi di Test "`explainer`" (frase senza id, prova di un altro libro, libro mancante), "`llm`" (due errori di rete)
+Dipende da: T33
+Codice esistente toccato: `web/src/core/explainer.ts`
+Esecutore: agy
+Obiettivo: Nessuna spiegazione LLM arriva all'utente se non cita prove vere del libro di cui parla; in quel caso si vede il template.
+Accettazione:
+
+- T34-A1 — Data una risposta con una frase senza id o con un id inesistente, quando si controlla, allora quel libro mostra il template, segnato come ripiego.
+- T34-A2 — Data una frase sul libro P che cita una prova del libro Q nella stessa chiamata, quando si controlla, allora P mostra il template.
+- T34-A3 — Data una risposta senza uno dei libri, quando si controlla, allora quel libro ha il template e gli altri la spiegazione LLM.
+- T34-A4 — Dati due errori di rete di fila, quando si chiude il run, allora tutti i libri hanno il template, segnato come ripiego, e il run conta 2 chiamate.
+  Fuori scope: —
+  Registro: —
+
+## T35 · ToG: esplorazione del grafo a meta-hop [todo]
+
+Tipo: fetta verticale
+Fonte: Agente ToG (intro, Da ToG originale, Algoritmo: Ingresso, Ogni meta-hop, Stop), Query Cypher, Chiamate LLM, Costi; Decisioni fissate (Passo di ToG); D11 (Query dal worker), D16, D18; casi di Test "ToG" (|Q| = 3, |Q| = 5, sufficient, id sconosciuto)
+Dipende da: T30, T19
+Codice esistente toccato: `web/src/algo/tog.ts`, `web/src/core/prompts.ts`, `web/src/workers/algo.worker.ts`, `web/src/app/runController.ts`
+Esecutore: agy
+Obiettivo: ToG parte dagli stessi seed di Pixie, esplora il grafo con l'LLM che sceglie ponti e libri a ogni passo, interrogando Relate, e raccoglie un pool di candidati con i loro cammini.
+Accettazione:
+
+- T35-A1 — Dati 3 seed e beam 3, quando ToG gira senza errori, allora non c'è la chiamata di scelta dei seed, parte dagli stessi seed di Pixie e fa al massimo 5 chiamate LLM.
+- T35-A2 — Dati 5 seed e beam 3, quando ToG gira senza errori, allora fa una chiamata in più per scegliere i seed, al massimo 6 in tutto.
+- T35-A3 — Data la potatura dei libri che risponde "sufficient" al primo passo, quando ToG prosegue, allora non fa il secondo passo.
+- T35-A4 — Data una risposta di potatura con un id che non era tra i candidati, quando ToG la legge, allora lo scarta senza errori; le query a Relate passano dal main thread e i libri già valutati non tornano candidati.
+  Fuori scope: punteggi dei cammini (T36); chiusura del run (T37); UI (T38).
+  Registro: —
+
+## T36 · ToG: punteggi confrontabili tra cammini [todo]
+
+Tipo: fetta verticale
+Fonte: Agente ToG › Algoritmo (Perché la media geometrica), Chiamate LLM (riscalatura); Interfaccia degli algoritmi (`Candidate` di ToG); D18; casi di Test "ToG" (media geometrica, riscalatura)
+Dipende da: T35
+Codice esistente toccato: `web/src/algo/tog.ts`
+Esecutore: agy
+Obiettivo: Un buon libro a due passi dal seed non è penalizzato rispetto a uno a un passo, e i punteggi di chiamate diverse si possono confrontare.
+Accettazione:
+
+- T36-A1 — Data una potatura con 4 candidati e punteggi 0,4, 0,3, 0,2, 0,1, quando ToG li riscala, allora diventano 1,6, 1,2, 0,8, 0,4; punteggi che non sommano a 1 vengono prima riportati a somma 1.
+- T36-A2 — Dati un cammino di un passo con punteggi 0,5 e 0,5 e uno di due passi con 0,5 quattro volte, quando ToG calcola il punteggio, allora valgono entrambi 0,5.
+- T36-A3 — Dato un cammino il cui id manca nella risposta, quando ToG calcola i punteggi, allora vale 0 e cade; un libro senza cammini sopra 0 esce dal pool.
+  Fuori scope: —
+  Registro: —
+
+## T37 · ToG: chiusura del run e ripieghi [todo]
+
+Tipo: fetta verticale
+Fonte: Agente ToG › Algoritmo (Uscita); Post-filtro comune (punto 4 per ToG); Spiegazione (ToG nella chiamata finale); D15, D18 (meno di k id), D23, D26, D38 (ripiego); casi di Test "ToG" (modalità hard, pool vuoto, ranking fallito, errori con pool, pool vuoto senza Pixie)
+Dipende da: T36, T34, T18
+Codice esistente toccato: `web/src/algo/tog.ts`, `web/src/core/pipeline.ts`, `web/src/app/runController.ts`, `web/src/screens/run.ts`
+Esecutore: agy
+Obiettivo: ToG chiude ogni run con 10 raccomandazioni spiegate, o con un ripiego chiaro, anche quando l'LLM sbaglia o il grafo non offre nulla.
+Accettazione:
+
+- T37-A1 — Dato un pool per metà fuori dalle lingue scelte in modalità vincolante, quando parte la chiamata finale, allora riceve solo libri nelle lingue scelte, al massimo 20 e diversi tra loro.
+- T37-A2 — Dato il ranking finale fallito due volte con il pool non vuoto, o con meno di 10 id validi, quando si chiude il run, allora la lista si completa con i libri del pool in ordine di punteggio, con il template segnato come ripiego, e non parte nessun run di Pixie in più.
+- T37-A3 — Dato un pool vuoto, quando si chiude il run, allora ToG non ha raccomandazioni e la UI mostra quelle di Pixie con l'avviso "ToG found no books on this graph; showing Pixie instead."; se nella sessione Pixie non aveva girato, l'app lo lancia con lo stesso ingresso.
+- T37-A4 — Data una risposta del ranking con citazioni non valide per un libro, quando si controlla, allora quel libro prende il template.
+  Fuori scope: —
+  Registro: —
+
+## T38 · ToG passo per passo nella UI [todo]
+
+Tipo: fetta verticale
+Fonte: Problema (rami potati in UI); Visualizzazione (frontiera e potature); Query Cypher (mostrate accanto al passo); D11 (eventi), D38 (Scelta "entrambi"); caso di Test "`runController`"; Piano › Fase 3 (UI)
+Dipende da: T37, T23
+Codice esistente toccato: `web/src/screens/run.ts`, `web/src/screens/counter.ts`, `web/src/app/runController.ts`, `web/src/lib/graph-sigma.ts`
+Esecutore: agy
+Obiettivo: Mentre ToG lavora, l'utente vede a ogni passo la frontiera, i rami potati e le query eseguite, e può lanciare Pixie e ToG insieme.
+Accettazione:
+
+- T38-A1 — Dato un run ToG in corso, quando finisce un passo, allora il pannello dei passi mostra frontiera, ponti e libri scelti, rami potati e le query Cypher eseguite.
+- T38-A2 — Dato lo stesso run, quando finisce un passo, allora il grafo evidenzia la frontiera e sbiadisce i rami potati.
+- T38-A3 — Data la scelta "entrambi", quando l'utente lancia la sessione, allora gira prima Pixie e poi ToG, sugli stessi seed, nella stessa sessione.
+  Fuori scope: salvataggio della sessione (T40).
+  Registro: —
+
+## T39 · Prova reale di ToG su OpenRouter [todo]
+
+Tipo: fetta verticale (_manuale_)
+Fonte: Punti aperti (modello OpenRouter); D14 (Criterio sul JSON, Modello OpenRouter); Piano › Fase 3 (Uscita)
+Dipende da: T38
+Codice esistente toccato: `web/src/core/llm.ts` (solo il modello di default)
+Esecutore: claude
+Obiettivo: Si sceglie il modello OpenRouter della demo e si verifica che un run vero di ToG rispetta costi e controlli.
+Accettazione:
+
+- T39-A1 — Dati i modelli OpenRouter con JSON mode dal più economico, quando l'autore li prova con i prompt reali, allora vince il primo con JSON valido in almeno 19 risposte su 20, annotato in D14.
+- T39-A2 — Dato il modello scelto e i parametri di default, quando l'autore lancia un run ToG reale, allora fa al massimo 5 chiamate senza errori e ogni spiegazione passa i controlli o mostra il template.
+  Fuori scope: —
+  Registro: —
+
+## T40 · Sessioni e run salvati in Relate [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (schema, Dettagli tecnici); Fondamenta › Moduli (`runWriter`); D13 (Identificatori, Scrittura di un run), D38; caso di Test "`runWriter`"; Piano › Fase 4 (`runWriter`)
+Dipende da: T17, T37, T2
+Codice esistente toccato: `web/src/core/runWriter.ts`, `web/src/app/runController.ts`, `web/src/core/userStore.ts`
+Esecutore: claude
+Obiettivo: Ogni sessione e ogni run, con raccomandazioni, prove e passi di ToG, restano nello store, scritti in modo che un errore non lasci run a metà.
+Accettazione:
+
+- T40-A1 — Dato un run con 10 raccomandazioni, quando si salva, allora parte un solo statement con 10 raccomandazioni e i loro cammini; la sessione e i suoi seed sono salvati all'avvio del run, con id nel formato previsto.
+- T40-A2 — Dato un run salvato, quando si apre `relate-check.html`, allora gli archi di prova di ogni raccomandazione corrispondono ai nodi dei suoi cammini. _manuale_
+- T40-A3 — Dato un run ToG senza raccomandazioni, quando si salva, allora il run c'è con i suoi passi e senza raccomandazioni.
+- T40-A4 — Data una sessione "entrambi", quando finisce, allora nello store ci sono due run nella stessa sessione.
+  Fuori scope: lettura dello storico (T41).
+  Registro: —
+
+## T41 · Storico delle sessioni [todo]
+
+Tipo: fetta verticale
+Fonte: Obiettivi (sessioni riviste nel tempo); D13 (Letture: Storico), D30 (history in Fase 4); Piano › Fase 4 (Storico, Uscita)
+Dipende da: T40
+Codice esistente toccato: `web/src/screens/history.ts`, `web/src/core/userStore.ts`
+Esecutore: agy
+Obiettivo: Dopo un ricaricamento della pagina l'utente rivede le sue sessioni passate, con i libri di partenza e quanti consigli gli sono piaciuti.
+Accettazione:
+
+- T41-A1 — Date due sessioni salvate, quando si ricarica la pagina e si apre lo storico, allora le vede dalla più recente, con modalità, frase (se per gusto) e algoritmi usati.
+- T41-A2 — Data una sessione, quando la si vede nello storico, allora mostra le copertine dei seed e il numero di "mi piace".
+- T41-A3 — Date più di 50 sessioni, quando si apre lo storico, allora ne mostra 50.
+  Fuori scope: confronto (T43).
+  Registro: —
+
+## T42 · "Mi piace" e "non mi piace" [todo]
+
+Tipo: fetta verticale
+Fonte: Decisioni fissate ("Non mi piace"); Memoria delle sessioni › Ciclo dei seed (punto 3); D13 (Valori, Esclusioni); casi di Test "`userStore`" (non mi piace, onboarding e mi piace)
+Dipende da: T40
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/screens/run.ts`, `web/src/screens/library.ts`
+Esecutore: claude
+Obiettivo: L'utente giudica i consigli: quelli che gli piacciono entrano in libreria, quelli che non gli piacciono non tornano più; la sessione in corso non cambia.
+Accettazione:
+
+- T42-A1 — Dato un "mi piace" su un consiglio, quando l'utente apre la libreria, allora il libro c'è; nella sessione seguente non viene raccomandato.
+- T42-A2 — Dato un "non mi piace" su un consiglio, quando parte la sessione seguente, allora quel libro non viene raccomandato da nessuno dei due algoritmi.
+- T42-A3 — Dato un giudizio dato a metà sessione, quando si guarda la sessione in corso, allora seed e risultati non sono cambiati.
+  Fuori scope: profilo (T46).
+  Registro: —
+
+## T43 · Confronto Pixie/ToG [todo]
+
+Tipo: fetta verticale
+Fonte: Obiettivi (confronto sullo stesso grafo e seed); Memoria delle sessioni › A cosa serve (Confronto); D13 (Letture: Confronto), D36 (Confronto); Piano › Fase 4 (vista di confronto)
+Dipende da: T40, T23
+Codice esistente toccato: `web/src/screens/compare.ts`, `web/src/lib/graph-sigma.ts`
+Esecutore: agy
+Obiettivo: Per una sessione con entrambi gli algoritmi, l'utente vede quali libri trovano tutti e due, quali solo uno, e su che tipo di prove si appoggiano.
+Accettazione:
+
+- T43-A1 — Data una sessione con Pixie e ToG, quando si apre il confronto, allora vede i libri in comune e quelli esclusivi di ciascun algoritmo, letti dallo store anche dopo un ricaricamento.
+- T43-A2 — Dati gli stessi run, quando si guarda il confronto, allora per ogni algoritmo si vede quanti consigli si appoggiano a ciascun tipo di prova (stesso autore, subject, lista, indiretto).
+- T43-A3 — Dato il grafo del confronto, quando lo si guarda, allora mostra l'unione dei due vicinati, con gli archi di ToG più sottili e chiari, stesso colore.
+  Fuori scope: —
+  Registro: —
+
+## T44 · Aggiornamento a una nuova versione del catalogo [todo]
+
+Tipo: fetta verticale
+Fonte: Il grafo › Build e consegna (Nuova versione); Memoria delle sessioni › Dettagli tecnici; D24, D27, D30 (Check for updates); casi di Test "Nuova versione"
+Dipende da: T40, T12
+Codice esistente toccato: `web/src/workers/relate.worker.ts`, `web/src/core/relateSchema.ts`, `web/src/screens/settings.ts`, `web/src/core/userStore.ts`
+Esecutore: claude
+Obiettivo: Quando esce un catalogo nuovo l'utente lo installa senza perdere libreria, sessioni e prove, anche se l'aggiornamento si interrompe.
+Accettazione:
+
+- T44-A1 — Dato un catalogo nuovo pubblicato, quando l'utente preme "Check for updates", allora il pulsante diventa "Update to <versione>" e, premuto, installa la nuova versione.
+- T44-A2 — Dato un catalogo nuovo senza uno dei gruppi citati nelle prove, quando l'aggiornamento finisce, allora libreria e sessioni restano, le prove puntano ai nodi rimasti e i cammini salvati nei consigli non cambiano. _manuale_ (`relate-check.html`)
+- T44-A3 — Dato un aggiornamento interrotto dopo la cancellazione del catalogo, anche due volte di fila, quando si riapre l'app, allora libreria e sessioni tornano intere dal backup, che non si rigenera. _manuale_
+- T44-A4 — Dato un aggiornamento interrotto mentre ricollega l'utente al catalogo, quando si riapre l'app, allora non ci sono archi utente doppi. _manuale_
+  Fuori scope: —
+  Registro: —
+
+## T45 · "Dimentica tutto" ed "Esporta" [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni › A cosa serve (Controllo); D13 (Esporta, Dimentica tutto), D14 (Dimentica tutto cancella le impostazioni); Piano › Fase 4 (Uscita)
+Dipende da: T42, T29
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/screens/settings.ts`, `web/src/types.ts`
+Esecutore: claude
+Obiettivo: L'utente può scaricare tutti i suoi dati in un file e cancellarli tutti con un pulsante.
+Accettazione:
+
+- T45-A1 — Dati libreria, sessioni, run e giudizi, quando l'utente preme "Esporta", allora scarica un file JSON nel formato `sottobanco-export-v1` con tutti questi dati e senza la chiave LLM.
+- T45-A2 — Dati gli stessi dati, quando l'utente preme "Dimentica tutto", allora nello store resta solo il catalogo, e impostazioni LLM, consenso e backup sono cancellati.
+- T45-A3 — Dopo "Dimentica tutto", quando si ricarica la pagina, allora l'app riparte dall'onboarding senza reimportare il catalogo.
+  Fuori scope: —
+  Registro: —
+
+## T46 · Profilo dalle prove dei consigli piaciuti [todo]
+
+Tipo: fetta verticale (_taglio_)
+Fonte: Memoria delle sessioni › A cosa serve (Profilo); D13 (Letture: Profilo, `hidden`); Piano › Regola di taglio
+Dipende da: T42
+Codice esistente toccato: `web/src/screens/profile.ts`, `web/src/core/userStore.ts`
+Esecutore: agy
+Obiettivo: L'utente vede quali autori e subject ricorrono nei consigli che gli sono piaciuti e può nasconderli.
+Accettazione:
+
+- T46-A1 — Dati tre consigli piaciuti con lo stesso autore nelle prove, quando si apre il profilo, allora quell'autore compare con conteggio 3.
+- T46-A2 — Dato un subject nascosto dal profilo, quando si riapre il profilo, allora non compare più, e i risultati degli algoritmi non cambiano.
+  Fuori scope: —
+  Registro: —
+
+## T47 · Memoria dell'agente ToG [todo]
+
+Tipo: fetta verticale (_taglio_)
+Fonte: Architettura (Memoria dell'agente esce verso l'endpoint); Memoria delle sessioni › A cosa serve (Memoria dell'agente); D16 (riassunto nel prompt), D18 (riassunto)
+Dipende da: T42, T37
+Codice esistente toccato: `web/src/algo/tog.ts`, `web/src/core/prompts.ts`, `web/src/core/userStore.ts`
+Esecutore: agy
+Obiettivo: ToG tiene conto delle sessioni passate (libri piaciuti, scartati e subject ricorrenti) senza chiamate LLM in più.
+Accettazione:
+
+- T47-A1 — Date sessioni passate con giudizi, quando parte ToG, allora i prompt della potatura dei ponti e del ranking contengono un riassunto con al massimo 5 libri piaciuti, 5 scartati e 5 subject ricorrenti, e il numero di chiamate non cambia.
+- T47-A2 — Data la pagina di valutazione, quando ToG gira lì, allora i prompt non contengono il riassunto.
+  Fuori scope: —
+  Registro: —
+
+## T48 · Il prototipo senza dati finti [todo]
+
+Tipo: fetta verticale
+Fonte: Struttura del repo (`data/mock.ts`…, `graph-svg.ts`); D30 (Quando si spostano); Piano › Fase 4 (Uscita)
+Dipende da: T41, T43, T46
+Codice esistente toccato: `web/src/data/mock.ts`, `session-a.ts`, `history.ts`, `web/src/gallery.ts`, `web/src/lib/graph-svg.ts`
+Esecutore: agy
+Obiettivo: Nessuna schermata dell'app usa più dati inventati; la galleria del design system funziona ancora con i suoi esempi.
+Accettazione:
+
+- T48-A1 — Dato il codice dell'app, quando si cercano gli import dei dati finti, allora li usa solo la galleria, che li trova nella sua cartella.
+- T48-A2 — Dato il grafo SVG provvisorio, quando si cerca, allora non esiste più e la build passa.
+- T48-A3 — Data la galleria e la pagina degli stati, quando si aprono, allora mostrano i componenti come prima.
+  Fuori scope: —
+  Registro: —
+
+## T49 · Store `.rl` con le sessioni demo [todo]
+
+Tipo: fetta verticale (_manuale_ in parte)
+Fonte: Obiettivi (sessioni ispezionabili dai giudici); Il grafo (`.rl` con sessioni demo); Memoria delle sessioni › Dettagli tecnici; D17
+Dipende da: T11, T45, T38
+Codice esistente toccato: `build/olbuild/make_rl.py`, `demo/sessions.json`
+Esecutore: claude
+Obiettivo: I giudici trovano nel repo uno store con catalogo e tre sessioni demo vere, con run, prove e giudizi.
+Accettazione:
+
+- T49-A1 — Date tre sessioni registrate nell'app (una per gusto, una dai miei libri con Pixie e ToG, una con giudizi) ed esportate, quando l'autore salva l'esportazione nel repo, allora il file contiene le tre sessioni. _manuale_
+- T49-A2 — Data l'esportazione, quando si lancia lo script del `.rl`, allora le query di Memoria delle sessioni sul file restituiscono quelle sessioni, i loro run, le prove e i giudizi.
+- T49-A3 — Dato che lo strumento nativo non esiste, quando si lancia lo script, allora il repo ha snapshot ed esportazione, e il README spiega come caricarli e ispezionarli.
+  Fuori scope: —
+  Registro: —
+
+## T50 · Valutazione di ToG [todo]
+
+Tipo: fetta verticale (_taglio_)
+Fonte: Obiettivi (confronto); Valutazione (punti 3, 4, 6); D9 (ToG in valutazione), D19 (Grafi, Liste, Uscita); caso di Test "Schede" (app ed eval insieme); Piano › Fase 5
+Dipende da: T27, T39
+Codice esistente toccato: `web/eval.html`, `web/src/eval/runEval.ts`, `web/src/workers/relate.worker.ts`
+Esecutore: agy
+Obiettivo: La pagina di valutazione misura anche ToG sulle prime 50 liste, accanto a Pixie e baseline sulle stesse liste, con la fedeltà delle spiegazioni.
+Accettazione:
+
+- T50-A1 — Data la pagina di valutazione, quando la si apre la prima volta, allora importa il grafo di valutazione in uno store separato dalla demo; dalla volta dopo non lo reimporta.
+- T50-A2 — Date l'app e la pagina di valutazione aperte insieme, quando entrambe partono, allora ognuna apre il proprio store senza conflitti. _manuale_ (`relate-check.html`)
+- T50-A3 — Dato il lancio della valutazione di ToG, quando finisce, allora la tabella principale mostra Pixie, ToG e baseline sulle stesse liste (al massimo 50) con intervalli e citazioni valide, e una riga in più con Pixie e baseline su tutte; prima di partire la pagina mostra la stima delle chiamate.
+  Fuori scope: —
+  Registro: —
+
+## T51 · Deploy dell'app [todo]
+
+Tipo: fetta verticale
+Fonte: Vincoli (Concorso, Browser); D4; Rischi (isolamento cross-origin); Piano › Fase 5 (deploy, Uscita)
+Dipende da: T2, T48
+Codice esistente toccato: `web/vite.config.ts`, `.github/workflows/pages.yml` o `web/vercel.json`
+Esecutore: claude
+Obiettivo: L'app è pubblicata come sito statico e si apre da un profilo Chrome pulito.
+Accettazione:
+
+- T51-A1 — Dato un push sul ramo principale, quando parte il deploy, allora l'app viene costruita e pubblicata con i dati del catalogo, su GitHub Pages o, se lo spike lo ha richiesto, su Vercel con le intestazioni necessarie.
+- T51-A2 — Dato l'indirizzo pubblicato, quando l'autore lo apre su Chrome da un profilo pulito, allora l'app importa il catalogo e un run di Pixie funziona. _manuale_
+- T51-A3 — Dato un browser diverso da Chrome, quando apre l'app, allora vede la schermata "unsupported browser" del prototipo.
+  Fuori scope: —
+  Registro: —
+
+## T52 · README del progetto [todo]
+
+Tipo: fetta verticale
+Fonte: Vincoli (Concorso, Browser, Lingua); Architettura (privacy, Ollama); Similarità tra grafi (lavoro futuro); Considerati e scartati; D9 (misure), D17, D19, D25; Piano › Fase 5 (README)
+Dipende da: T28, T49, T50, T51
+Codice esistente toccato: `README.md` (nuovo)
+Esecutore: claude
+Obiettivo: Chi apre il repo capisce in inglese storage, modello del grafo, come avviare tutto, cosa esce dal dispositivo e come sono andati i confronti.
+Accettazione:
+
+- T52-A1 — Dato il README, quando lo si legge, allora spiega in inglese storage e modello del grafo, setup di build e app, dove stanno i dati e il `.rl`, e che l'app gira solo su Chrome.
+- T52-A2 — Dato il README, quando si legge "Privacy and local mode", allora spiega cosa esce verso quale servizio, come usare Ollama in locale (con `OLLAMA_ORIGINS`) e il download del modello di embedding.
+- T52-A3 — Dato il README, quando si arriva in fondo, allora riporta dimensione misurata dello snapshot, tempi del primo avvio, tabella della valutazione e lavoro futuro (similarità tra grafi e varianti scartate).
+  Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
+  Registro: —
+
+---
+
+## Copertura
+
+| Sezione del doc                           | Requisito                                                                                                                                       | Ticket                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Problema e obiettivi                      | Raccomandazioni di libri recenti spiegate, calcolo nel browser                                                                                  | T1, T15, T20                                                        |
+| Problema e obiettivi                      | Due modi di partire (per gusto, dai miei libri)                                                                                                 | T1, T17, T22                                                        |
+| Problema e obiettivi                      | UI mostra archi percorsi, nodi visitati, rami potati                                                                                            | T23, T24, T38                                                       |
+| Obiettivi                                 | Confronto Pixie/ToG sugli stessi seed                                                                                                           | T35, T38, T43                                                       |
+| Obiettivi                                 | Il grafo aggiunge qualcosa alla similarità testuale?                                                                                            | T27, T50                                                            |
+| Obiettivi                                 | Sessioni conservate in Relate                                                                                                                   | T40, T41, T49                                                       |
+| Vincoli                                   | Scadenza, Regola di taglio                                                                                                                      | ordine dei ticket; T46, T47, T50 marcati _taglio_                   |
+| Vincoli                                   | Un solo utente, nessun collaborative filtering                                                                                                  | T17 (un solo `User`)                                                |
+| Vincoli                                   | Relate WASM: OPFS, worker unico, import da JSON                                                                                                 | T1, T2, T12                                                         |
+| Vincoli                                   | Solo Chrome                                                                                                                                     | T51, T52                                                            |
+| Vincoli                                   | Tutto il prodotto in inglese                                                                                                                    | T20, T25, T33, T52 (e tutti i ticket di UI)                         |
+| Vincoli                                   | Concorso: repo pubblico, README, store ispezionabile, video                                                                                     | T11, T49, T52; video, topic e Devpost manuali (vedi Domande aperte) |
+| Non-obiettivi                             | Niente libri prima della finestra, niente similarità tra grafi                                                                                  | T3, T9 (rispettati per costruzione)                                 |
+| Decisioni fissate                         | Client LLM unico, template di default su Pixie                                                                                                  | T29, T31, T33                                                       |
+| Decisioni fissate                         | Perimetro con finestra variabile                                                                                                                | T1, T3, T9                                                          |
+| Decisioni fissate                         | Schema in inglese                                                                                                                               | T1                                                                  |
+| Decisioni fissate                         | Contratto `RunResult` unico                                                                                                                     | T1, T37                                                             |
+| Decisioni fissate                         | CSR di tutto il grafo potato                                                                                                                    | T1, T13                                                             |
+| Decisioni fissate                         | Spiegazione di Pixie con cammini minimi pesati                                                                                                  | T19                                                                 |
+| Decisioni fissate                         | Passo di ToG a ponti, D = 2, N = 3                                                                                                              | T35                                                                 |
+| Decisioni fissate                         | Esclusioni comuni ("non mi piace")                                                                                                              | T17, T42                                                            |
+| Decisioni fissate                         | Profilo comune lingue/generi, filtro hard comune                                                                                                | T16, T37                                                            |
+| Decisioni fissate                         | Luoghi ed epoche solo se servono                                                                                                                | T10                                                                 |
+| Decisioni fissate                         | `label` e `degree` su ogni B                                                                                                                    | T7                                                                  |
+| Decisioni fissate                         | Protocollo di valutazione comune                                                                                                                | T26, T27, T50                                                       |
+| Decisioni fissate                         | Ricerca dei seed: due modalità                                                                                                                  | T1, T22                                                             |
+| Decisioni fissate                         | LDA nel pruning, embedding per il resto                                                                                                         | T6, T7                                                              |
+| Architettura                              | Due worker, main thread come ponte                                                                                                              | T1, T35 (D11)                                                       |
+| Architettura › Cosa esce dal dispositivo  | Tabella delle uscite, avviso prima della prima chiamata                                                                                         | T21, T32, T33, T52                                                  |
+| Architettura › Sicurezza                  | Chiave nel browser; dati del catalogo non fidati                                                                                                | T29, T33, T45                                                       |
+| Il grafo › Sorgente                       | Quattro dump, reading log opzionale                                                                                                             | T1, T3, T9                                                          |
+| Il grafo › Perimetro                      | Anno, qualità, gruppi, liste di test                                                                                                            | T1, T3, T8                                                          |
+| Il grafo › Schema                         | Nodi, relazioni, chiavi con prefisso, `CatalogVersion`                                                                                          | T1, T7                                                              |
+| Il grafo › Attributi derivati             | Lingue, genere, topic, embedding, grado                                                                                                         | T3, T4, T6, T7                                                      |
+| Il grafo › Pruning                        | Pulizia, entropia, pulizia ripetuta                                                                                                             | T7                                                                  |
+| Il grafo › Build e consegna               | Export, primo avvio, indici, nuova versione                                                                                                     | T1, T8, T11, T12, T44                                               |
+| Fondamenta › Moduli condivisi             | `relate`, `graphIndex`, `session`, `postfilter`, `evidence`, `pathText`, `explainer`, `llm`, `runWriter`, `vizEvents`, `eval`, `encoder`, `mmr` | T1, T13, T15, T18, T19, T20, T21, T24, T26, T29, T33, T40           |
+| Fondamenta › Due modalità di ingresso     | Per gusto e dai miei libri                                                                                                                      | T1, T17, T22                                                        |
+| Fondamenta › Ingresso: SessionInput       | Campi, pesi dei seed, `exclude`, intento                                                                                                        | T15, T16, T17, T22, T35                                             |
+| Fondamenta › Interfaccia degli algoritmi  | `run(input, ctx) → Candidate[]`, share e τ                                                                                                      | T1, T15, T20, T36                                                   |
+| Fondamenta › Post-filtro comune           | Esclusioni, hard, normalizzazione, top-k con mmr                                                                                                | T1, T16, T18, T37                                                   |
+| Fondamenta › Prove                        | Cammini ≤ 4 archi, 4 tipi, 2 per libro                                                                                                          | T19                                                                 |
+| Fondamenta › Spiegazione                  | Template, LLM, controlli, fedeltà                                                                                                               | T20, T33, T34, T26                                                  |
+| Fondamenta › Contratto di output          | `RunResult`, `trace`                                                                                                                            | T1, T15, T35                                                        |
+| Fondamenta › Visualizzazione              | sigma.js, eventi, cammini accesi                                                                                                                | T23, T24, T38                                                       |
+| Fondamenta › Riproducibilità              | Seme, determinismo                                                                                                                              | T15                                                                 |
+| Pixie                                     | Bipartito, pesi, budget, walk, booster, soglia, cammini                                                                                         | T1, T15, T16, T19                                                   |
+| Pixie › Lavoro futuro                     | Pesi per tipo di B, w_q da voto                                                                                                                 | fuori scope (lavoro futuro)                                         |
+| Agente ToG                                | Algoritmo, query Cypher, chiamate, costi                                                                                                        | T35, T36, T37                                                       |
+| Memoria delle sessioni                    | Schema del sottografo utente                                                                                                                    | T17, T40, T42                                                       |
+| Memoria delle sessioni › Ciclo dei seed   | Onboarding, sessione, mi piace/non mi piace                                                                                                     | T1, T17, T22, T42                                                   |
+| Memoria delle sessioni › A cosa serve     | Confronto, profilo, memoria dell'agente, controllo                                                                                              | T43, T46, T47, T45                                                  |
+| Memoria delle sessioni › Dettagli tecnici | Un run per statement, copie su `Rec`, `.rl`                                                                                                     | T40, T44, T49                                                       |
+| Valutazione                               | Liste, split, run, metriche, pruning, costi, baseline                                                                                           | T8, T26, T27, T50                                                   |
+| Valutazione                               | Modalità per gusto: controllo qualitativo                                                                                                       | T21 (A4)                                                            |
+| Parametri                                 | Valori iniziali e taratura                                                                                                                      | T15, T16, T18, T28, T35                                             |
+| Piano › Struttura del repo                | File e azioni                                                                                                                                   | T0 e i ticket che toccano ciascun file                              |
+| Piano › Comando della build               | Opzioni della CLI                                                                                                                               | T1, T9, T10                                                         |
+| Piano › Test                              | Tabella dei casi                                                                                                                                | citati nella Fonte di ogni ticket                                   |
+| Piano › Fase 1 (Spike)                    | Conteggi, schemi, embedding, generi, Relate                                                                                                     | T2, T5, T21                                                         |
+| Piano › Uscite di fase                    | Build verde, relate-check, offline, valutazione                                                                                                 | T2, T13, T22, T27, T39, T40, T44, T51                               |
+| Rischi                                    | Mitigazioni                                                                                                                                     | T2, T9, T11, T12, T21, T30, T33                                     |
+| Punti aperti                              | Lingue/date, generi, dimensione, modello OpenRouter, modello embedding                                                                          | T5, T9, T21, T28, T39                                               |
+| D1                                        | Prototipo step3 in `web/`                                                                                                                       | T0                                                                  |
+| D2                                        | Formato dello snapshot, varianti, liste di test                                                                                                 | T1, T6, T8                                                          |
+| D3                                        | Dipendenze                                                                                                                                      | T0, T2, T6, T21, T23, T31                                           |
+| D4                                        | Deploy statico                                                                                                                                  | T2, T51                                                             |
+| D5                                        | Modello di embedding e prefissi                                                                                                                 | T6, T21                                                             |
+| D6                                        | Generi e subject                                                                                                                                | T4, T5                                                              |
+| D7                                        | Regole del parser                                                                                                                               | T1, T3, T5                                                          |
+| D8                                        | LDA e pruning                                                                                                                                   | T7, T8                                                              |
+| D9                                        | Finestra, reading log, budget, liste di test, soglie di Pixie                                                                                   | T8, T9, T10, T11, T28                                               |
+| D10                                       | Verifiche Relate, lock tra schede, ripiego vettoriale                                                                                           | T2, T12, T22                                                        |
+| D11                                       | Worker e messaggi                                                                                                                               | T1, T14, T24, T35                                                   |
+| D12                                       | Cache di `graphIndex`                                                                                                                           | T13                                                                 |
+| D13                                       | Sottografo utente, scrittura, letture, esporta, dimentica                                                                                       | T17, T40, T41, T42, T43, T45, T46                                   |
+| D14                                       | BYOK, impostazioni, modelli                                                                                                                     | T29, T31, T39                                                       |
+| D15                                       | Errori del client LLM                                                                                                                           | T30, T34, T37                                                       |
+| D16                                       | Prompt e blocco dati                                                                                                                            | T33, T35, T47                                                       |
+| D17                                       | File `.rl`                                                                                                                                      | T2, T11, T49                                                        |
+| D18                                       | Dettagli di ToG                                                                                                                                 | T35, T36, T37, T47                                                  |
+| D19                                       | Valutazione nel browser                                                                                                                         | T26, T27, T50                                                       |
+| D20                                       | Raccomandazioni senza affermazioni                                                                                                              | T1, T20                                                             |
+| D21                                       | Enumerazione dei cammini limitata                                                                                                               | T19                                                                 |
+| D22                                       | Visualizzazione                                                                                                                                 | T23, T24                                                            |
+| D23                                       | Spiegazioni LLM a lotti, id per libro                                                                                                           | T33, T34, T37                                                       |
+| D24                                       | Reimport con backup                                                                                                                             | T12, T44                                                            |
+| D25                                       | Modello scaricato al primo uso                                                                                                                  | T21, T52                                                            |
+| D26                                       | Contratto del run in `types.ts`                                                                                                                 | T1, T37                                                             |
+| D27                                       | Import e scoperta della versione                                                                                                                | T1, T2, T12                                                         |
+| D28                                       | Dettagli di Pixie                                                                                                                               | T15, T18                                                            |
+| D29                                       | Storage persistente                                                                                                                             | T12                                                                 |
+| D30                                       | Prototipo senza dati finti, testi, lingue, modalità                                                                                             | T16, T20, T22, T25, T44, T48                                        |
+| D31                                       | Stile del grafo                                                                                                                                 | T23, T43                                                            |
+| D32                                       | Storage dietro interfaccia                                                                                                                      | T13                                                                 |
+| D33                                       | Fixture                                                                                                                                         | T1, T3, T19 (e tutti i ticket con test)                             |
+| D34                                       | Libri nel main thread                                                                                                                           | T1, T14                                                             |
+| D35                                       | Provider e consenso                                                                                                                             | T29, T32                                                            |
+| D36                                       | Interfaccia di `graph-sigma.ts`                                                                                                                 | T23, T43                                                            |
+| D37                                       | TypeScript dei worker                                                                                                                           | T0                                                                  |
+| D38                                       | Orchestrazione di un run                                                                                                                        | T1, T37, T38, T40                                                   |
+| D39                                       | Build per finestre e test della build                                                                                                           | T4, T6, T8, T9                                                      |
+
+## Domande aperte
+
+- Q1 — Risolta (2026-11-27): "N si dimezza se un run supera 2 secondi" (D9) è una regola di taratura che l'autore applica a mano una volta, in T28-A3; l'app non la applica da sola.
+- Q2 — Risolta (2026-11-27): video demo, topic del repo e invio su Devpost restano fuori dai ticket, come attività manuali dell'autore (nota in T52).
+- Q3 — Risolta (2026-11-27): in T1 la libreria resta in memoria; diventa persistente in T17.
+
+## Deviazioni
+
+(compilata da implement)
+
+### D1 · T4 · Il test di T1 vuole ancora il genere `other` per tutti   [accettata]
+Il design dice: D6 e T4: ogni libro dello snapshot riceve il suo genere dai subject (con le sole parole chiave quando non c'è l'encoder).
+La realtà: il test congelato di T1 `build/tests/test_cli.py::test_t1_a1_neutral_derived_fields` controlla che tutti i libri della fixture abbiano genere `other`, il segnaposto di prima che esistessero i generi. La fixture ha subject come "Science fiction" e "Mystery", quindi con T4 quei libri diventano `scifi` e `crime` e il test fallisce.
+Proposta: togliere da quel test solo il controllo `genre == "other"` (restano i controlli sull'embedding neutro, che vale fino a T6) e lasciare la verifica dei generi ai test di T4.
+Impatto: T4 (e i ticket che dipendono da T4: T5, T6 e a cascata).
+Decisione (utente, 2026-11-27): accettata la proposta. Il design doc non cambia (D6 già prevede i generi).
+
+### D2 · T7 · I test di T1 controllano il grafo non potato   [accettata]
+Il design dice: Il grafo › Pruning e D8: lo snapshot della demo è il grafo potato (pulizia dei B con un solo libro, taglio del 10% di Subject e List per entropia, pulizia).
+La realtà: i test congelati di T1 in `build/tests/test_cli.py` controllano l'elenco esatto di subject, liste, archi e conteggi della fixture senza pruning, e falliranno con T7.
+Proposta: nei test di T1 cambiare solo i valori attesi di subject, liste, archi e conteggi con quelli del grafo potato; il resto di T1 resta com'è.
+Impatto: T7 e i ticket che ne dipendono.
+Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
+
+### D3 · T7 · Test vecchi con un solo libro e test del doppio pruning   [accettata]
+Il design dice: Il grafo › Pruning e D8: lo snapshot è il grafo potato; il taglio toglie a ogni potatura il 10% di Subject e List con entropia più alta.
+La realtà: sette test congelati di T3 e T4 (`test_derive.py`: 4 test di build; `test_parse.py`: `test_t3_a2_build_excludes_out_of_window_and_keeps_edition_only`, `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`; `test_perimeter.py`: `test_t3_perimeter_build_excludes_two_subjects_and_missing_description`) usano dump con un solo libro o con gruppi a pari entropia, che dopo il pruning spariscono dallo snapshot. Il test di T7 `test_t7_a2_pruning_again_changes_nothing` pota due volte e si aspetta che la seconda non cambi nulla, ma la seconda potatura taglia di nuovo il 10%.
+Proposta: nei sette test aggiungere ai dump un secondo libro che condivide autore e subject, così il libro sotto esame sopravvive al pruning, senza cambiare cosa verificano; sostituire il test del doppio pruning con un controllo sul risultato di una sola potatura (nessun gruppo sotto 2 libri, nessun libro senza archi).
+Impatto: T7.
+Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
+
