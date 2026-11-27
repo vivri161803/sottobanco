@@ -2,6 +2,7 @@ import init, { RelateDb } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 
 import type { CheckCase } from "../check/checkCase";
+import { runRelateCases } from "../check/relateCases";
 
 type Envelope = { rows?: Record<string, unknown>[]; error?: string };
 
@@ -34,6 +35,33 @@ async function opfsSmokeCase(): Promise<CheckCase> {
   }
 }
 
-opfsSmokeCase()
-  .catch((error: unknown): CheckCase => ({ name: "relate check worker", pass: false, detail: String(error) }))
-  .then((result) => self.postMessage([result]));
+async function d10Cases(): Promise<CheckCase[]> {
+  const db = await RelateDb.open("opfs://relate-check-d10");
+  try {
+    db.reset();
+    return runRelateCases((cypher, params) => {
+      const envelope = run(db, cypher, params);
+      if (envelope.error) throw new Error(envelope.error);
+      return envelope.rows ?? [];
+    });
+  } finally {
+    db.free();
+  }
+}
+
+function isolationCase(smoke: CheckCase): CheckCase {
+  return {
+    name: "OPFS store without cross-origin isolation",
+    pass: smoke.pass,
+    detail: `crossOriginIsolated=${String(self.crossOriginIsolated)}; OPFS store ${smoke.pass ? "opened" : "failed"}`,
+  };
+}
+
+async function allCases(): Promise<CheckCase[]> {
+  const smoke = await opfsSmokeCase();
+  return [smoke, isolationCase(smoke), ...(await d10Cases())];
+}
+
+allCases()
+  .catch((error: unknown): CheckCase[] => [{ name: "relate check worker", pass: false, detail: String(error) }])
+  .then((results) => self.postMessage(results));

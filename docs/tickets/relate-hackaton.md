@@ -73,7 +73,7 @@ Accettazione:
   - MINORE (non corretti): #/run/<id> non in memoria ricade sui dati finti (persistenza in T17); senza `content-length` la barra del download salta al 100% (usare `size_bytes` di current.json); il dump delle edition si legge due volte e l'ordine delle passate differisce da D7 (works, editions, lists, editions, authors); il filtro di qualità conta i subject grezzi, non quelli distinti dopo la normalizzazione; `init` del worker degli algoritmi riceve anche `url` (D11 dice solo `version`); `"node"` nei types di tsconfig; il test del totale dell'import usa conteggi fissi della fixture; `load()` chiede `status` dopo `current.json` invece che in parallelo; cast `as CatalogueRelate` sul client.
   - sha finale: 86659df
 
-## T2 · Verifica di Relate WASM (spike) [todo]
+## T2 · Verifica di Relate WASM (spike) [in-corso]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Vincoli; Rischi; D3, D4, D10, D17, D27
@@ -87,7 +87,8 @@ Accettazione:
 - T2-A2 — Dato uno statement che fallisce a metà, quando la pagina lo esegue, allora mostra se nello store sono rimaste scritture parziali.
 - T2-A3 — Dati gli esiti, quando lo spike è chiuso, allora D3, D10, D17 e D27 del design doc riportano nomi dei pacchetti, statement definitivi, ripieghi scelti, l'esito sull'isolamento cross-origin (D4) e se esiste uno strumento nativo che scrive file `.rl`.
   Fuori scope: casi di `runWriter`, reimport e schede (nei rispettivi ticket).
-  Registro: —
+  Registro:
+  - base: 91c4fe3
 
 ## T3 · Parser completo dei dump [todo]
 

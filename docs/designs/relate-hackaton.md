@@ -909,7 +909,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 - **D3: Dipendenze.**
   - **Build:** Python 3.12, `orjson`, `numpy`, `scikit-learn`, `sentence-transformers`, `jsonschema`, `pytest`, gestite con `uv`; più il pacchetto nativo di Relate che scrive i file `.rl` (D17).
   - **Browser:** quelle del prototipo (`vite`, `typescript`) più `sigma`, `graphology`, `graphology-layout-forceatlas2`, `@sigma/node-border`, `@huggingface/transformers`, `@mlc-ai/web-llm`, `vitest` e il pacchetto WASM di Relate.
-  - **Da fissare nello spike:** il nome dei due pacchetti di Relate (WASM e nativo), letti dalla documentazione linkata nelle Fonti; lo spike li scrive qui.
+  - **Pacchetti di Relate (spike T2, 27 novembre):** nel browser `@relate/relate-wasm` 1.3.0 (`init({module_or_path})`, `RelateDb.open("opfs://<nome>")` solo in un worker dedicato, `execute(cypher, paramsJson)` che restituisce un envelope JSON con `rows` o `error`). Nella build il client Python `relate-db` (`pip install relate-db`, `import relate`, `relate.connect("<file>.rl")` crea o apre un file `.rl`; documentato, la prova di scrittura si fa in T11); in alternativa la CLI `relate query --database <file>.rl`. Lo stesso pacchetto WASM gira in Node in memoria (`initSync` + `new RelateDb()`): i test vitest lo usano per verificare gli statement senza Chrome.
   - **Versioni:** fissate dai lockfile al primo install.
   Perché: sono le librerie già nominate dal documento e dal prototipo; nessun framework UI.
   Alternativa scartata: `gensim` per LDA, una dipendenza in più rispetto a scikit-learn.
@@ -918,6 +918,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 - **D4: Deploy statico su GitHub Pages con GitHub Actions.**
   `.github/workflows/pages.yml`: a ogni push su `main`, Node 22, `npm ci && npm run build` in `web/`, poi `actions/upload-pages-artifact` con `web/dist` e `actions/deploy-pages`. I dati in `web/public/data/` finiscono in `dist/data/` con la build di Vite. Ogni `fetch` usa `import.meta.env.BASE_URL` come prefisso.
   Perché: il repo è già pubblico su GitHub per il concorso e l'app è statica. Se lo spike mostra che Relate WASM richiede l'isolamento cross-origin, che Pages non permette di attivare, si usa Vercel con le intestazioni COOP/COEP in `web/vercel.json` e `base: "/"`, e `pages.yml` non si crea.
+  Esito dello spike (T2): Relate WASM apre lo store OPFS e passa tutti i casi di `relate-check.html` con `crossOriginIsolated = false`, quindi l'isolamento non serve e resta GitHub Pages. Il server di sviluppo di Vite serve i `.json.gz` con `Content-Encoding: gzip`: il worker decomprime solo se i primi byte sono l'intestazione gzip.
   Alternativa scartata: un server proprio, contrario all'app statica.
   Difficile da cambiare: sì (servizio esterno)
 
@@ -988,6 +989,14 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Perché: è il rischio per ToG più costoso da correggere dopo, quindi va chiuso prima di scrivere il codice che ne dipende.
   Alternativa scartata: verificare in Fase 2, quando le query di ToG sarebbero già scritte.
   Difficile da cambiare: no
+  **Esito dello spike (T2, 27 novembre, `@relate/relate-wasm` 1.3.0, Chrome headless su OPFS e Node in memoria):** passano tutti i casi, quindi nessun ripiego serve.
+  - `UNWIND` con parametro lista, `type(r)`, relazioni con `|`, `IN` e `NOT … IN` su parametro, `FOREACH (i IN $xs | CREATE …)`, `MERGE` su un arco (due `MERGE` lasciano un arco solo), `DETACH DELETE`, `SET n = $map` con liste e numeri.
+  - Indice su `key`: `CREATE INDEX <label>_key IF NOT EXISTS FOR (n:<Label>) ON (n.key)` (tipo `RANGE` in `SHOW INDEXES`).
+  - Full-text: `CREATE FULLTEXT INDEX work_text IF NOT EXISTS FOR (w:Work) ON EACH [w.title, w.authors]` indicizza anche la lista `authors`; ricerca `MATCH (w:Work) SEARCH w IN (FULLTEXT INDEX work_text FOR $q LIMIT $k) SCORE AS score`, con termini minuscoli e prefisso `term*` (niente stemming; `LIMIT` obbligatorio).
+  - Vettoriale: `CREATE VECTOR INDEX work_emb IF NOT EXISTS FOR (w:Work) ON (w.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}`; ricerca `MATCH (w:Work) SEARCH w IN (VECTOR INDEX work_emb FOR $v LIMIT $k) SCORE AS score` con `$v` lista di float. La ricerca è esatta (non HNSW) e lo score del coseno sta tra 0 e 1 (0,5 = ortogonale).
+  - Vettori int8: `SET n.embedding = vector($emb, 384, INT8)` li salva come `INTEGER8` e l'indice vettoriale li accetta; la conversione in float32 non serve. Una lista semplice di interi, senza `vector(...)`, non è un vettore.
+  - Uno statement che fallisce a metà non lascia scritture (`UNWIND [1, 2, 0] AS x CREATE (:N {v: 10 / x})` lascia 0 nodi): il commit per statement di D13 e D24 vale.
+  - Ogni statement fa commit da solo; `BEGIN` non esiste. Un solo handle aperto per store e origine: un secondo `open` dà `storage locked: opfs://<nome>` (base del lock di D10 e T12).
 
 - **D11: Worker e messaggi.**
   - **Forma:** ogni richiesta è `{id, type, payload}` e ogni risposta `{id, ok, result | error}`; gli eventi sono `{type, payload}` senza risposta.
@@ -1053,6 +1062,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 
 - **D17: File `.rl` del repo.**
   `build/olbuild/make_rl.py` usa lo strumento nativo di Relate (CLI o libreria Python, quello che la documentazione offre, verificato nello spike) per scrivere `data/<version>.rl` dallo snapshot. In Fase 5 lo stesso script aggiunge le sessioni demo da `demo/sessions.json`, ottenuto con "Esporta" dopo aver registrato tre sessioni: una per gusto e una dai miei libri con Pixie e ToG, e una con feedback. Ripiego, se nessuno strumento nativo scrive file `.rl`: il repo contiene snapshot e `demo/sessions.json`, e il README spiega come caricarli nell'app e ispezionarli con le query di Memoria delle sessioni.
+  Esito dello spike (T2): lo strumento nativo esiste. La documentazione di Relate 1.3.0 indica il client Python `relate-db` (`relate.connect("data/<version>.rl")`, statement con parametri come nel browser, `close()`) e la CLI `relate query --database <file>.rl < script.cypher`; la build usa il client Python, quindi il ripiego non serve salvo sorprese nella prova di T11. Il formato `.rl` è un file unico con WAL incluso; la build WASM non lo apre e non lo esporta da OPFS.
   Perché: la build WASM non apre file `.rl` (Vincoli).
   Alternativa scartata: costruire il `.rl` nel browser, che la build WASM non permette.
   Difficile da cambiare: sì (dipendenza esterna)
@@ -1141,9 +1151,9 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 - **D27: Import dello snapshot e scoperta della versione.**
   - **Avvio:** il main thread legge `BASE_URL + "data/current.json"` e manda `import` al worker Relate se `CatalogVersion.version` manca o è diverso. Se `current.json` non si scarica (rete assente) e `CatalogVersion` esiste, l'app tiene la versione già caricata.
   - **Download:** il worker scarica `data/<version>/snapshot.json.gz`, lo salva in OPFS come `snapshot-<version>.json.gz`, lo decomprime e importa a lotti di 1.000 righe.
-  - **Righe dei libri:** prima del `SET`, `emb` si decodifica dal base64 e diventa la proprietà `embedding` (array int8, o float32 se D10 lo richiede). Poi `UNWIND $rows AS r CREATE (n:Work) SET n = r`, e così per `Author`, `Subject`, `List`.
+  - **Righe dei libri:** prima del `SET`, `emb` si decodifica dal base64 in una lista di interi. Poi `UNWIND $rows AS r CREATE (n:Work) SET n = r.props, n.embedding = vector(r.embedding, 384, INT8)` (D10: i vettori int8 vanno passati da `vector(...)`), e `UNWIND $rows AS r CREATE (n:Author) SET n = r` per `Author`, `Subject`, `List`.
   - **Archi:** per ogni tipo di relazione si usa la label di destinazione: `UNWIND $rows AS e MATCH (a:Work {key: e[0]}), (b:Author {key: e[1]}) CREATE (a)-[:WRITTEN_BY]->(b)`, e così `HAS_SUBJECT` verso `Subject` e `IN_LIST` verso `List`. Ogni lookup per chiave usa una label, anche negli `EVIDENCE` di `runWriter` e del reimport (label dal prefisso della chiave).
-  - **Indici:** prima degli archi crea gli indici su `key`, poi quelli full-text e vettoriale (384 dimensioni, coseno). La sintassi esatta è quella della documentazione WASM; lo spike la fissa in `relateSchema.ts`.
+  - **Indici:** prima degli archi crea gli indici su `key`, poi quelli full-text e vettoriale (384 dimensioni, coseno). Sintassi fissata dallo spike (D10) in `relateSchema.ts`.
   - **Worker degli algoritmi:** dopo l'ultimo `importProgress` riceve `init`, legge `snapshot-<version>.json.gz` da OPFS e costruisce `graphIndex` (o lo carica dalla cache, D12); se il file manca, lo scarica da sé.
   - **Fine:** il worker Relate scrive `CatalogVersion` per ultimo (D24).
   Perché: il worker scarica da sé e non passa 40 MB via `postMessage`; i lotti tengono ogni statement piccolo.
