@@ -304,7 +304,7 @@ Accettazione:
   - sha finale: eaa0064
   - MINORE: `--max-years` non ha un limite superiore (con 8 la finestra parte dal 2019, oltre i 5 anni del design); ruff non è installato, quindi il linter non è stato eseguito.
 
-## T10 · Luoghi ed epoche come subject (opzionale) [in-corso]
+## T10 · Luoghi ed epoche come subject (opzionale) [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (Luoghi ed epoche); D2 (`kind`), D9 (Luoghi ed epoche)
@@ -327,6 +327,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation e468cced-1913-4033-8d9f-20cdddca50dd, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (Python 132, web 62).
   - esecutore: agy (tentativi 1)
+  - review: OK da entrambi i revisori, nessun BLOCCANTE, IMPORTANTE o MINORE.
+  - sha finale (parte automatica): 5699723
+  - In attesa (T10-A3, manuale): dopo la prima build reale (spike di T5) l'autore guarda la mediana dei subject per libro dopo il pruning e decide se rilanciare con `--with-places` (D9: sotto 4).
 
 ## T11 · File `.rl` del catalogo per i giudici [todo]
 
