@@ -20,7 +20,15 @@ def test_t5_a3_publishers_and_institutions_are_placeholder_authors():
 
 
 def test_t5_a3_people_are_not_placeholder_authors():
-    for name in ["Brandon Sanderson", "Freida McFadden", "Dada Bhagwan", "Pressley Smith", "尾田栄一郎"]:
+    for name in [
+        "Brandon Sanderson",
+        "Freida McFadden",
+        "Dada Bhagwan",
+        "Pressley Smith",
+        "尾田栄一郎",
+        "William H. Press",
+        "S. James Press",
+    ]:
         assert not is_placeholder_author(name), name
 
 

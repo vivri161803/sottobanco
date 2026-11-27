@@ -11,17 +11,22 @@ YEAR_RE = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
 BLURB_CHARS = 300
 PLACEHOLDER_AUTHORS = {"anonymous", "unknown", "various", "collectif", "n/a"}
 ORGANISATION_WORDS = {
-    "publishers", "publisher", "publishing", "press", "university", "universitatea", "universidad",
-    "universität", "université", "università", "faculty", "center", "centre", "institute", "institut",
+    "publishers", "publishing", "university", "universitatea", "universidad", "universität",
+    "université", "università", "faculty", "institute",
 }
+SURNAME_LIKE_ORGANISATION_WORDS = {"press", "publisher", "center", "centre", "institut"}
 ORGANISATION_RE = re.compile(r"\w+", re.UNICODE)
+INITIAL_RE = re.compile(r"(?<!\w)\w\.", re.UNICODE)
 
 
 def is_placeholder_author(name: str) -> bool:
     lowered = name.strip().lower()
     if lowered in PLACEHOLDER_AUTHORS:
         return True
-    return any(word in ORGANISATION_WORDS for word in ORGANISATION_RE.findall(lowered))
+    words = set(ORGANISATION_RE.findall(lowered))
+    if words & ORGANISATION_WORDS:
+        return True
+    return bool(words & SURNAME_LIKE_ORGANISATION_WORDS) and not INITIAL_RE.search(lowered)
 
 
 @dataclass(slots=True)
