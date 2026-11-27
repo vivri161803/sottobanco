@@ -631,7 +631,7 @@ Accettazione:
   Registro:
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
-## T23 · Grafo sigma.js nella schermata del run [in-corso]
+## T23 · Grafo sigma.js nella schermata del run [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Contenuto, Prima del run, Layout, Stile), D31, D36
@@ -659,6 +659,9 @@ Accettazione:
   - review: conformità con 1 BLOCCANTE (il gruppo B' dei cammini indiretti non entrava nel grafo, quindi quei cammini non si accendevano) e 4 IMPORTANTI; correttezza con 2 IMPORTANTI, gli stessi due. Corretti in fix(T23): `neighborhood` accetta `bridges` (i gruppi dei cammini; test nuovo `web/src/core/neighborhoodBridges.test.ts`); `startPixie` chiede `neighborhood` prima di `run` (il worker serve un messaggio alla volta e il run è sincrono, quindi dal secondo run il grafo arrivava dopo il risultato); `run.ts` ridisegna solo se la schermata è ancora quella (rotta uguale e, per l'attesa, finché il risultato non la sostituisce); la vista della camera si salva prima di `destroy()` e si ripristina dopo il nuovo montaggio (`view`/`restore` su `GraphHandle`).
   - D22 dice che dopo il run si aggiungono i libri più visitati da Pixie: le visite arrivano con T24, quindi per ora si aggiungono le raccomandazioni e i libri e i gruppi dei loro cammini.
   - D36 vuole il grafo graphology nella chiusura della schermata: qui la schermata tiene i dati di `neighborhood` e `mountGraph` ricrea il grafo a ogni montaggio dagli stessi dati, senza ricalcolare il layout (effetto equivalente).
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: dba4dd7
+  - MINORE: il renderer sigma della schermata d'attesa non si distrugge quando arriva il risultato, e il router non distrugge il montaggio quando si cambia schermata (contesti WebGL che restano); la vista della camera si azzera nel passaggio dall'attesa al risultato; `graph.load(graphNeighborhood(...))` nella schermata del risultato non gestisce il rifiuto; `placedBySeeds` nel worker cresce senza limite; `MAX_GRAPH_BOOKS` importato da `core/neighborhood.ts` porta graphology e ForceAtlas2 anche nel bundle del main thread; un riferimento `[data-claim]` di una raccomandazione non selezionata cambia `claim` senza effetto visibile.
 
 ## T24 · Animazione delle visite di Pixie [todo]
 
