@@ -1,3 +1,4 @@
+import gzip
 import re
 import unicodedata
 from collections.abc import Iterator
@@ -229,3 +230,21 @@ def parse_lists(path: Path, stats: DumpStats) -> tuple[list[OLList], set[str]]:
         label = name.strip() if isinstance(name, str) and name.strip() else strip_path(key)
         lists.append(OLList(key=f"list:{strip_path(key)}", label=label, work_keys=refs))
     return lists, editions
+
+
+def parse_reading_log(path: Path, stats: DumpStats | None = None) -> set[str]:
+    works: set[str] = set()
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            columns = line.rstrip("\r\n").split("\t")
+            if stats is not None:
+                stats.rows += 1
+            if len(columns) != 4 or not columns[0].startswith("/works/"):
+                if stats is not None:
+                    stats.skipped += 1
+                    stats.skipped_by_file[path.name] = stats.skipped_by_file.get(path.name, 0) + 1
+                continue
+            key = strip_path(columns[0])
+            if key:
+                works.add(key)
+    return works

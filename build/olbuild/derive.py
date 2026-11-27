@@ -149,15 +149,30 @@ def encode_int8_base64(vector: np.ndarray) -> str:
     return base64.b64encode(quantized.tobytes()).decode("ascii")
 
 
+def cached_encoder(encode: Encoder) -> Encoder:
+    cache: dict[tuple[str, str], np.ndarray] = {}
+
+    def wrapped(texts: list[str], prefix: str) -> np.ndarray:
+        missing = list(dict.fromkeys(text for text in texts if (prefix, text) not in cache))
+        if missing:
+            vectors = encode(missing, prefix)
+            for text, vector in zip(missing, vectors):
+                cache[(prefix, text)] = vector
+        return np.asarray([cache[(prefix, text)] for text in texts])
+
+    return wrapped
+
+
 def work_embeddings(works: dict[str, Work], encode: Encoder) -> dict[str, str]:
     keys = sorted(works)
-    embeddings: dict[str, str] = {}
-    for start in range(0, len(keys), EMBED_BATCH_SIZE):
-        batch = keys[start : start + EMBED_BATCH_SIZE]
-        vectors = encode([passage_text(works[key]) for key in batch], PASSAGE_PREFIX)
-        for key, vector in zip(batch, vectors):
-            embeddings[key] = encode_int8_base64(vector)
-    return embeddings
+    by_text: dict[str, str] = {}
+    unique_texts = list(dict.fromkeys(passage_text(works[key]) for key in keys))
+    for start in range(0, len(unique_texts), EMBED_BATCH_SIZE):
+        batch = unique_texts[start : start + EMBED_BATCH_SIZE]
+        vectors = encode(batch, PASSAGE_PREFIX)
+        for text, vector in zip(batch, vectors):
+            by_text[text] = encode_int8_base64(vector)
+    return {key: by_text[passage_text(works[key])] for key in keys}
 
 
 class EmptyTopicVocabularyError(ValueError):

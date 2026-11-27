@@ -53,10 +53,9 @@ def write_graph_file(graph: Graph, version: str, built_at: str, target: Path) ->
     return snapshot
 
 
-def write_snapshot(graph: Graph, version: str, out: Path, built_at: str | None = None) -> dict:
-    built_at = built_at or build_time()
-    target = out / version / "snapshot.json.gz"
-    snapshot = write_graph_file(graph, version, built_at, target)
+def build_snapshot_payload(graph: Graph, version: str, built_at: str) -> tuple[dict, bytes]:
+    snapshot = snapshot_dict(graph, version, built_at)
+    payload = gzip.compress(orjson.dumps(snapshot), mtime=0)
     node_count = len(snapshot["works"]) + len(snapshot["authors"]) + len(snapshot["subjects"]) + len(snapshot["lists"])
     current = {
         "version": version,
@@ -64,10 +63,23 @@ def write_snapshot(graph: Graph, version: str, out: Path, built_at: str | None =
         "works": len(snapshot["works"]),
         "nodes": node_count,
         "edges": sum(len(pairs) for pairs in snapshot["edges"].values()),
-        "size_bytes": target.stat().st_size,
+        "size_bytes": len(payload),
     }
+    return current, payload
+
+
+def write_snapshot_payload(current: dict, payload: bytes, out: Path) -> dict:
+    target = out / current["version"] / "snapshot.json.gz"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(payload)
     (out / "current.json").write_bytes(orjson.dumps(current, option=orjson.OPT_INDENT_2))
     return current
+
+
+def write_snapshot(graph: Graph, version: str, out: Path, built_at: str | None = None) -> dict:
+    built_at = built_at or build_time()
+    current, payload = build_snapshot_payload(graph, version, built_at)
+    return write_snapshot_payload(current, payload, out)
 
 
 def finalize_test_lists(candidates: list[dict], eval_graph: Graph) -> tuple[list[dict], dict[str, int]]:

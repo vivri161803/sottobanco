@@ -1,7 +1,15 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-from olbuild.derive import EMBEDDING_MODEL, Encoder, merge_subjects, subject_genres, work_embeddings, work_genre
+from olbuild.derive import (
+    EMBEDDING_MODEL,
+    Encoder,
+    cached_encoder,
+    merge_subjects,
+    subject_genres,
+    work_embeddings,
+    work_genre,
+)
 from olbuild.parse import OLList, Work, list_work_keys, make_blurb
 
 
@@ -26,6 +34,9 @@ class Graph:
                 counts[b] += 1
         return counts
 
+    def node_count(self) -> int:
+        return len(self.works) + len(self.author_names) + len(self.subject_labels) + len(self.list_labels)
+
 
 def build_graph(
     works: dict[str, Work],
@@ -40,7 +51,8 @@ def build_graph(
             cleaned = label.strip()
             if cleaned:
                 label_counts[cleaned] += 1
-    merged = merge_subjects(dict(label_counts), encode)
+    query_encode = cached_encoder(encode) if encode is not None else None
+    merged = merge_subjects(dict(label_counts), query_encode)
     written_by: list[tuple[str, str]] = []
     has_subject: list[tuple[str, str]] = []
     subject_labels: dict[str, str] = {}
@@ -63,7 +75,8 @@ def build_graph(
                 seen.append(skey)
                 has_subject.append((wkey, skey))
         work_subjects[wkey] = seen
-    genres_by_label = subject_genres(list(dict.fromkeys(subject_labels.values())), encode)
+    genres_by_label = subject_genres(list(dict.fromkeys(subject_labels.values())), query_encode)
+    del query_encode
     work_genres = {
         wkey: work_genre([genres_by_label[subject_labels[skey]] for skey in skeys])
         for wkey, skeys in work_subjects.items()
@@ -87,6 +100,28 @@ def build_graph(
         work_embeddings=work_embeddings(works, encode) if encode is not None else {},
         embedding_model=EMBEDDING_MODEL if encode is not None else "none",
         all_author_names=dict(author_names),
+    )
+
+
+def narrow_graph(graph: Graph, works: dict[str, Work]) -> Graph:
+    edges = {
+        kind: [(w, b) for w, b in pairs if w in works]
+        for kind, pairs in graph.edges.items()
+    }
+    used_authors = {b for _, b in edges.get("WRITTEN_BY", ())}
+    used_subjects = {b for _, b in edges.get("HAS_SUBJECT", ())}
+    used_lists = {b for _, b in edges.get("IN_LIST", ())}
+    return Graph(
+        works=works,
+        author_names={k: v for k, v in graph.author_names.items() if k in used_authors},
+        subject_labels={k: v for k, v in graph.subject_labels.items() if k in used_subjects},
+        list_labels={k: v for k, v in graph.list_labels.items() if k in used_lists},
+        edges=edges,
+        work_genres={k: v for k, v in graph.work_genres.items() if k in works},
+        subject_genres={k: v for k, v in graph.subject_genres.items() if k in used_subjects},
+        work_embeddings={k: v for k, v in graph.work_embeddings.items() if k in works},
+        embedding_model=graph.embedding_model,
+        all_author_names=graph.all_author_names,
     )
 
 
