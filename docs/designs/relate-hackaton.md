@@ -926,7 +926,8 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   In Python `intfloat/multilingual-e5-small`; nel browser `Xenova/multilingual-e5-small` quantizzato a 8 bit. Criterio dello spike, giudicato dall'autore del progetto:
   - su 20 testi il coseno calcolato in Python e in transformers.js differisce meno di 0,02;
   - su 10 query di prova (7 in inglese, 3 in italiano) almeno 8 hanno, tra i primi 10 risultati, almeno 3 libri pertinenti.
-  Se fallisce, si prova `paraphrase-multilingual-MiniLM-L12-v2` con lo stesso criterio. Il modello si scarica al primo uso della modalità per gusto e resta nella cache del browser (D25).
+  Se fallisce, si prova `paraphrase-multilingual-MiniLM-L12-v2` con lo stesso criterio.
+  Esito (T21, 27 novembre, 20 testi in inglese e italiano, Chromium headless): per lo stesso testo il coseno tra il vettore Python e quello del browser è almeno 0,994; confrontando le somiglianze tra coppie di testi la differenza è in media 0,006 e al massimo 0,0204. Decisione dell'autore: il criterio passa e il modello resta `multilingual-e5-small`. Il criterio delle 10 query si controlla con la schermata per gusto (T22). Il modello si scarica al primo uso della modalità per gusto e resta nella cache del browser (D25).
   Perché: è il candidato già scelto nei Parametri; i prefissi sono richiesti dalla famiglia e5.
   Alternativa scartata: modelli più grandi, che nel browser dovrebbero essere più lenti (stima).
   Difficile da cambiare: sì (dipendenza esterna; cambiarlo richiede di rifare gli embedding dello snapshot)

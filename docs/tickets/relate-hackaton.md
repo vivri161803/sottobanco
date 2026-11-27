@@ -581,7 +581,7 @@ Accettazione:
   - verifica della correzione: OK da entrambi i revisori.
   - sha finale: 3650e90
 
-## T21 · Encoder delle query nel browser [in-corso]
+## T21 · Encoder delle query nel browser [fatto]
 
 Tipo: fetta verticale (_manuale_ in parte)
 Fonte: Architettura (Cosa esce dal dispositivo); Fondamenta › Moduli condivisi (`encoder`); Parametri (Embedding); Rischi (encoder pesante, query non inglesi); D5, D25; caso di Test "`encoder`"
@@ -607,6 +607,11 @@ Accettazione:
   - T21-A3 (manuale, misurato da me su 20 testi, 10 query e 10 passage, in inglese e italiano): coseno tra vettore Python e vettore del browser per lo stesso testo minimo 0,9938, media 0,9962; differenza tra i coseni delle coppie di testi media 0,0059, massima 0,0204. Da giudicare dall'autore.
   - T21-A4 (manuale) resta all'autore: serve la schermata per gusto (T22) o una prova sul catalogo vero.
   - review: 1 IMPORTANTE da entrambi (una promise rifiutata del primo download restava in cache: dopo un errore di rete l'encoder non riprovava più) e 1 IMPORTANTE di conformità (T21-A3 ha due letture: per vettore dello stesso testo passa, per coppie di testi la differenza massima è 0,0204, appena sopra 0,02; decide l'autore e la decisione va in D5). Corretti in fix(T21): l'errore azzera la promise e il tentativo dopo riparte (test nuovo `web/src/core/encoderRetry.test.ts`); D25 aggiornato con la variante `asyncify` del runtime.
+  - verifica del fix: OK da entrambi i revisori.
+  - T21-A3 (decisione dell'autore, 2026-11-27): passa, il modello resta `multilingual-e5-small`; scritto in D5.
+  - T21-A4 (manuale) spostato a T22: le 10 query di prova si controllano con la schermata per gusto, che dipende da questo ticket (lasciare T21 in attesa avrebbe bloccato T22).
+  - sha finale: cb5a333
+  - MINORE: se mancano i file del runtime attesi, `copy-ort.mjs` non copia nulla e non dà errore; il nome del runtime è scritto sia in `encoder.ts` sia in `copy-ort.mjs`; `encode` converte il vettore in `number[]` invece di trasferirlo; copia doppia del `.wasm` in `dist/assets/`.
 
 ## T22 · Modalità per gusto [todo]
 
@@ -623,7 +628,8 @@ Accettazione:
 - T22-A3 — Dato lo store senza indice vettoriale (ripiego dello spike), quando l'utente chiede i seed, allora ottiene gli stessi libri calcolati nel browser.
 - T22-A4 — Dati il primo avvio e una ricerca per gusto fatta online, quando si stacca la rete senza ricaricare, allora un run Pixie in entrambe le modalità dà 10 raccomandazioni con spiegazione a template. _manuale_
   Fuori scope: ToG con intento per gusto (T35).
-  Registro: —
+  Registro:
+  - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [todo]
 
