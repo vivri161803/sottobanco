@@ -73,7 +73,7 @@ Accettazione:
   - MINORE (non corretti): #/run/<id> non in memoria ricade sui dati finti (persistenza in T17); senza `content-length` la barra del download salta al 100% (usare `size_bytes` di current.json); il dump delle edition si legge due volte e l'ordine delle passate differisce da D7 (works, editions, lists, editions, authors); il filtro di qualità conta i subject grezzi, non quelli distinti dopo la normalizzazione; `init` del worker degli algoritmi riceve anche `url` (D11 dice solo `version`); `"node"` nei types di tsconfig; il test del totale dell'import usa conteggi fissi della fixture; `load()` chiede `status` dopo `current.json` invece che in parallelo; cast `as CatalogueRelate` sul client.
   - sha finale: 86659df
 
-## T2 · Verifica di Relate WASM (spike) [in-corso]
+## T2 · Verifica di Relate WASM (spike) [attesa-umano]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Vincoli; Rischi; D3, D4, D10, D17, D27
@@ -89,6 +89,16 @@ Accettazione:
   Fuori scope: casi di `runWriter`, reimport e schede (nei rispettivi ticket).
   Registro:
   - base: 91c4fe3
+  - test congelati: dada2b1 — web/src/check/relateCases.test.ts (i 13 casi di D10 su Relate WASM vero in Node)
+  - esecutore: claude
+  - Casi in `web/src/check/relateCases.ts`, usati dal test in Node e dalla pagina sullo store `opfs://relate-check-d10`; la pagina aggiunge apertura OPFS, isolamento cross-origin, lock al secondo `open` e `BEGIN`.
+  - Esito in Chromium headless (Playwright): tutti i 17 casi "pass", con `crossOriginIsolated=false`; nessuna scrittura parziale dopo uno statement fallito; `storage locked` al secondo open; i vettori `vector(..., INT8)` sono `INTEGER8` e l'indice vettoriale li usa.
+  - Design doc aggiornato (T2-A3): D3 (pacchetti `@relate/relate-wasm` 1.3.0 e `relate-db`), D4 (niente isolamento: resta GitHub Pages), D10 (statement definitivi, nessun ripiego), D17 (strumento nativo: client Python `relate-db`, da provare in T11), D27 (statement di import con `vector(r.embedding, 384, INT8)`).
+  - Impatto su ticket successivi: l'import di T1 salva ancora `embedding` come lista semplice di interi; va passato a `vector(..., 384, INT8)` e serve l'indice vettoriale quando arriva la ricerca per gusto (T21/T22). Il pacchetto `relate-db` non è stato installato (permesso negato in questa sessione): la prova di scrittura del `.rl` resta a T11.
+  - review: 2 IMPORTANTI (esiti di D10 dichiarati ma non verificati; probe int8 senza controllo del tipo) corretti in fix(T2); verifica OK da entrambi i revisori.
+  - MINORE: la frase "una lista semplice di interi resta LIST" in D10 non ha un caso che la verifichi; nomi dei due casi nuovi ripetuti nel worker; il caso di isolamento passa anche se la pagina fosse isolata (l'esito si legge nel detail); un errore in `d10Cases` sostituirebbe tutti i risultati con un caso solo.
+  - sha finale: 320eb0c
+  - In attesa dell'autore (ticket _manuale_): aprire `relate-check.html` nel proprio Chrome (`cd web && npm run dev`, poi http://localhost:5173/relate-hackaton/relate-check.html) e confermare che tutti i casi mostrano "pass".
 
 ## T3 · Parser completo dei dump [todo]
 
