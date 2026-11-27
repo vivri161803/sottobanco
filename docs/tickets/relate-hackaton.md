@@ -547,7 +547,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: nessun test di pipeline controlla che le raccomandazioni abbiano `paths` e `claims` non vuoti con pesi maggiori di 0; `lib/explain.ts` ha ancora una sua copia di `EDGE_WORDS` (da togliere in T20, che tocca `explain.ts`); lettura di D21: i 200 nodi intermedi si prendono dai B della frontiera ordinati per U_q, poi grado e chiave, e contano anche quelli raggiunti dai B del libro; `examined` è il totale su tutti i seed (il limite vale per coppia seed–libro).
 
-## T20 · Spiegazione a template e cammini nella UI [in-corso]
+## T20 · Spiegazione a template e cammini nella UI [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (Template); D20, D30 (`explain.ts`); casi di Test "`explainer`" (due seed, tre seed, senza affermazioni), "`explain`"
@@ -574,6 +574,9 @@ Accettazione:
   - review: conformità con 1 IMPORTANTE (sulla schermata del prototipo con i dati finti i cammini mostrano le chiavi invece dei nomi); correttezza OK. Giro di fix affidato ad Antigravity.
   - agy: tentativo 2 avviato (rilievi della review)
   - agy: conversation 6237a6ea-8d80-472a-8d94-4565e6d3f680, status SUCCESS, esito FATTO; verificato da me: solo `labels.ts` (`cacheBooks`) e `run.ts` (`seedMockCaches` prima del ramo sui dati finti), test congelati invariati, suite verde.
+  - verifica del fix: conformità OK (il rilievo dei nomi mancanti è chiuso); correttezza con 1 IMPORTANTE nuovo: `seedMockCaches` scrive i libri finti nella stessa cache dei libri veri, con chiavi della stessa forma (`OL1001W`…); se una coincide con un libro del catalogo, dopo aver aperto la schermata del prototipo un run vero mostrerebbe titolo e trama del libro finto. Per la conformità è MINORE (i libri finti hanno id bassi, il catalogo parte dal 2022). Niente secondo giro di fix.
+  - In attesa dell'autore. Opzioni: accettare così fino a T23/T48, quando il ramo sui dati finti sparisce; dare istruzioni per la correzione (cache separata per i dati finti, poche righe); rimandare a un nuovo ticket.
+  - MINORE: la prova citata è quella del cammino più pesante, il cui seed può non essere tra quelli nominati in "Because you chose …".
 
 ## T21 · Encoder delle query nel browser [todo]
 
