@@ -100,7 +100,7 @@ Accettazione:
   - sha finale: 320eb0c
   - In attesa dell'autore (ticket _manuale_): aprire `relate-check.html` nel proprio Chrome (`cd web && npm run dev`, poi http://localhost:5173/relate-hackaton/relate-check.html) e confermare che tutti i casi mostrano "pass".
 
-## T3 · Parser completo dei dump [in-corso]
+## T3 · Parser completo dei dump [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Sorgente, Perimetro (punti 1–3); D7; D33; casi di Test "Parser", "Perimetro", "Dump", "Lingue"
@@ -117,7 +117,12 @@ Accettazione:
   Fuori scope: liste di test (T8); reading log (T9).
   Registro:
   - base: 707c93f
-  - caratterizzazione: `build/tests/test_cli.py` di T1 (congelato, verde) fissa già il comportamento della build sui fixture che T3 non deve cambiare; nessun test nuovo.
+  - caratterizzazione: `build/tests/test_cli.py` di T1 (congelato, verde) fissa già il comportamento della build sui fixture che T3 non deve cambiare; nessun test di caratterizzazione in più.
+  - test congelati: b521acf — build/tests/test_parse.py, test_dumps.py, test_perimeter.py, conftest.py (24 test, verdi già sul parser scritto in T1)
+  - esecutore: claude (nessun codice da scrivere: i criteri erano già soddisfatti dal codice di T1, Antigravity non lanciato)
+  - review: 2 IMPORTANTI corretti in fix(T3): il dump delle edition si leggeva due volte (ora quattro passate: lists, works, editions con le edition-seed delle liste, authors; D7 aggiornato); i casi di Test stanno in dump generati da conftest.py e non nei fixture versionati (congelati da T1), dichiarato in D33. Verifica OK da entrambi i revisori.
+  - MINORE: `edition_to_work` resta solo per un test congelato (la build usa la mappa di `attach_editions`); `subjects`/`authors`/`seeds` non controllano di essere liste; un gzip troncato ferma la build; seed delle liste nella forma `{"url": …}` non gestiti (da controllare sui dump reali in T5); alcune asserzioni dei test sono deboli (lunghezze invece del contenuto).
+  - sha finale: 38f481e
 
 ## T4 · Generi e subject normalizzati [todo]
 
