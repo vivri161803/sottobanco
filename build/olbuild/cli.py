@@ -21,6 +21,7 @@ from olbuild.perimeter import (
     choose_test_lists,
     eligible_test_lists,
     in_window,
+    list_members,
     passes_quality,
     without_lists,
 )
@@ -87,8 +88,9 @@ def run_build(
     except EmptyTopicVocabularyError as err:
         print(str(err), file=sys.stderr)
         return 2
-    eligible = len(eligible_test_lists(graph))
-    candidates = choose_test_lists(graph)
+    members = list_members(graph)
+    eligible = len(eligible_test_lists(members))
+    candidates = choose_test_lists(graph, members)
     eval_base = without_lists(graph, {c["key"] for c in candidates})
     pruned = prune_graph(graph, topics)
     eval_graph = prune_graph(eval_base, topics)

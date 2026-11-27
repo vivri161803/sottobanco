@@ -269,6 +269,7 @@ Accettazione:
   - Scelta delle liste in `perimeter.py` (`choose_test_lists`: idonee = liste con almeno 6 libri del perimetro, prima del pruning; campione con `random.Random(42)`, libri di ogni lista mescolati con lo stesso generatore). `without_lists` toglie le liste di test e i loro archi; le tre varianti si potano con gli stessi topic (`prune_graph(..., cut_hubs=False)` per quella senza taglio).
   - `eval-unpruned.json.gz` ha anche lui la versione `<version>-eval`: lo schema dello snapshot accetta solo `<version>` o `<version>-eval`, e il design non dà un nome diverso.
   - Le liste quasi uguali si confrontano con le liste del grafo di valutazione già potato. In stats.json anche `test_lists_eligible` e `test_lists`.
+  - review: correttezza con 2 IMPORTANTI (Jaccard contro tutte le liste con copie degli insiemi, e ricerca lineare dei duplicati in `list_members`: costo quadratico sui dump reali); conformità OK. Corretti in fix(T8): indice libro → liste e unione calcolata come somma meno intersezione; `list_members` con dizionari ordinati, calcolato una volta sola; `without_lists` non copia gli archi che non cambia. Prova sintetica (100k libri, 270k liste, 2 M archi): scelta 1,5 s, controllo delle liste 2 s, picco 764 MB.
 
 ## T9 · Finestra variabile e limiti di dimensione [todo]
 

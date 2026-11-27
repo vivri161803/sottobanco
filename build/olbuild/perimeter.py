@@ -23,15 +23,15 @@ QUANTITATIVE_EVAL_THRESHOLD = 60
 
 
 def list_members(graph: Graph) -> dict[str, list[str]]:
-    members: dict[str, list[str]] = {key: [] for key in graph.list_labels}
+    members: dict[str, dict[str, None]] = {key: {} for key in graph.list_labels}
     for work, list_key in graph.edges.get("IN_LIST", []):
-        if work in graph.works and list_key in members and work not in members[list_key]:
-            members[list_key].append(work)
-    return members
+        if work in graph.works and list_key in members:
+            members[list_key][work] = None
+    return {key: list(works) for key, works in members.items()}
 
 
-def eligible_test_lists(graph: Graph) -> list[str]:
-    return sorted(key for key, works in list_members(graph).items() if len(works) >= MIN_TEST_LIST_WORKS)
+def eligible_test_lists(members: dict[str, list[str]]) -> list[str]:
+    return sorted(key for key, works in members.items() if len(works) >= MIN_TEST_LIST_WORKS)
 
 
 def test_list_count(eligible: int) -> int:
@@ -42,9 +42,8 @@ def test_list_count(eligible: int) -> int:
     return eligible
 
 
-def choose_test_lists(graph: Graph) -> list[dict]:
-    eligible = eligible_test_lists(graph)
-    members = list_members(graph)
+def choose_test_lists(graph: Graph, members: dict[str, list[str]]) -> list[dict]:
+    eligible = eligible_test_lists(members)
     rng = random.Random(TEST_LIST_SEED)
     chosen = rng.sample(eligible, test_list_count(len(eligible)))
     candidates = []
@@ -62,7 +61,7 @@ def without_lists(graph: Graph, list_keys: set[str]) -> Graph:
         subject_labels=graph.subject_labels,
         list_labels={k: v for k, v in graph.list_labels.items() if k not in list_keys},
         edges={
-            kind: [(w, b) for w, b in pairs if b not in list_keys] if kind == "IN_LIST" else list(pairs)
+            kind: [(w, b) for w, b in pairs if b not in list_keys] if kind == "IN_LIST" else pairs
             for kind, pairs in graph.edges.items()
         },
         work_genres=graph.work_genres,

@@ -1,5 +1,6 @@
 import base64
 import gzip
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -70,20 +71,25 @@ def write_snapshot(graph: Graph, version: str, out: Path, built_at: str | None =
 
 
 def finalize_test_lists(candidates: list[dict], eval_graph: Graph) -> tuple[list[dict], dict[str, int]]:
-    eval_lists: dict[str, set[str]] = {}
-    for work, list_key in eval_graph.edges.get("IN_LIST", []):
-        eval_lists.setdefault(list_key, set()).add(work)
+    list_sizes: Counter = Counter()
+    lists_of_work: dict[str, list[str]] = {}
+    for work, list_key in dict.fromkeys(eval_graph.edges.get("IN_LIST", [])):
+        list_sizes[list_key] += 1
+        lists_of_work.setdefault(work, []).append(list_key)
     kept: list[dict] = []
     discarded = 0
     near_duplicates = 0
     for candidate in candidates:
-        works = [w for w in candidate["works"] if w in eval_graph.works]
+        works = [w for w in dict.fromkeys(candidate["works"]) if w in eval_graph.works]
         if len(works) < MIN_TEST_LIST_WORKS:
             discarded += 1
             continue
         kept.append({"key": candidate["key"], "label": candidate["label"], "works": works})
-        chosen = set(works)
-        if any(len(chosen & other) / len(chosen | other) > NEAR_DUPLICATE_JACCARD for other in eval_lists.values()):
+        shared: Counter = Counter(other for work in works for other in lists_of_work.get(work, ()))
+        if any(
+            common / (len(works) + list_sizes[other] - common) > NEAR_DUPLICATE_JACCARD
+            for other, common in shared.items()
+        ):
             near_duplicates += 1
     return kept, {"test_lists_discarded": discarded, "test_lists_near_duplicates": near_duplicates}
 
