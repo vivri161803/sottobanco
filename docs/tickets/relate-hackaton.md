@@ -572,6 +572,7 @@ Accettazione:
   - esecutore: agy (tentativi 1)
   - review: conformità con 1 IMPORTANTE (sulla schermata del prototipo con i dati finti i cammini mostrano le chiavi invece dei nomi); correttezza OK. Giro di fix affidato ad Antigravity.
   - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation 6237a6ea-8d80-472a-8d94-4565e6d3f680, status SUCCESS, esito FATTO; verificato da me: solo `labels.ts` (`cacheBooks`) e `run.ts` (`seedMockCaches` prima del ramo sui dati finti), test congelati invariati, suite verde.
 
 ## T21 · Encoder delle query nel browser [todo]
 
