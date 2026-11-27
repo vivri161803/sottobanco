@@ -210,7 +210,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: `sentence_encoder(model_name)` accetta un modello qualsiasi ma l'intestazione dichiara sempre `intfloat/multilingual-e5-small`; nessun test esegue `sentence_encoder` (il test lento costruisce l'encoder da sé); riga vuota in più a fine `derive.py`; una riga di `export.py` supera 140 caratteri; ruff non è installato, quindi il linter non è stato eseguito.
 
-## T7 · Topic e pruning del grafo [in-corso]
+## T7 · Topic e pruning del grafo [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Topic, Grado), Pruning; D8; casi di Test "Pruning" (primo e terzo), "Export" (snapshot)
@@ -241,6 +241,9 @@ Accettazione:
   - review: correttezza con 1 IMPORTANTE (`CountVectorizer` senza vocabolario fa fallire la build con un traceback); conformità OK. Giro di fix affidato ad Antigravity: errore esplicito, niente ripiego.
   - agy: tentativo 2 avviato (rilievi della review)
   - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `cli.py` e `derive.py` toccati, test congelati invariati.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: 761cfdd
+  - MINORE: `except ValueError` in `work_topics` è ampio, e anche parametri incoerenti (`max_df` sotto `min_df` su un corpus piccolo) diventano "LDA found no terms", con l'errore originale in coda; nessun test copre l'uscita con errore; con `vectorizer_params=None` valgono i parametri dei test, con un dizionario parziale si parte da quelli di produzione; `graph.all_author_names or graph.author_names` è un ripiego per i grafi costruiti a mano nei test; anche la prima pulizia toglie i work senza archi (stesso risultato del design).
 
 ## T8 · Liste di test e grafi di valutazione [todo]
 
