@@ -54,16 +54,29 @@ async function fetchCurrent(): Promise<CurrentCatalogue | null> {
   }
 }
 
+export interface CatalogueRelate {
+  request(type: "status", payload: Record<string, never>): Promise<{ version: string | null }>;
+  request(type: "import", payload: { version: string; url: string }): Promise<{ version: string }>;
+}
+
+export async function syncCatalogue(relate: CatalogueRelate, current: CurrentCatalogue | null): Promise<string> {
+  const stored = await relate.request("status", {});
+  if (!current) {
+    if (!stored.version) throw new Error("The catalogue could not be downloaded.");
+    return stored.version;
+  }
+  if (stored.version !== current.version) {
+    await relate.request("import", { version: current.version, url: dataUrl(`${current.version}/snapshot.json.gz`) });
+  }
+  return current.version;
+}
+
 async function load(): Promise<void> {
   const relate = relateClient();
   relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
-  const [current, stored] = await Promise.all([fetchCurrent(), relate.request("status", {})]);
+  const current = await fetchCurrent();
   status.current = current;
-  if (!current && !stored.version) throw new Error("The catalogue could not be downloaded.");
-  if (current && stored.version !== current.version) {
-    await relate.request("import", { version: current.version, url: dataUrl(`${current.version}/snapshot.json.gz`) });
-  }
-  status.version = current?.version ?? stored.version;
+  status.version = await syncCatalogue(relate as CatalogueRelate, current);
   status.progress = { download: 100, import: 100, index: 100 };
   status.ready = true;
   notify();

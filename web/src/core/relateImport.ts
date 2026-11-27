@@ -1,0 +1,52 @@
+import type { Snapshot } from "./snapshot";
+import type { ImportPhase } from "./protocol";
+import {
+  CREATE_EDGES, CREATE_NODES, FULLTEXT_INDEX, IMPORT_BATCH, KEY_INDEXES, READ_CATALOG_VERSION, SEARCH_TEXT,
+  WRITE_CATALOG_VERSION, decodeEmbedding, fullTextQuery,
+} from "./relateSchema";
+
+export type Rows = Record<string, unknown>[];
+export type Execute = (cypher: string, params?: Record<string, unknown>) => Rows;
+export type OnProgress = (phase: ImportPhase, done: number, total: number) => void;
+
+const EDGE_KINDS = ["WRITTEN_BY", "HAS_SUBJECT", "IN_LIST"] as const;
+
+function inBatches<T>(rows: T[], run: (batch: T[]) => void, onBatch: (count: number) => void) {
+  for (let i = 0; i < rows.length; i += IMPORT_BATCH) {
+    const batch = rows.slice(i, i + IMPORT_BATCH);
+    run(batch);
+    onBatch(batch.length);
+  }
+}
+
+export function importSnapshot(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
+  for (const statement of KEY_INDEXES) execute(statement);
+  const workRows = snapshot.works.map(({ emb, ...work }) => ({ ...work, embedding: decodeEmbedding(emb) }));
+  const total =
+    workRows.length + snapshot.authors.length + snapshot.subjects.length + snapshot.lists.length +
+    EDGE_KINDS.reduce((sum, kind) => sum + snapshot.edges[kind].length, 0);
+  let done = 0;
+  const step = (count: number) => { done += count; onProgress("import", done, total); };
+  inBatches(workRows, (rows) => execute(CREATE_NODES.Work, { rows }), step);
+  inBatches(snapshot.authors, (rows) => execute(CREATE_NODES.Author, { rows }), step);
+  inBatches(snapshot.subjects, (rows) => execute(CREATE_NODES.Subject, { rows }), step);
+  inBatches(snapshot.lists, (rows) => execute(CREATE_NODES.List, { rows }), step);
+  for (const kind of EDGE_KINDS) inBatches(snapshot.edges[kind], (rows) => execute(CREATE_EDGES[kind], { rows }), step);
+  onProgress("index", 0, 1);
+  execute(FULLTEXT_INDEX);
+  execute(WRITE_CATALOG_VERSION, {
+    version: snapshot.version, built_at: snapshot.built_at, max_work_degree: snapshot.max_work_degree,
+  });
+  onProgress("index", 1, 1);
+}
+
+export function readCatalogVersion(execute: Execute): string | null {
+  const rows = execute(READ_CATALOG_VERSION);
+  return rows.length ? String(rows[0].version) : null;
+}
+
+export function searchText(execute: Execute, text: string, k: number): { key: string; score: number }[] {
+  const q = fullTextQuery(text);
+  if (!q) return [];
+  return execute(SEARCH_TEXT, { q, k }).map((row) => ({ key: String(row.key), score: Number(row.score) }));
+}
