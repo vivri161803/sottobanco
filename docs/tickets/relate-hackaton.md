@@ -394,7 +394,7 @@ Accettazione:
   - MINORE: le cache di versioni vecchie (`graphindex-<vecchia>.bin`) restano in OPFS (da pulire con la nuova versione del catalogo, T44); la validazione della cache non controlla chiavi uniche né `maxWorkDegree`; due `run` in parallelo con cache valida possono leggere lo snapshot due volte; il controllo `NotFoundError` è duplicato tra `relateCheck.worker.ts` e `opfsStorage.ts`; non c'è una configurazione di ESLint.
   - In attesa dell'autore (T13-A4, manuale): stesso controllo di T2, nella stessa pagina: `cd web && npm run dev`, aprire http://localhost:5173/relate-hackaton/relate-check.html nel proprio Chrome e confermare che anche "graphIndex cache on OPFS" mostra "pass".
 
-## T14 · Ricerca reattiva e libri nel main thread [todo]
+## T14 · Ricerca reattiva e libri nel main thread [in-corso]
 
 Tipo: fetta verticale
 Fonte: D11 (Coda nel main thread), D34; casi di Test "`relateClient`", "`labels`"
@@ -409,7 +409,14 @@ Accettazione:
 - T14-A3 — Dato un libro che non esiste nel catalogo, quando la schermata lo mostra, allora compare la sua chiave al posto del titolo, senza errori.
 - T14-A4 — Dato l'utente che scrive nella ricerca dell'onboarding, quando smette di digitare per 200 ms, allora parte una sola ricerca.
   Fuori scope: etichette dei nodi raggruppanti nel grafo (T23).
-  Registro: —
+  Registro:
+  - base: 3f357bf
+  - caratterizzazione: il comportamento attuale di `labels.ts` e del client del worker che T14 non deve cambiare è fissato dai test congelati di T1 (`catalogue.test.ts`, `pipeline.test.ts`); nessun test in più.
+  - test congelati: 5cef26f — web/src/core/relateClient.test.ts, labels.test.ts, web/src/lib/debounce.test.ts (interfacce: `createRelateClient(worker)`, `setRelateClient(client)`, `debounce(fn, ms)`)
+  - T14-A4 è testato sulla funzione `debounce` estratta (in `web/` non c'è un DOM per vitest); il cablaggio in `onboarding.ts` lo verifica il master leggendo il codice.
+  - agy: tentativo 1 avviato
+  - agy: conversation 52875e65-6293-41f8-a0c3-3a45c0d81b9c, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 71, build web ok). `onboarding.ts` usa `debounce(..., 200)`; `relateClient()` passa per la coda; con un errore del worker le richieste in coda falliscono con lo stesso errore.
+  - esecutore: agy (tentativi 1)
 
 ## T15 · Pixie fedele al paper [todo]
 

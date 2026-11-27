@@ -4,6 +4,7 @@ import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
+import { debounce } from "../lib/debounce";
 import { esc } from "../lib/explain";
 
 const LANGS = ["English", "Italian", "French", "Spanish", "German"];
@@ -13,7 +14,6 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let query = "";
   let picked = [...state.library];
   let results: BookView[] = [];
-  let searchTimer = 0;
   let searchSeq = 0;
   let choice: Provider = "openrouter";
 
@@ -92,12 +92,12 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     results = found;
     renderKeepingFocus();
   };
+  const scheduleSearch = debounce(() => { void search(); }, 200);
   main.oninput = (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id !== "onb-q") return;
     query = t.value;
-    clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => { void search(); }, 200);
+    scheduleSearch();
   };
   render();
   void getBooks(picked).then(renderKeepingFocus);
