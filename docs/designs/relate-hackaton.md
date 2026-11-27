@@ -107,7 +107,7 @@ Quattro tipi di nodo e tre relazioni, tutte da un `Work` verso un nodo che lo ra
 
 | Nodo | `key` | Proprietà |
 | --- | --- | --- |
-| `Work` | Chiave work OL, es. `OL123W` | `title`, `first_year`, `languages`, `genre`, `blurb`, `topic`, `authors` (nomi, per la UI), embedding (int8) |
+| `Work` | Chiave work OL, es. `OL123W` | `title`, `first_year`, `languages`, `genre`, `blurb`, `authors` (nomi, per la UI), embedding (int8) |
 | `Author` | `author:OL9A` | `label` (nome), `degree` |
 | `Subject` | `subject:space_opera` (stringa normalizzata) | `label` (etichetta originale), `degree` |
 | `List` | `list:OL77L` | `label` (nome della lista), `degree` (libri nella lista) |
@@ -124,16 +124,16 @@ Le chiavi dei B hanno il prefisso del tipo, così una sola proprietà `key` iden
 
 - **Lingue.** L'insieme delle lingue di tutte le edition del work. Un work senza edition con lingua ha `languages = []` e conta come "lingua sconosciuta".
 - **Genere.** Uno per libro, da una lista corta e fissa, ricavato dai subject con una mappatura costruita anche con gli embedding delle etichette. Non è un nodo. Senza corrispondenze vale `other`.
-- **Topic.** LDA (Latent Dirichlet Allocation) a 50 topic su descrizione e subject. Il vettore di un B è la media dei vettori dei suoi libri. Serve solo al pruning, come nel paper di Pixie.
+- **Topic.** LDA (Latent Dirichlet Allocation) a 50 topic su descrizione e subject. Il vettore di un B è la media dei vettori dei suoi libri. Serve solo al pruning, come nel paper di Pixie, e quindi resta nella build: non entra nello snapshot né nello store, per tenere leggero il primo avvio.
 - **Embedding.** Un modello di sentence embedding piccolo e multilingue incorpora titolo e descrizione di ogni work; lo stesso modello gira nel browser per le query. Vettori normalizzati, quantizzati a int8 e codificati in base64 nello snapshot. Servono alla ricerca per gusto, al pre-filtro di ToG, alla diversità dei risultati, alla baseline di valutazione e, nella build, a normalizzare i subject e a mapparli sui generi.
 - **Grado.** `degree` di ogni B e `max_work_degree` (la C di Pixie) si calcolano dopo il pruning.
 
 ### Pruning
 
-Due tagli dal paper di Pixie, poi una pulizia. Nel paper potare migliora la qualità, non solo la velocità: sul grafo di Pinterest l'F1 sale del 58% con δ = 0,91. Sul nostro grafo l'effetto va misurato.
+Dal paper di Pixie si tiene il taglio degli hub, con una pulizia prima e dopo. Nel paper potare migliora la qualità, non solo la velocità: sul grafo di Pinterest l'F1 sale del 58%. Sul nostro grafo l'effetto si misura in valutazione, confrontando Pixie con e senza il taglio degli hub. Il secondo taglio del paper, quello degli archi per similarità, è fuori (vedi Considerati e scartati): con 3–10 archi per libro non toglierebbe quasi nulla.
 
-1. **Hub B per entropia.** Si calcola l'entropia del vettore di topic di ogni B e si rimuove il 10% con entropia più alta, con i suoi archi. Dovrebbero cadere soprattutto subject generici ("Fiction", "Accessible book") e liste molto miste.
-2. **Archi per similarità.** Gli archi `WRITTEN_BY` restano tutti: l'autore è il segnale più forte e il grafo del paper non aveva autori. Tra gli altri archi di ogni libro p, E(p), si tengono i ⌈|E(p)|^δ⌉ verso i B con coseno(θ(p), θ(b)) più alto, con δ = 0,91. Top-k, non soglia, come nel paper.
+1. **Pulizia.** Via i B con un solo libro: non collegano due libri.
+2. **Hub B per entropia.** Si calcola l'entropia del vettore di topic di ogni Subject e List rimasto e si rimuove il 10% con entropia più alta, con i suoi archi. Gli autori sono esclusi dal taglio: l'autore è il segnale più forte e il grafo del paper non aveva autori. Dovrebbero cadere soprattutto subject generici ("Fiction", "Accessible book") e liste molto miste.
 3. **Pulizia.** Via i nodi rimasti senza archi e i B con un solo libro.
 
 ```latex
@@ -202,7 +202,7 @@ Una sessione costruisce un solo `SessionInput` e lo passa identico a entrambi gl
 - `languages` e `language_mode`: una o più lingue, *soft* (solo peso) o *hard* (peso più filtro finale).
 - `genres`: uno o più, sempre solo come peso o come contesto.
 - `exclude`: Q più i libri con "non mi piace". ToG lo usa come `seen` iniziale, Pixie solo nel post-filtro.
-- `intent`: in `taste` è il testo dell'utente; in `seeds` si costruisce da titoli dei seed, generi e lingue. Lo leggono i prompt di ToG e dell'explainer.
+- `intent`: in `taste` è il testo dell'utente; in `seeds` si costruisce da titoli dei seed, generi e lingue. Lo leggono solo i prompt di ToG: l'explainer di Pixie lavora sulle affermazioni e non lo riceve.
 - `graph_version`: la versione del catalogo caricato.
 
 ```latex
@@ -225,10 +225,12 @@ La quota di un seed è share(q, p) = seedWeight\[q\] / Σ\_r seedWeight\[r\]. Un
 
 ### Post-filtro comune
 
-1. Togli i libri in `exclude`. Per ToG è una rete di sicurezza, perché li ha già tenuti fuori come `seen`.
+1. Togli i libri in `exclude`.
 2. Solo in modalità *hard*: togli i libri senza un'edition in una lingua scelta. Gli algoritmi possono comunque passarci attraverso.
-3. Scegli i k libri con diversità. Pixie passa i primi 3k per score a `mmr`. ToG ha già applicato `mmr` al pool prima della chiamata finale, quindi tiene l'ordine di quella chiamata.
-4. Normalizza: score(p) = score grezzo / score grezzo del primo.
+3. Normalizza: score(p) = score grezzo / score grezzo massimo tra i libri rimasti, così ogni score sta tra 0 e 1 per entrambi gli algoritmi.
+4. Scegli i k libri con diversità. Pixie passa i primi 3k per score a `mmr`. ToG ha già fatto i passi 1–4 sul suo pool prima della chiamata finale (vedi Uscita di ToG), quindi qui tiene l'ordine di quella chiamata e i passi 1–2 sono solo una rete di sicurezza.
+
+Se dopo i filtri restano meno di k libri, si mostrano quelli che ci sono.
 
 Pixie aggiunge prima una soglia sua (V\[p\] ≥ n\_v), descritta nella sua sezione.
 
@@ -417,7 +419,7 @@ Il [paper](https://arxiv.org/abs/2307.07697) parte dalle entità della domanda e
 
 **Stop.** Dopo D meta-hop, o prima se la potatura dei libri risponde `sufficient: true`.
 
-**Uscita.** Il pool contiene tutti i libri valutati, non solo le N code dei beam. Per ogni candidato del pool `claimsFromPath` genera le affermazioni dai suoi cammini. La funzione mmr riduce il pool a 2k candidati diversi tra loro; poi la chiamata finale sceglie i top-k e scrive per ciascuno la spiegazione citando quelle affermazioni. Se il pool è vuoto, la UI mostra i risultati di Pixie con un avviso.
+**Uscita.** Il pool contiene tutti i libri valutati, non solo le N code dei beam. Per ogni candidato del pool `claimsFromPath` genera le affermazioni dai suoi cammini. Al pool si applicano i passi 1–3 del post-filtro comune (esclusioni, filtro *hard* sulla lingua, normalizzazione); poi `mmr` lo riduce a 2k candidati diversi tra loro e la chiamata finale sceglie i top-k e scrive per ciascuno la spiegazione citando quelle affermazioni. Se il pool è vuoto, la UI mostra i risultati di Pixie con un avviso.
 
 I `Candidate` di ToG hanno `score` = punteggio del cammino migliore, `seedWeight[q]` = somma dei punteggi dei cammini da q, `via[b]` = cammini del pool che passano per b, `paths` = i cammini del beam. Ogni meta-hop emette `frontier` e `prune` e finisce in `trace` come `Step`.
 
@@ -499,7 +501,8 @@ Pixie e ToG si misurano con lo stesso protocollo: liste utente di Open Library t
 2. **Split.** I libri di ogni lista si mescolano con seme fisso. La prima metà, al massimo |Q| libri, è Q nell'ordine estratto; il resto sono i bersagli.
 3. **Run.** Lo stesso `SessionInput` va a Pixie, a ToG e alla baseline, senza preferenze di lingua o genere, così i pesi di lingua e genere valgono 1 (i pesi dei seed restano lineari).
 4. **Metriche.** Recall@10 (quota di bersagli nei top-10) e hit rate@10 (quota di liste con almeno un bersaglio nei top-10). Per l'LLM anche le due misure di fedeltà.
-5. **Costi.** Pixie gira su tutte le liste; ToG su un sottoinsieme di circa 50, per il costo delle chiamate.
+5. **Effetto del pruning.** Pixie gira anche su una variante del grafo senza il taglio degli hub (solo pulizia), con le stesse liste: dice se il taglio del paper aiuta anche qui.
+6. **Costi.** Pixie gira su tutte le liste; ToG su un sottoinsieme di circa 50, per il costo delle chiamate.
 
 **Baseline senza grafo.** Raccomanda i k libri più vicini al centroide degli embedding di Q, con lo stesso post-filtro. Risponde alla domanda che un giudice farà: il grafo aggiunge qualcosa alla similarità testuale?
 
@@ -509,7 +512,7 @@ Lo script vive nel modulo `eval` e scrive i risultati nel README.
 
 ## Parametri
 
-Tutti i parametri in un posto. Solo δ, la quota di hub, n\_p e n\_v (paper di Pixie), l'ampiezza N del beam e le temperature (paper di ToG) vengono dai paper; gli altri sono scelte nostre da tarare quando si conosce la dimensione del grafo potato. N indica due parametri distinti: i passi totali di Pixie e l'ampiezza del beam di ToG.
+Tutti i parametri in un posto. Solo la quota di hub, n\_p e n\_v (paper di Pixie), l'ampiezza N del beam e le temperature (paper di ToG) vengono dai paper; gli altri sono scelte nostre da tarare quando si conosce la dimensione del grafo potato. N indica due parametri distinti: i passi totali di Pixie e l'ampiezza del beam di ToG.
 
 | Ambito | Parametro | Significato | Valore iniziale | Origine |
 | --- | --- | --- | --- | --- |
@@ -517,8 +520,7 @@ Tutti i parametri in un posto. Solo δ, la quota di hub, n\_p e n\_v (paper di P
 | Grafo | Limite del grafo | Nodi (Work + B) dopo il pruning | 80.000 | Nostra |
 | Grafo | Subject minimi | Filtro di qualità | 3 | Piano |
 | Grafo | Topic LDA | Dimensione di θ | 50 | Nostra |
-| Grafo | Hub rimossi | Quota di B con entropia più alta | 10% | Paper Pixie |
-| Grafo | δ | Esponente del taglio degli archi | 0,91 | Paper Pixie |
+| Grafo | Hub rimossi | Quota di Subject e List (con almeno 2 libri) con entropia più alta | 10% | Paper Pixie |
 | Comune | \|Q\| | Numero di seed | 3 (tra 3 e 10), uguale a N di ToG | Nostra |
 | Comune | w\_q | Peso di un seed | Lineare per posizione | Nostra |
 | Comune | τ | Share minimo di un seed che contribuisce | 0,15 | Nostra |
@@ -566,7 +568,7 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `build/olbuild/window.py` | Crea | Scelta della finestra da 2 a 5 anni e nome della versione (D9) |
 | `build/olbuild/genres.py` | Crea | I 12 generi con descrizione e parole chiave (D6) |
 | `build/olbuild/derive.py` | Crea | Lingue, normalizzazione dei subject, generi, LDA, embedding (D5, D6, D8) |
-| `build/olbuild/prune.py` | Crea | Entropia degli hub, taglio degli archi, pulizia, gradi (D8) |
+| `build/olbuild/prune.py` | Crea | Pulizia, entropia degli hub (solo Subject e List), gradi; variante senza taglio degli hub (D8) |
 | `build/olbuild/export.py` | Crea | `snapshot.json.gz`, `test_lists.json`, `current.json`, `CatalogVersion`, `stats.json` (D2, D9) |
 | `build/olbuild/snapshot_schema.json` | Crea | JSON Schema dello snapshot di D2 |
 | `build/olbuild/make_rl.py` | Crea | File `.rl` dal catalogo e dalle sessioni demo (D17) |
@@ -618,7 +620,7 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `web/src/styles/base.css` | Modifica | Font in locale invece di Google Fonts |
 | `web/public/fonts/*.woff2`, `web/public/fonts/LICENSE.txt` | Crea | Font del prototipo e loro licenza |
 | `web/public/data/current.json` | Crea (dalla build) | `{"version": "<version>"}` (D27) |
-| `web/public/data/<version>/` | Crea (dalla build), nel repo | `snapshot.json.gz`, eventuale `embeddings.bin`, `test_lists.json` (D2) |
+| `web/public/data/<version>/` | Crea (dalla build), nel repo | `snapshot.json.gz`, eventuale `embeddings.bin`, `test_lists.json`, `eval-unpruned.json.gz` (D2) |
 | `data/<version>.rl` | Crea (dalla build), nel repo | Store ispezionabile per i giudici (D17) |
 | `demo/sessions.json` | Crea (Fase 5) | Esportazione delle sessioni demo (D13, D17) |
 | `README.md` | Crea | In inglese, Fase 5 |
@@ -647,7 +649,8 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | Lingue | Work senza lingua nelle edition | `languages = []` |
 | Genere | Subject senza corrispondenza | `genre = "other"` |
 | Genere | Subject "Science fiction" e "Space opera" | Entrambi `scifi`; work con 2 subject `scifi` e 1 `fantasy` → `scifi` |
-| Pruning | Libro con 2 archi `WRITTEN_BY` e 10 altri archi | Restano i 2 `WRITTEN_BY` e ⌈10^0,91⌉ = 9 degli altri, i 9 con coseno più alto, pari meriti per chiave |
+| Pruning | 10 Subject e List con almeno 2 libri e un autore con entropia massima | Cadono il Subject o la List con entropia più alta (10%, arrotondato per eccesso); l'autore resta |
+| Pruning | Variante per la valutazione | `eval-unpruned.json.gz` ha gli stessi libri e tutti i B con almeno 2 libri |
 | Pruning | B rimasto con un solo libro dopo il taglio | Rimosso; la pulizia si ripete finché non cambia nulla |
 | Export | Snapshot della fixture | Valida contro `snapshot_schema.json`; `max_work_degree` uguale al grado massimo |
 | Export | Lista di test con 7 libri, 2 dei quali tolti dal pruning | Esclusa da `test_lists.json` (resta sotto 6); conteggio in `stats.json` |
@@ -657,6 +660,9 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | `postfilter` | Libro in `exclude` | Assente dai risultati |
 | `postfilter` | Modalità *hard*, libro con `languages = []` | Assente; in *soft* presente |
 | `postfilter` | Meno di k libri dopo i filtri | Restituisce quelli che ci sono, senza errori |
+| `postfilter` | Score grezzi 412, 300, 100 | Normalizzati 1, 0,73, 0,24 prima di `mmr` |
+| ToG | Modalità *hard* con pool per metà fuori lingua | La chiamata finale riceve solo libri nelle lingue scelte |
+| `explainer` | Sessione per gusto con explainer LLM su Pixie | Il prompt non contiene il testo dell'utente |
 | `mmr` | Due libri con embedding identici e score alto | Il secondo scende sotto un libro diverso con score poco più basso |
 | `mmr` | Insieme scelto vuoto | Il primo scelto è il libro con score più alto |
 | Pixie | Arco verso un libro fuori lingua con β\_lang = 0,25 | Su 10.000 passi B → Work dalla fixture, frequenza entro il 5% del valore atteso |
@@ -700,7 +706,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
   - verificare se Relate WASM richiede l'isolamento cross-origin (D4), il nome del pacchetto WASM e lo strumento nativo che scrive i file `.rl` (D3, D17).
 - [ ] Parser di works, editions, authors, lists (D7); filtro del perimetro; scelta delle liste di test (D9).
 - [ ] Attributi derivati: lingue, normalizzazione dei subject e generi (D6), LDA a 50 topic (D8), embedding delle descrizioni (D5).
-- [ ] Pruning, `degree`, `CatalogVersion` (D8); scelta della finestra (D9).
+- [ ] Pruning, `degree`, `CatalogVersion` e variante senza taglio degli hub (D8); scelta della finestra (D9).
 - [ ] Export: snapshot (D2), `test_lists.json`, `current.json`, file `.rl` del solo catalogo (D17).
 - **Uscita:** `uv run pytest` passa; il comando della build produce `web/public/data/<version>/`, `web/public/data/current.json` e `data/<version>.rl`; `build/out/stats.json` riporta i nodi per tipo, la finestra scelta e le liste di test scartate.
 
@@ -715,7 +721,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 - [ ] Onboarding e due modalità: per gusto (encoder, indice vettoriale, `mmr`) e dai miei libri (ricerca, libreria, scelta di Q); lingue e generi.
 - [ ] Pixie nel worker algoritmi (D28).
 - [ ] `vizEvents` e sigma.js: visite animate e cammini accesi (D22).
-- [ ] Valutazione di Pixie e della baseline: `web/eval.html`, split da `test_lists.json`, Recall@10 e hit rate@10 (D19). Serve anche a tarare N, α e β.
+- [ ] Valutazione di Pixie e della baseline: `web/eval.html`, split da `test_lists.json`, Recall@10 e hit rate@10, Pixie con e senza taglio degli hub (D19). Serve anche a tarare N, α e β.
 - [ ] Verifica: tutto il percorso Pixie funziona senza chiave.
 - **Uscita:** `npm test` passa; `relate-check.html` dà "pass" sui casi di import, schede e statement di D10. Dopo il primo avvio e una query per gusto, con la rete staccata, un run Pixie in entrambe le modalità produce 10 raccomandazioni con spiegazione a template. La pagina di valutazione dà i numeri di Pixie e della baseline.
 
@@ -800,7 +806,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 | Fallback sulla conoscenza dell'LLM | Risposta anche a pool vuoto | L'LLM potrebbe citare libri fuori dal grafo, che il controllo degli id scarterebbe; il ripiego è Pixie |
 | Similarità vettoriale dentro Relate | Pre-filtro in una sola query | Il coseno su `graphIndex` basta |
 | Embedding al posto di LDA nel pruning | Un solo modello nella build | Ci allontanerebbe dal paper di Pixie, che il progetto segue |
-| Soglia fissa sul coseno al posto del top-k nel taglio degli archi | Taglio più semplice da spiegare | Il top-k è la scelta del paper (Pruning) |
+| Taglio degli archi per similarità (⌈\|E(p)\|^δ⌉ con δ = 0,91, dal paper) | Grafo più vicino al paper | Con 3–10 archi per libro non toglierebbe quasi nulla; decisione dell'autore del 27 novembre |
 | Proxy con tetto di spesa per la chiave LLM | Demo senza chiave dell'utente | Richiede un server; l'app è statica (D14) |
 
 ### Fonti
@@ -822,9 +828,10 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 
 - **D2: Snapshot JSON compresso, uno per versione, con gli embedding in linea.**
   - **File:** `web/public/data/<version>/snapshot.json.gz` (gzip). Il worker lo decomprime con `DecompressionStream`, già presente in Chrome; un file sotto i 100 MB sta nel repo e su GitHub Pages.
-  - **Formato:** `{"version", "built_at", "max_work_degree", "embedding": {"model", "dim", "prefix_query", "prefix_passage"}, "works": [{"key", "title", "first_year", "languages", "genre", "blurb", "topic", "authors", "emb"}], "authors": [{"key", "label", "degree"}], "subjects": [{"key", "label", "degree", "kind"}], "lists": [{"key", "label", "degree"}], "edges": {"WRITTEN_BY": [[work_key, b_key], ...], "HAS_SUBJECT": [...], "IN_LIST": [...]}}`. Gli archi usano le chiavi, non indici. `kind` vale `topic`, `place` o `time` (D9). `languages` è un array di codici ISO 639-2 (`eng`, `ita`…). Lo schema completo sta in `build/olbuild/snapshot_schema.json`.
+  - **Formato:** `{"version", "built_at", "max_work_degree", "embedding": {"model", "dim", "prefix_query", "prefix_passage"}, "works": [{"key", "title", "first_year", "languages", "genre", "blurb", "authors", "emb"}], "authors": [{"key", "label", "degree"}], "subjects": [{"key", "label", "degree", "kind"}], "lists": [{"key", "label", "degree"}], "edges": {"WRITTEN_BY": [[work_key, b_key], ...], "HAS_SUBJECT": [...], "IN_LIST": [...]}}`. Gli archi usano le chiavi, non indici. `kind` vale `subject`, `place` o `time` (D9). `languages` è un array di codici ISO 639-2 (`eng`, `ita`…). Lo schema completo sta in `build/olbuild/snapshot_schema.json`.
   - **Embedding:** `emb` è il vettore normalizzato, moltiplicato per 127, arrotondato a int8 e codificato in base64. Se il file compresso supera 40 MB, gli embedding passano in `embeddings.bin` (int8 nell'ordine di `works`) e il campo `emb` sparisce.
-  - **Topic:** 50 numeri con 4 decimali, in attesa della risposta su `topic` (resta finché non si decide di toglierlo).
+  - **Senza topic:** i vettori LDA restano nella build e non entrano nello snapshot né nello store.
+  - **Variante per la valutazione:** `eval-unpruned.json.gz` ha lo stesso formato, senza embedding (li prende dallo snapshot), ed è letto solo da `web/eval.html`.
   - **Liste di test:** `test_lists.json` sta a fianco: `{"seed": 42, "lists": [{"key", "label", "works": [...]}]}`, in ordine casuale fissato dal seme.
   Perché: un file solo è il formato più semplice da produrre in Python e da importare nel worker; il ripiego per la dimensione è già nei Rischi.
   Alternativa scartata: CSR binaria precalcolata offline, che aggiunge un secondo formato da tenere allineato.
@@ -886,7 +893,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D8: LDA e pruning.**
-  `CountVectorizer(stop_words="english", min_df=5, max_df=0.5, max_features=50000)` su descrizione e subject; `LatentDirichletAllocation(n_components=50, learning_method="online", random_state=42)`. Ordine della build: perimetro → liste di test fuori → attributi derivati → rimozione degli hub per entropia → taglio degli archi (pari meriti per chiave del B) → pulizia ripetuta finché non cambia nulla → gradi → export.
+  `CountVectorizer(stop_words="english", min_df=5, max_df=0.5, max_features=50000)` su descrizione e subject; `LatentDirichletAllocation(n_components=50, learning_method="online", random_state=42)`. Ordine della build: perimetro → liste di test fuori → attributi derivati → pulizia dei B con un solo libro → rimozione degli hub per entropia (solo Subject e List, a pari entropia per chiave) → pulizia ripetuta finché non cambia nulla → gradi → export. La variante per la valutazione salta la rimozione degli hub. Nessun taglio degli archi per similarità.
   Perché: scikit-learn è già tra le dipendenze; l'ordine segue il paper e tiene le liste di test fuori da ogni statistica.
   Alternativa scartata: pulizia in un solo passaggio, che può lasciare B con un solo libro.
   Difficile da cambiare: no
@@ -981,7 +988,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D19: La valutazione gira nel browser, in `web/eval.html`.**
-  La pagina usa il worker degli algoritmi e lo stesso codice della demo; la baseline sta in `web/src/eval/baseline.ts`. Pixie e baseline girano su tutte le liste di `test_lists.json`, ToG sulle prime 50 in ordine di file (già mescolate dal seme). Il risultato si scarica come `eval-results.json` e la pagina mostra una tabella markdown da incollare nel README. Stima per ToG su 50 liste: circa 250 chiamate da 3.000–6.000 token, da confrontare con il prezzo del modello scelto in D14 prima di lanciarla. Le chiavi di `params` di ToG sono `N`, `D`, `M`, `temp_prune`, `temp_rank`, `k`, `tau`, `lambda`.
+  La pagina usa il worker degli algoritmi e lo stesso codice della demo; la baseline sta in `web/src/eval/baseline.ts`. Pixie e baseline girano su tutte le liste di `test_lists.json`; Pixie anche su `eval-unpruned.json.gz`, con un secondo `graphIndex` costruito nella pagina; ToG sulle prime 50 in ordine di file (già mescolate dal seme). Il risultato si scarica come `eval-results.json` e la pagina mostra una tabella markdown da incollare nel README. Stima per ToG su 50 liste: circa 250 chiamate da 3.000–6.000 token, da confrontare con il prezzo del modello scelto in D14 prima di lanciarla. Le chiavi di `params` di ToG sono `N`, `D`, `M`, `temp_prune`, `temp_rank`, `k`, `tau`, `lambda`.
   Perché: Pixie e ToG girano nel worker e ToG ha bisogno di Relate WASM, che gira solo nel browser.
   Alternativa scartata: uno script Node, che richiederebbe di far girare Relate WASM fuori dal browser.
   Difficile da cambiare: no
