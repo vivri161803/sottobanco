@@ -61,9 +61,13 @@ describe("pipeline", () => {
       expect(rec.explanation.source).toBe("template");
       const top = Math.max(...rec.via.map((v) => v.count));
       const labels = rec.via.filter((v) => v.count === top).map((v) => v.label);
-      const m = rec.explanation.text.match(/^Close to the books you chose, through (.+?)\.?$/);
-      expect(m).not.toBeNull();
-      expect(labels).toContain(m![1]);
+      if (rec.claims.length > 0) {
+        expect(rec.explanation.text).toMatch(/^Because you chose .+: .+/);
+      } else {
+        const m = rec.explanation.text.match(/^Close to the books you chose, through (.+?)\.?$/);
+        expect(m).not.toBeNull();
+        expect(labels).toContain(m![1]);
+      }
     }
   });
 

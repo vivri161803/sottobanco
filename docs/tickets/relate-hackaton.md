@@ -539,7 +539,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: nessun test di pipeline controlla che le raccomandazioni abbiano `paths` e `claims` non vuoti con pesi maggiori di 0; `lib/explain.ts` ha ancora una sua copia di `EDGE_WORDS` (da togliere in T20, che tocca `explain.ts`); lettura di D21: i 200 nodi intermedi si prendono dai B della frontiera ordinati per U_q, poi grado e chiave, e contano anche quelli raggiunti dai B del libro; `examined` è il totale su tutti i seed (il limite vale per coppia seed–libro).
 
-## T20 · Spiegazione a template e cammini nella UI [todo]
+## T20 · Spiegazione a template e cammini nella UI [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (Template); D20, D30 (`explain.ts`); casi di Test "`explainer`" (due seed, tre seed, senza affermazioni), "`explain`"
@@ -554,7 +554,13 @@ Accettazione:
 - T20-A3 — Dato nessun seed sopra la quota minima, quando si scrive la spiegazione, allora il template usa il seed con la quota più alta.
 - T20-A4 — Dato un cammino libro–subject–libro–lista–libro, quando la schermata lo mostra, allora vede i cinque nodi in ordine con le parole "has subject" e "in list".
   Fuori scope: spiegazione LLM (T33).
-  Registro: —
+  Registro:
+  - base: 3079c38
+  - caratterizzazione: il comportamento della pipeline e della spiegazione attuale che T20 non deve cambiare è fissato dai test congelati di T1, T15, T18 e T19; nessun test in più.
+  - test congelati: d3e8b4c — web/src/core/explainer.test.ts, web/src/lib/explain.test.ts (interfacce: `templateExplanation(input, titleOf)`; `claimPathHTML(claim, path)` con etichette da `labels.ts`, compresa `bridgeLabel`)
+  - Non coperto dai test automatici: `bridgeLabel` riempita dai `via` del run, `templateExplanation` nella pipeline, cammini nella schermata del run; li verifica il master leggendo il codice.
+  - agy: tentativo 1 avviato (con `oom_score_adj=1000`, per proteggere lo spike di T5 che gira in parallelo)
+  - agy: conversation 6237a6ea-8d80-472a-8d94-4565e6d3f680, status SUCCESS, esito DEVIAZIONE (fondata: vedi D4); lavoro salvato in `.egm/relate-hackaton/agy/T20-r1.patch`.
 
 ## T21 · Encoder delle query nel browser [todo]
 
@@ -1214,5 +1220,12 @@ Il design dice: Il grafo › Pruning e D8: lo snapshot è il grafo potato; il ta
 La realtà: sette test congelati di T3 e T4 (`test_derive.py`: 4 test di build; `test_parse.py`: `test_t3_a2_build_excludes_out_of_window_and_keeps_edition_only`, `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`; `test_perimeter.py`: `test_t3_perimeter_build_excludes_two_subjects_and_missing_description`) usano dump con un solo libro o con gruppi a pari entropia, che dopo il pruning spariscono dallo snapshot. Il test di T7 `test_t7_a2_pruning_again_changes_nothing` pota due volte e si aspetta che la seconda non cambi nulla, ma la seconda potatura taglia di nuovo il 10%.
 Proposta: nei sette test aggiungere ai dump un secondo libro che condivide autore e subject, così il libro sotto esame sopravvive al pruning, senza cambiare cosa verificano; sostituire il test del doppio pruning con un controllo sul risultato di una sola potatura (nessun gruppo sotto 2 libri, nessun libro senza archi).
 Impatto: T7.
+Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
+
+### D4 · T20 · Il test di T1 vuole solo la spiegazione "Close to…"   [accettata]
+Il design dice: Fondamenta comuni › Spiegazione e D20: con affermazioni la spiegazione è "Because you chose A and B: <hint>"; "Close to the books you chose, through X" vale solo per i libri senza affermazioni.
+La realtà: il test congelato di T1 `web/src/core/pipeline.test.ts` ("T1-A4 every explanation is a template in English through the most crossed bridge") vuole "Close to…" per ogni raccomandazione; da T19 i libri della fixture hanno affermazioni.
+Proposta: il test controlla "Because you chose …: …" quando la raccomandazione ha affermazioni e "Close to the books you chose, through X" quando non ne ha; il resto del test non cambia.
+Impatto: T20.
 Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
 
