@@ -26,8 +26,14 @@ async function opfsSmokeCase(): Promise<CheckCase> {
   } catch (error) {
     return { name, pass: false, detail: String(error) };
   } finally {
-    db?.free();
+    try {
+      db?.free();
+    } catch {
+      return { name, pass: false, detail: "store handle could not be released" };
+    }
   }
 }
 
-opfsSmokeCase().then((result) => self.postMessage([result]));
+opfsSmokeCase()
+  .catch((error: unknown): CheckCase => ({ name: "relate check worker", pass: false, detail: String(error) }))
+  .then((result) => self.postMessage([result]));
