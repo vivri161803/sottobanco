@@ -3,6 +3,9 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 
 import type { CheckCase } from "../check/checkCase";
 import { runRelateCases } from "../check/relateCases";
+import { buildGraphIndex, graphIndexFileName, loadGraphIndex, type GraphIndex } from "../core/graphIndex";
+import { opfsStorage } from "../core/opfsStorage";
+import type { Snapshot } from "../core/snapshot";
 
 type Envelope = { rows?: Record<string, unknown>[]; error?: string };
 
@@ -83,6 +86,101 @@ function beginCase(): CheckCase {
   }
 }
 
+function checkSnapshot(): Snapshot {
+  return {
+    version: "relate-check-v1",
+    built_at: "2026-11-27T00:00:00Z",
+    max_work_degree: 3,
+    embedding: { model: "check", dim: 4, prefix_query: "query: ", prefix_passage: "passage: " },
+    works: [
+      { key: "OL1W", title: "Silent Tower", first_year: 2024, languages: ["eng"], genre: "other", blurb: "", authors: ["Ada Writer"], emb: "" },
+      { key: "OL2W", title: "Red Sea", first_year: 2024, languages: ["eng"], genre: "other", blurb: "", authors: ["Ada Writer"], emb: "" },
+      { key: "OL3W", title: "Blue Sky", first_year: 2024, languages: ["ita"], genre: "other", blurb: "", authors: ["Bruno Pen"], emb: "" },
+    ],
+    authors: [
+      { key: "author:A1", label: "Ada Writer", degree: 2 },
+      { key: "author:A2", label: "Bruno Pen", degree: 1 },
+    ],
+    subjects: [
+      { key: "subject:sea", label: "Sea", degree: 2 },
+      { key: "subject:sky", label: "Sky", degree: 1 },
+    ],
+    lists: [
+      { key: "list:L1", label: "Favorites", degree: 2 },
+    ],
+    edges: {
+      WRITTEN_BY: [["OL1W", "author:A1"], ["OL2W", "author:A1"], ["OL3W", "author:A2"]],
+      HAS_SUBJECT: [["OL1W", "subject:sea"], ["OL2W", "subject:sea"], ["OL3W", "subject:sky"]],
+      IN_LIST: [["OL1W", "list:L1"], ["OL3W", "list:L1"]],
+    },
+  };
+}
+
+function sameGraphIndex(a: GraphIndex, b: GraphIndex): boolean {
+  if (a.version !== b.version || a.maxWorkDegree !== b.maxWorkDegree || a.size !== b.size || a.workCount !== b.workCount) {
+    return false;
+  }
+  for (let i = 0; i < b.size; i++) {
+    if (
+      a.keyOf(i) !== b.keyOf(i) ||
+      a.indexOf(b.keyOf(i)) !== i ||
+      a.label(i) !== b.label(i) ||
+      a.isWork(i) !== b.isWork(i) ||
+      a.degree(i) !== b.degree(i)
+    ) {
+      return false;
+    }
+    const na = a.neighbors(i);
+    const nb = b.neighbors(i);
+    if (na.length !== nb.length) return false;
+    for (let j = 0; j < nb.length; j++) {
+      if (na[j] !== nb[j]) return false;
+    }
+  }
+  return a.indexOf("NOPE") === -1;
+}
+
+async function removeOpfsEntry(name: string): Promise<void> {
+  const dir = await navigator.storage.getDirectory();
+  try {
+    await dir.removeEntry(name);
+  } catch (error) {
+    if (!(typeof error === "object" && error !== null && "name" in error && error.name === "NotFoundError")) {
+      throw error;
+    }
+  }
+}
+
+async function graphIndexCacheCase(): Promise<CheckCase> {
+  const name = "graphIndex cache on OPFS";
+  const snap = checkSnapshot();
+  const fileName = graphIndexFileName(snap.version);
+  const storage = opfsStorage();
+  const expected = buildGraphIndex(snap);
+  await removeOpfsEntry(fileName);
+  try {
+    let firstCalls = 0;
+    const first = await loadGraphIndex(storage, snap.version, async () => {
+      firstCalls += 1;
+      return snap;
+    });
+    let secondCalls = 0;
+    const second = await loadGraphIndex(storage, snap.version, async () => {
+      secondCalls += 1;
+      return snap;
+    });
+    const identical = sameGraphIndex(first, expected) && sameGraphIndex(second, expected);
+    const pass = firstCalls === 1 && secondCalls === 0 && identical;
+    return {
+      name,
+      pass,
+      detail: `firstCalls=${firstCalls}, secondCalls=${secondCalls}, identical=${String(identical)}, size=${second.size}`,
+    };
+  } finally {
+    await removeOpfsEntry(fileName).catch((error) => console.warn(`Failed to clean up ${fileName}:`, error));
+  }
+}
+
 async function caught(name: string, make: () => Promise<CheckCase> | CheckCase): Promise<CheckCase> {
   try {
     return await make();
@@ -99,6 +197,7 @@ async function allCases(): Promise<CheckCase[]> {
     ...(await d10Cases()),
     await caught("second open of the same store is locked", secondOpenCase),
     await caught("BEGIN is refused (commit per statement)", beginCase),
+    await caught("graphIndex cache on OPFS", graphIndexCacheCase),
   ];
 }
 

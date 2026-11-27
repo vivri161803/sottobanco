@@ -364,7 +364,7 @@ Accettazione:
   Fuori scope: aggiornamento a una nuova versione (T44).
   Registro: —
 
-## T13 · Indice del grafo in cache [todo]
+## T13 · Indice del grafo in cache [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Moduli condivisi (`graphIndex`); D12, D32; caso di Test "`graphIndex`"
@@ -379,7 +379,15 @@ Accettazione:
 - T13-A3 — Data una cache illeggibile, quando l'app parte, allora ricostruisce l'indice senza errori visibili.
 - T13-A4 — Dato Chrome reale, quando si apre `relate-check.html`, allora il caso della cache su OPFS mostra "pass". _manuale_
   Fuori scope: misure su catalogo reale (T28).
-  Registro: —
+  Registro:
+  - base: cad01d2
+  - caratterizzazione: il comportamento di `buildGraphIndex` e del worker degli algoritmi che T13 non deve cambiare è fissato dai test congelati di T1 (`web/src/core/graphIndex.test.ts`, `pipeline.test.ts`, `pixie.test.ts`); nessun test in più.
+  - test congelati: 0167e5f — web/src/core/graphIndexCache.test.ts, web/src/test/memStorage.ts (interfaccia: `loadGraphIndex(storage, version, getSnapshot)` in `graphIndex.ts`; la versione si controlla nell'intestazione del file)
+  - Non coperti dai test automatici: cablaggio in `algo.worker.ts` con lo storage OPFS e il caso OPFS in `relate-check.html` (T13-A4, manuale).
+  - agy: tentativo 1 avviato
+  - agy: conversation 8eb09358-12be-4ae2-9b83-92de30a9a7c2, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati, nessun commento, suite verde (vitest 67, build web ok, Python 132).
+  - esecutore: agy (tentativi 1)
+  - Con la cache valida l'indice non si ricostruisce, ma i dati dei libri (`books`) si leggono ancora dallo snapshot al primo run: spostarli nel main thread è T14.
 
 ## T14 · Ricerca reattiva e libri nel main thread [todo]
 
