@@ -422,7 +422,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: il client manda al worker una richiesta alla volta, quindi una richiesta lunga già partita (un `import`) blocca anche le ricerche, senza timeout (oggi l'import avviene prima dell'onboarding); il gestore `error` del worker non chiama `pump()` (le richieste nuove ripartono comunque); nessun test per l'errore del worker né per il cablaggio del debounce in `onboarding.ts`; non c'è un linter.
 
-## T15 · Pixie fedele al paper [todo]
+## T15 · Pixie fedele al paper [in-corso]
 
 Tipo: fetta verticale
 Fonte: Pixie › Budget per seed, Walk di un seed q, Multi-hit booster; Fondamenta comuni › Ingresso (pesi dei seed); Riproducibilità; D28; casi di Test "`session`", "Pixie" (booster, budget, early stopping, determinismo, trace)
@@ -437,7 +437,13 @@ Accettazione:
 - T15-A3 — Dati early stopping con soglie basse sulla fixture, quando Pixie gira, allora si ferma prima del budget, lo segnala nel risultato e il riepilogo riporta i passi di ogni seed, che sommano al totale.
 - T15-A4 — Dato lo stesso ingresso con lo stesso seme due volte, quando Pixie gira, allora i due risultati sono identici, salvo id, ora di inizio e durata.
   Fuori scope: pesi di lingua e genere (T16).
-  Registro: —
+  Registro:
+  - base: fceeaee
+  - caratterizzazione: il comportamento di Pixie, della sessione e della pipeline che T15 non deve cambiare (forma del run, post-filtro, generatore pseudocasuale) è fissato dai test congelati di T1 (`pixie.test.ts`, `session.test.ts`, `rng.test.ts`, `pipeline.test.ts`, `postfilter.test.ts`); nessun test in più.
+  - test congelati: 50fcbe1 — web/src/algo/pixiePaper.test.ts (interfaccia nuova: `multiHitBooster(visits, minVisits)` in `pixie.ts`; `seedBudgets` con somma esatta N)
+  - agy: tentativo 1 avviato
+  - agy: conversation d14faf9e-e990-4102-9707-317c3839e590, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/algo/pixie.ts`, test congelati invariati, nessun commento, suite verde (vitest 81, build web ok, Python 132).
+  - esecutore: agy (tentativi 1)
 
 ## T16 · Preferenze di lingua e genere [todo]
 

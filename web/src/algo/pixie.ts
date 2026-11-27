@@ -32,6 +32,44 @@ export interface PixieOutput {
   trace: PixieTrace;
 }
 
+export interface BoostedBook {
+  score: number;
+  seedWeight: Record<string, number>;
+}
+
+export function multiHitBooster(
+  visits: Record<string, Record<string, number>>,
+  minVisits: number,
+): Record<string, BoostedBook> {
+  const byBook = new Map<string, { seedWeight: Record<string, number>; counts: number[] }>();
+  for (const [seedId, bookVisits] of Object.entries(visits)) {
+    for (const [bookId, count] of Object.entries(bookVisits)) {
+      if (count <= 0) continue;
+      let entry = byBook.get(bookId);
+      if (!entry) {
+        entry = { seedWeight: {}, counts: [] };
+        byBook.set(bookId, entry);
+      }
+      entry.seedWeight[seedId] = Math.sqrt(count);
+      entry.counts.push(count);
+    }
+  }
+  const result: Record<string, BoostedBook> = {};
+  for (const [bookId, { seedWeight, counts }] of byBook) {
+    let score = 0;
+    for (let i = 0; i < counts.length; i++) {
+      score += counts[i];
+      for (let j = i + 1; j < counts.length; j++) {
+        score += 2 * Math.sqrt(counts[i] * counts[j]);
+      }
+    }
+    if (score >= minVisits) {
+      result[bookId] = { score, seedWeight };
+    }
+  }
+  return result;
+}
+
 export function seedBudgets(input: SessionInput, graph: GraphIndex, N: number): number[] {
   const C = graph.maxWorkDegree;
   const scaled = input.seeds.map((seed) => {
@@ -41,7 +79,17 @@ export function seedBudgets(input: SessionInput, graph: GraphIndex, N: number): 
     return seed.w * s;
   });
   const total = scaled.reduce((a, b) => a + b, 0);
-  return scaled.map((x) => (total > 0 ? Math.floor((N * x) / total) : 0));
+  if (total <= 0 || N <= 0) return scaled.map(() => 0);
+  const exact = scaled.map((x) => (N * x) / total);
+  const budgets = exact.map((x) => Math.floor(x));
+  const remaining = Math.round(N) - budgets.reduce((a, b) => a + b, 0);
+  const order = exact
+    .map((x, i) => ({ i, frac: x - budgets[i] }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; k < remaining && k < order.length; k++) {
+    budgets[order[k].i]++;
+  }
+  return budgets;
 }
 
 function walkLength(rand: () => number, alpha: number): number {
@@ -54,55 +102,60 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
   const graph = ctx.graphIndex;
   const rand = mulberry32(params.rng_seed);
   const budgets = seedBudgets(input, graph, params.N);
-  const visitsPerSeed: Map<number, number>[] = [];
+  const visitsBySeed: Record<string, Record<string, number>> = {};
   const via = new Map<number, Map<number, number>>();
   const stepsPerSeed: Record<string, number> = {};
   let stepsTotal = 0;
+  let earlyStopped = false;
 
   input.seeds.forEach((seed, s) => {
     const visits = new Map<number, number>();
-    visitsPerSeed.push(visits);
     const start = graph.indexOf(seed.id);
+    const budget = budgets[s];
     let steps = 0;
-    while (steps < budgets[s]) {
+    let reached = 0;
+    while (steps < budget && reached < params.n_p) {
       let current = start;
       const length = walkLength(rand, params.alpha);
-      for (let l = 0; l < length && steps < budgets[s]; l++) {
+      for (let l = 0; l < length && steps < budget && reached < params.n_p; l++) {
         const bridges = graph.neighbors(current);
         if (bridges.length === 0) break;
         const bridge = bridges[Math.floor(rand() * bridges.length)];
         const books = graph.neighbors(bridge);
+        if (books.length === 0) break;
         const next = books[Math.floor(rand() * books.length)];
         steps++;
-        visits.set(next, (visits.get(next) ?? 0) + 1);
+        const prev = visits.get(next) ?? 0;
+        const count = prev + 1;
+        visits.set(next, count);
+        if (prev < params.n_v && count >= params.n_v) reached++;
         let bridgeCounts = via.get(next);
         if (!bridgeCounts) { bridgeCounts = new Map(); via.set(next, bridgeCounts); }
         bridgeCounts.set(bridge, (bridgeCounts.get(bridge) ?? 0) + 1);
         current = next;
       }
     }
+    if (steps < budget && reached >= params.n_p) earlyStopped = true;
+    const seedVisits: Record<string, number> = {};
+    for (const [book, count] of visits) seedVisits[graph.keyOf(book)] = count;
+    visitsBySeed[seed.id] = seedVisits;
     stepsPerSeed[seed.id] = steps;
     stepsTotal += steps;
   });
 
+  const boosted = multiHitBooster(visitsBySeed, params.n_v);
   const candidates: Candidate[] = [];
-  for (const [book, bridgeCounts] of via) {
-    const seedWeight: Record<string, number> = {};
-    let rootSum = 0;
-    input.seeds.forEach((seed, s) => {
-      const v = visitsPerSeed[s].get(book);
-      if (!v) return;
-      const root = Math.sqrt(v);
-      seedWeight[seed.id] = root;
-      rootSum += root;
-    });
+  for (const [bookId, { score, seedWeight }] of Object.entries(boosted)) {
+    const bridgeCounts = via.get(graph.indexOf(bookId));
     const viaKeys: Record<string, number> = {};
-    for (const [bridge, count] of bridgeCounts) viaKeys[graph.keyOf(bridge)] = count;
-    candidates.push({ id: graph.keyOf(book), score: rootSum * rootSum, seedWeight, via: viaKeys, paths: [] });
+    if (bridgeCounts) {
+      for (const [bridge, count] of bridgeCounts) viaKeys[graph.keyOf(bridge)] = count;
+    }
+    candidates.push({ id: bookId, score, seedWeight, via: viaKeys, paths: [] });
   }
 
   return {
     candidates,
-    trace: { kind: "pixie", steps_total: stepsTotal, steps_per_seed: stepsPerSeed, early_stopped: false },
+    trace: { kind: "pixie", steps_total: stepsTotal, steps_per_seed: stepsPerSeed, early_stopped: earlyStopped },
   };
 }
