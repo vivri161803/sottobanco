@@ -24,14 +24,21 @@ export function explanationHTML(text: string, openClaim: string | null): string 
       `<button type="button" class="sb-note__ref" data-claim="${id}" aria-expanded="${openClaim === id}" aria-label="Note ${id.slice(1)}">${id.slice(1)}</button>`);
 }
 
-function nodeHTML(key: string): string {
-  return bridgeType(key)
-    ? `<span class="sb-note__bridge">${esc(bridgeLabel(key))}</span>`
-    : `<em>${esc(bookView(key).title)}</em>`;
+export interface NodeNames {
+  book(key: string): string;
+  bridge(key: string): string;
 }
 
-export function claimPathHTML(_claim: Claim, path: Path): string {
+const catalogueNames: NodeNames = {
+  book: (key) => bookView(key).title,
+  bridge: (key) => bridgeLabel(key),
+};
+
+export function claimPathHTML(_claim: Claim, path: Path, names: NodeNames = catalogueNames): string {
   if (path.nodes.length === 0) return "";
+  const nodeHTML = (key: string) => bridgeType(key)
+    ? `<span class="sb-note__bridge">${esc(names.bridge(key))}</span>`
+    : `<em>${esc(names.book(key))}</em>`;
   const edge = (w: string) => ` <span class="sb-note__edge">${w}</span> `;
   const parts: string[] = [nodeHTML(path.nodes[0])];
   for (let i = 0; i < path.nodes.length - 1; i++) {
@@ -50,9 +57,9 @@ export function claimPathHTML(_claim: Claim, path: Path): string {
   return parts.join("");
 }
 
-export function claimHTML(claim: Claim, path: Path, hidden: boolean): string {
+export function claimHTML(claim: Claim, path: Path, hidden: boolean, names: NodeNames = catalogueNames): string {
   return `<div class="sb-note__claim" data-claim-body="${claim.id}" ${hidden ? "hidden" : ""}>
     <span class="sb-note__kind"><span class="sb-note__num">${claim.id.slice(1)}</span><span class="sb-kind ${KIND_GLYPH[claim.kind]}"></span><span class="sc" style="color:${KIND_COLOR[claim.kind]}">${KIND_LABEL[claim.kind]}</span></span>
-    <span class="sb-note__path">${claimPathHTML(claim, path)}</span>
+    <span class="sb-note__path">${claimPathHTML(claim, path, names)}</span>
   </div>`;
 }

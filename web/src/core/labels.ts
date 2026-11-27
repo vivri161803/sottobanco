@@ -41,12 +41,6 @@ export function bookView(key: string): BookView {
   return books.get(key) ?? { id: key, title: key, authors: [], year: 0, genre: "other", languages: [], blurb: "" };
 }
 
-export function cacheBooks(entries: Iterable<BookView>): void {
-  for (const entry of entries) {
-    books.set(entry.id, entry);
-  }
-}
-
 export function cacheBridgeLabels(entries: Iterable<{ id: string; label: string }>): void {
   for (const entry of entries) {
     bridges.set(entry.id, entry.label);

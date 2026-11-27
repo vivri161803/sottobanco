@@ -1,14 +1,14 @@
 // Run and results: graph on the left (~55%), the ten books on the right, notebook under the graph for ToG.
 import { state } from "../app/state";
-import { AUTHORS, BOOKS, bookById, authorName, SESSION_A } from "../data/mock";
+import { AUTHORS, bookById, authorName, SESSION_A } from "../data/mock";
 import { GENRES, langLabel } from "../data/genres";
 import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockClaim, type MockRec } from "../data/session-a";
 import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
-import { esc, explanationHTML, claimHTML } from "../lib/explain";
+import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
 import { getRun } from "../app/runController";
-import { bookView, cacheBooks, cacheBridgeLabels, getBooks } from "../core/labels";
+import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
 import type { Claim, Path, Recommendation, RunResult } from "../types";
 
@@ -18,7 +18,6 @@ const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", lis
 export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: string) {
   const result = runId ? getRun(runId) : undefined;
   if (result) return mountRunResult(main, result);
-  seedMockCaches();
   const algo = (params.get("algo") ?? "both") as "pixie" | "tog" | "both";
   const ui = { tab: (algo === "tog" || (algo === "both" && params.get("tab") === "tog") ? "tog" : "pixie") as Tab, sel: 1 as number | null, claim: "c1" as string | null, openStep: 2 };
   const recsFor = (t: Tab): MockRec[] => (t === "pixie" ? PIXIE_A : TOG_A);
@@ -106,7 +105,7 @@ export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: str
         <span class="sb-rec__why">Because you picked ${why}</span>
         ${r.claims.map((c) => {
           const [claim, path] = mockClaimToPath(c, r.book);
-          return claimHTML(claim, path, ui.claim !== c.id);
+          return claimHTML(claim, path, ui.claim !== c.id, MOCK_NAMES);
         }).join("")}
         <div class="g-between" style="align-items:center">
           <span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span>
@@ -160,28 +159,25 @@ const COUNT_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seve
 
 const listPhrase = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
-function seedMockCaches() {
-  cacheBooks(BOOKS.map((b) => ({
-    id: b.id,
-    title: b.title,
-    authors: b.authors.map(authorName),
-    year: b.year,
-    genre: b.genre,
-    languages: b.languages,
-    blurb: b.blurb,
-  })));
-  const bridges: { id: string; label: string }[] = [];
+function mockBridgeLabels(): Map<string, string> {
+  const labels = new Map<string, string>();
   for (const rec of [...PIXIE_A, ...TOG_A]) {
     for (const c of rec.claims) {
-      bridges.push({ id: c.via, label: c.viaLabel });
+      labels.set(c.via, c.viaLabel);
       if (c.kind === "indirect" && c.through) {
         const authorId = bookById(c.through).authors[0];
-        bridges.push({ id: `author:${authorId}`, label: AUTHORS[authorId] ?? authorId });
+        labels.set(`author:${authorId}`, AUTHORS[authorId] ?? authorId);
       }
     }
   }
-  cacheBridgeLabels(bridges);
+  return labels;
 }
+
+const MOCK_BRIDGES = mockBridgeLabels();
+const MOCK_NAMES: NodeNames = {
+  book: (key) => bookById(key)?.title ?? key,
+  bridge: (key) => MOCK_BRIDGES.get(key) ?? key,
+};
 
 function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
   const nodes = c.kind === "indirect" && c.through
