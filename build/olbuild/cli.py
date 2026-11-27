@@ -7,7 +7,7 @@ import orjson
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
-from olbuild.parse import attach_editions, edition_to_work, parse_authors, parse_lists, parse_works
+from olbuild.parse import attach_editions, parse_authors, parse_lists, parse_works
 from olbuild.perimeter import in_window, passes_quality
 
 LAST_YEAR = 2026
@@ -42,11 +42,10 @@ def run_build(args: argparse.Namespace) -> int:
         return 2
     stats = DumpStats()
     first_year = LAST_YEAR - args.max_years + 1
-    works = {k: w for k, w in parse_works(paths["works"], stats).items() if passes_quality(w)}
-    attach_editions(paths["editions"], works, stats)
-    works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
     lists, list_editions = parse_lists(paths["lists"], stats)
-    edition_works = edition_to_work(paths["editions"], list_editions, stats)
+    works = {k: w for k, w in parse_works(paths["works"], stats).items() if passes_quality(w)}
+    edition_works = attach_editions(paths["editions"], works, stats, list_editions)
+    works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
     wanted_authors = {a for w in works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
     graph = build_graph(works, author_names, lists, edition_works)

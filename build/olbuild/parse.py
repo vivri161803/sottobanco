@@ -100,8 +100,18 @@ def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
     return works
 
 
-def attach_editions(path: Path, works: dict[str, Work], stats: DumpStats) -> None:
+def attach_editions(
+    path: Path, works: dict[str, Work], stats: DumpStats, list_editions: set[str] | None = None
+) -> dict[str, str]:
+    edition_works: dict[str, str] = {}
+    wanted = list_editions or set()
     for record in iter_records(path, stats):
+        if wanted:
+            ekey = record.get("key")
+            if isinstance(ekey, str) and strip_path(ekey) in wanted:
+                first = _first_work_key(record)
+                if first is not None:
+                    edition_works[strip_path(ekey)] = first
         year = parse_year(record.get("publish_date"))
         languages = [
             strip_path(lang["key"])
@@ -116,6 +126,15 @@ def attach_editions(path: Path, works: dict[str, Work], stats: DumpStats) -> Non
             if year is not None:
                 work.years.append(year)
             work.languages.update(languages)
+    return edition_works
+
+
+def _first_work_key(record: dict) -> str | None:
+    for ref in record.get("works") or []:
+        wkey = ref.get("key") if isinstance(ref, dict) else None
+        if isinstance(wkey, str):
+            return strip_path(wkey)
+    return None
 
 
 def edition_to_work(path: Path, edition_keys: set[str], stats: DumpStats) -> dict[str, str]:
@@ -126,11 +145,9 @@ def edition_to_work(path: Path, edition_keys: set[str], stats: DumpStats) -> dic
         key = record.get("key")
         if not isinstance(key, str) or strip_path(key) not in edition_keys:
             continue
-        for ref in record.get("works") or []:
-            wkey = ref.get("key") if isinstance(ref, dict) else None
-            if isinstance(wkey, str):
-                mapping[strip_path(key)] = strip_path(wkey)
-                break
+        first = _first_work_key(record)
+        if first is not None:
+            mapping[strip_path(key)] = first
     return mapping
 
 
