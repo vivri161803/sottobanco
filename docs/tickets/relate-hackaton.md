@@ -124,7 +124,7 @@ Accettazione:
   - MINORE: `edition_to_work` resta solo per un test congelato (la build usa la mappa di `attach_editions`); `subjects`/`authors`/`seeds` non controllano di essere liste; un gzip troncato ferma la build; seed delle liste nella forma `{"url": …}` non gestiti (da controllare sui dump reali in T5); alcune asserzioni dei test sono deboli (lunghezze invece del contenuto).
   - sha finale: 38f481e
 
-## T4 · Generi e subject normalizzati [todo]
+## T4 · Generi e subject normalizzati [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Genere); D6; D39 (encoder finto); casi di Test "Genere", "Generi", "Subject", "Derive"
@@ -139,7 +139,9 @@ Accettazione:
 - T4-A3 — Data l'etichetta "Magical realism" e la parola chiave "magic", quando la build cerca corrispondenze, allora non ne trova: le parole chiave valgono solo come parole intere.
 - T4-A4 — Date le etichette "Space Opera" e "space opera", quando la build gira due volte sugli stessi dump, allora entrambe le volte diventano un solo subject con chiave `subject:space_opera`.
   Fuori scope: embedding reali (T6); controllo a mano sui subject reali (T5).
-  Registro: —
+  Registro:
+  - base: b39202f
+  - caratterizzazione: `derive.py` non esiste ancora (il ticket lo crea); il comportamento della build che T4 non deve cambiare è fissato dai test congelati di T1 e T3.
 
 ## T5 · Spike sui dump reali [todo]
 
