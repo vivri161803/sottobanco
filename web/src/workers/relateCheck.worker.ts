@@ -1,7 +1,7 @@
 import init, { RelateDb } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 
-export type CheckCase = { name: string; pass: boolean; detail: string };
+import type { CheckCase } from "../check/checkCase";
 
 type Envelope = { rows?: Record<string, unknown>[]; error?: string };
 

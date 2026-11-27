@@ -16,7 +16,7 @@ Note di lettura:
 
 ---
 
-## T0 · Setup del progetto [todo]
+## T0 · Setup del progetto [in-corso]
 
 Tipo: setup
 Fonte: Struttura del repo; Test; D1, D3, D37
@@ -31,7 +31,8 @@ Accettazione:
 - T0-A3 — Dato `build/`, quando si lanciano i test Python, allora pytest gira con esito positivo; il `.gitignore` esclude dump, output, ambienti e dipendenze come da Struttura del repo.
 - T0-A4 — Dato il pacchetto WASM di Relate installato, quando si apre `relate-check.html` in Chrome, allora la pagina apre uno store di prova in OPFS ed esegue una query semplice, mostrando "pass" o "fail".
   Fuori scope: le verifiche complete di D10 (T2); font locali (T25); qualsiasi dato reale.
-  Registro: —
+  Registro:
+  - base: f7d3a9f
 
 ## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [todo]
 

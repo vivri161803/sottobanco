@@ -1,4 +1,4 @@
-import type { CheckCase } from "../workers/relateCheck.worker";
+import type { CheckCase } from "./checkCase";
 
 const tbody = document.getElementById("cases") as HTMLTableSectionElement;
 const worker = new Worker(new URL("../workers/relateCheck.worker.ts", import.meta.url), { type: "module" });
