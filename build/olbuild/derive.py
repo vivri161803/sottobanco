@@ -1,14 +1,20 @@
+import base64
 from collections import Counter
 from collections.abc import Callable
 
 import numpy as np
 
 from olbuild.genres import GENRES
-from olbuild.parse import normalize_label
+from olbuild.parse import Work, normalize_label
 
 Encoder = Callable[[list[str], str], np.ndarray]
 
 QUERY_PREFIX = "query: "
+PASSAGE_PREFIX = "passage: "
+EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
+EMBEDDING_DIM = 384
+EMBED_BATCH_SIZE = 256
+INT8_SCALE = 127
 GENRE_SIMILARITY_THRESHOLD = 0.80
 SUBJECT_MERGE_THRESHOLD = 0.95
 MERGE_BLOCK_SIZE = 512
@@ -114,3 +120,36 @@ def merge_subjects(label_counts: dict[str, int], encode: Encoder | None) -> dict
         for raw in members:
             merged[raw] = (key, chosen)
     return merged
+
+
+def passage_text(work: Work) -> str:
+    return f"{work.title}. {work.description}"
+
+
+def encode_int8_base64(vector: np.ndarray) -> str:
+    unit = _normalize_rows(np.asarray(vector, dtype=np.float64).reshape(1, -1))[0]
+    quantized = np.clip(np.rint(unit * INT8_SCALE), -INT8_SCALE, INT8_SCALE).astype(np.int8)
+    return base64.b64encode(quantized.tobytes()).decode("ascii")
+
+
+def work_embeddings(works: dict[str, Work], encode: Encoder) -> dict[str, str]:
+    keys = sorted(works)
+    embeddings: dict[str, str] = {}
+    for start in range(0, len(keys), EMBED_BATCH_SIZE):
+        batch = keys[start : start + EMBED_BATCH_SIZE]
+        vectors = encode([passage_text(works[key]) for key in batch], PASSAGE_PREFIX)
+        for key, vector in zip(batch, vectors):
+            embeddings[key] = encode_int8_base64(vector)
+    return embeddings
+
+
+def sentence_encoder(model_name: str = EMBEDDING_MODEL) -> Encoder:
+    from sentence_transformers import SentenceTransformer
+
+    model = SentenceTransformer(model_name)
+
+    def encode(texts: list[str], prefix: str) -> np.ndarray:
+        return model.encode([prefix + text for text in texts], normalize_embeddings=True, batch_size=64)
+
+    return encode
+

@@ -5,17 +5,15 @@ from pathlib import Path
 
 import orjson
 
+from olbuild.derive import EMBEDDING_DIM, PASSAGE_PREFIX, QUERY_PREFIX
 from olbuild.graph import Graph, work_record
 
-EMBEDDING_DIM = 384
 NEUTRAL_GENRE = "other"
 NEUTRAL_EMB = base64.b64encode(bytes(EMBEDDING_DIM)).decode("ascii")
-EMBEDDING_INFO = {
-    "model": "none",
-    "dim": EMBEDDING_DIM,
-    "prefix_query": "query: ",
-    "prefix_passage": "passage: ",
-}
+
+
+def embedding_info(model: str) -> dict:
+    return {"model": model, "dim": EMBEDDING_DIM, "prefix_query": QUERY_PREFIX, "prefix_passage": PASSAGE_PREFIX}
 
 
 def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
@@ -25,9 +23,9 @@ def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
         "version": version,
         "built_at": built_at,
         "max_work_degree": max((degrees[k] for k in work_keys), default=0),
-        "embedding": EMBEDDING_INFO,
+        "embedding": embedding_info(graph.embedding_model),
         "works": [
-            work_record(graph.works[k], graph.author_names, graph.work_genres.get(k, NEUTRAL_GENRE), NEUTRAL_EMB)
+            work_record(graph.works[k], graph.author_names, graph.work_genres.get(k, NEUTRAL_GENRE), graph.work_embeddings.get(k, NEUTRAL_EMB))
             for k in work_keys
         ],
         "authors": [{"key": k, "label": graph.author_names[k], "degree": degrees[k]} for k in sorted(graph.author_names)],

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import orjson
 
-from olbuild.derive import Encoder
+from olbuild.derive import Encoder, sentence_encoder
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
@@ -92,4 +92,4 @@ def main(argv: list[str] | None = None, encode: Encoder | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(encode=sentence_encoder()))

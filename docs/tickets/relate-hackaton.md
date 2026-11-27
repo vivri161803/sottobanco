@@ -185,7 +185,7 @@ Accettazione:
   - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
   - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
 
-## T6 · Embedding dei libri nella build [todo]
+## T6 · Embedding dei libri nella build [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Embedding); Build e consegna; D2 (Embedding), D5, D39
@@ -199,7 +199,13 @@ Accettazione:
 - T6-A2 — Dato lo snapshot, quando lo si legge, allora l'intestazione riporta nome del modello, dimensione e i prefissi `query:` e `passage:`, e il testo incorporato di ogni libro è titolo più descrizione con il prefisso `passage:`.
 - T6-A3 — Dato il modello vero, quando si lancia il test lento (escluso di default), allora la build produce vettori senza errori.
   Fuori scope: encoder nel browser (T21).
-  Registro: —
+  Registro:
+  - base: 7ab8c27
+  - caratterizzazione: il comportamento che T6 non deve cambiare (build senza encoder con embedding neutro, schema dello snapshot, generi) è fissato dai test congelati di T1, T3, T4 e T5; nessun test in più.
+  - test congelati: 02daf34 — build/tests/test_embedding.py (il test lento costruisce da sé l'encoder con `SentenceTransformer`; con un encoder qualsiasi l'intestazione riporta `intfloat/multilingual-e5-small`)
+  - esecutore: claude
+  - Dipendenze: `sentence-transformers` e `torch` dall'indice CPU di PyTorch (`[tool.uv.sources]`), per non scaricare le librerie CUDA; `.venv` circa 1,1 GB. Marker `slow` registrato in `pyproject.toml` ed escluso di default (`-m 'not slow'`); il test lento si lancia con `uv run pytest -m slow` (passa in 24 s, modello scaricato da Hugging Face).
+  - Il testo incorporato è `"<titolo>. <descrizione>"` con prefisso `passage: `, a lotti di 256. `python -m olbuild.cli` usa il modello vero (`sentence_encoder`); `main(argv, encode=None)` lascia l'embedding neutro, come fissa il test di T1. `snapshot_schema.json` non è cambiato: il formato di `emb` e dell'intestazione c'era già.
 
 ## T7 · Topic e pruning del grafo [todo]
 

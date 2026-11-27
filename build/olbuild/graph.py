@@ -1,7 +1,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-from olbuild.derive import Encoder, merge_subjects, subject_genres, work_genre
+from olbuild.derive import EMBEDDING_MODEL, Encoder, merge_subjects, subject_genres, work_embeddings, work_genre
 from olbuild.parse import OLList, Work, list_work_keys, make_blurb
 
 
@@ -14,6 +14,8 @@ class Graph:
     edges: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     work_genres: dict[str, str] = field(default_factory=dict)
     subject_genres: dict[str, str] = field(default_factory=dict)
+    work_embeddings: dict[str, str] = field(default_factory=dict)
+    embedding_model: str = "none"
 
     def degrees(self) -> Counter:
         counts: Counter = Counter()
@@ -81,6 +83,8 @@ def build_graph(
         edges={"WRITTEN_BY": written_by, "HAS_SUBJECT": has_subject, "IN_LIST": sorted(in_list)},
         work_genres=work_genres,
         subject_genres={skey: genres_by_label[label] or "other" for skey, label in subject_labels.items()},
+        work_embeddings=work_embeddings(works, encode) if encode is not None else {},
+        embedding_model=EMBEDDING_MODEL if encode is not None else "none",
     )
 
 
