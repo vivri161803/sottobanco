@@ -394,7 +394,7 @@ Accettazione:
   - MINORE: le cache di versioni vecchie (`graphindex-<vecchia>.bin`) restano in OPFS (da pulire con la nuova versione del catalogo, T44); la validazione della cache non controlla chiavi uniche né `maxWorkDegree`; due `run` in parallelo con cache valida possono leggere lo snapshot due volte; il controllo `NotFoundError` è duplicato tra `relateCheck.worker.ts` e `opfsStorage.ts`; non c'è una configurazione di ESLint.
   - In attesa dell'autore (T13-A4, manuale): stesso controllo di T2, nella stessa pagina: `cd web && npm run dev`, aprire http://localhost:5173/relate-hackaton/relate-check.html nel proprio Chrome e confermare che anche "graphIndex cache on OPFS" mostra "pass".
 
-## T14 · Ricerca reattiva e libri nel main thread [in-corso]
+## T14 · Ricerca reattiva e libri nel main thread [fatto]
 
 Tipo: fetta verticale
 Fonte: D11 (Coda nel main thread), D34; casi di Test "`relateClient`", "`labels`"
@@ -417,6 +417,10 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 52875e65-6293-41f8-a0c3-3a45c0d81b9c, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 71, build web ok). `onboarding.ts` usa `debounce(..., 200)`; `relateClient()` passa per la coda; con un errore del worker le richieste in coda falliscono con lo stesso errore.
   - esecutore: agy (tentativi 1)
+  - `labels.ts` non è cambiato: implementava già D34 (una query per le chiavi mancanti, chiave al posto del titolo); i test nuovi lo verificano.
+  - sha finale: 934c082
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: il client manda al worker una richiesta alla volta, quindi una richiesta lunga già partita (un `import`) blocca anche le ricerche, senza timeout (oggi l'import avviene prima dell'onboarding); il gestore `error` del worker non chiama `pump()` (le richieste nuove ripartono comunque); nessun test per l'errore del worker né per il cablaggio del debounce in `onboarding.ts`; non c'è un linter.
 
 ## T15 · Pixie fedele al paper [todo]
 
