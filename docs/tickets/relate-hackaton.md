@@ -124,7 +124,7 @@ Accettazione:
   - MINORE: `edition_to_work` resta solo per un test congelato (la build usa la mappa di `attach_editions`); `subjects`/`authors`/`seeds` non controllano di essere liste; un gzip troncato ferma la build; seed delle liste nella forma `{"url": …}` non gestiti (da controllare sui dump reali in T5); alcune asserzioni dei test sono deboli (lunghezze invece del contenuto).
   - sha finale: 38f481e
 
-## T4 · Generi e subject normalizzati [in-corso]
+## T4 · Generi e subject normalizzati [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Genere); D6; D39 (encoder finto); casi di Test "Genere", "Generi", "Subject", "Derive"
@@ -148,6 +148,9 @@ Accettazione:
   - agy: conversation 8b716048-bdc0-456e-9ebb-a0bf866d6396, status SUCCESS, esito DEVIAZIONE (fondata: vedi D1); i 26 test di T4 passavano, fallisce solo un test di T1. Working tree riportato a HEAD; il lavoro è salvato in `.egm/relate-hackaton/agy/T4-r1b.patch` e `T4-r1b-new/`.
   - D1 accettata: tolto il controllo `genre == "other"` dal test di T1 (776beec); ripristinato il lavoro di Antigravity, verificato da me: suite verde, test congelati invariati, nessun commento.
   - esecutore: agy (tentativi 1)
+  - sha finale: a078d5d
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
 
 ## T5 · Spike sui dump reali [todo]
 
