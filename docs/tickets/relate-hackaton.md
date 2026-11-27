@@ -709,7 +709,7 @@ Accettazione:
   Fuori scope: nome "Custom endpoint" (T29).
   Registro: —
 
-## T26 · Split delle liste e metriche di valutazione [todo]
+## T26 · Split delle liste e metriche di valutazione [in-corso]
 
 Tipo: fetta verticale
 Fonte: Valutazione (punti 2, 4); D19 (split, Intervallo di confidenza); casi di Test "`eval/split`", "`eval/metrics`"
@@ -724,7 +724,13 @@ Accettazione:
 - T26-A3 — Dati recall per lista tutti 0,5, quando si calcola l'intervallo di confidenza, allora è [0,5, 0,5]; con metà 0 e metà 1 contiene 0,5 con estremi diversi, e con lo stesso seme dà lo stesso risultato.
 - T26-A4 — Date 4 frasi di cui 3 con un id valido, quando si misura la fedeltà, allora le citazioni valide valgono 0,75.
   Fuori scope: pagina di valutazione (T27).
-  Registro: —
+  Registro:
+  - base: 9e32cf1
+  - caratterizzazione: `web/src/eval/` non esiste ancora; nessun codice esistente toccato da caratterizzare.
+  - test congelati: 69b00df — web/src/eval/split.test.ts, metrics.test.ts (interfacce: `splitList(books, q)` senza rimescolamento, come D19; `recallAtK`, `hitRate`, `bootstrapCI(values, seed, resamples)`, `citationValidity`)
+  - agy: tentativo 1 avviato
+  - agy: conversation 2c814cca-2ae2-42f6-9930-1c7e8140d499, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/eval/split.ts` e `metrics.ts`, test congelati invariati, nessun commento, suite verde (vitest 157, build web ok).
+  - esecutore: agy (tentativi 1)
 
 ## T27 · Pagina di valutazione: Pixie e baseline [todo]
 
