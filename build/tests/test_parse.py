@@ -90,18 +90,21 @@ def test_t3_a2_edition_only_year_without_first_publish_date(tmp_path):
 def test_t3_a2_build_excludes_out_of_window_and_keeps_edition_only(run_build):
     result = run_build(
         works=[
-            work_row("OL1W"),
-            work_row("OL2W", first_publish_date="1998"),
-            work_row("OL3W"),
+            work_row("OL1W", authors=["OL1A"]),
+            work_row("OL2W", authors=["OL1A"], first_publish_date="1998"),
+            work_row("OL3W", authors=["OL1A"]),
+            work_row("OL9W", authors=["OL1A"]),
         ],
         editions=[
             edition_row("OL1M", "OL1W", "2019"),
             edition_row("OL2M", "OL1W", "2025"),
             edition_row("OL3M", "OL2W", "2025"),
             edition_row("OL4M", "OL3W", "2025"),
+            edition_row("OL9M", "OL9W", "2025"),
         ],
+        authors=[author_row("OL1A", "Shared Author")],
     )
-    years = {w["key"]: w["first_year"] for w in result["snapshot"]["works"]}
+    years = {w["key"]: w["first_year"] for w in result["snapshot"]["works"] if w["key"] != "OL9W"}
     assert years == {"OL3W": 2025}
 
 
@@ -167,7 +170,10 @@ def test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored(run_build
             edition_row("OL5M", "OL1W", "2024"),
             edition_row("OL6M", "OL2W", "2024"),
         ],
-        lists=[list_row("OL1L", ["/books/OL5M", "/subjects/space_opera", "/works/OL2W"])],
+        lists=[
+            list_row("OL0L", ["/works/OL1W", "/works/OL2W"]),
+            list_row("OL1L", ["/books/OL5M", "/subjects/space_opera", "/works/OL2W"]),
+        ],
     )
     snapshot = result["snapshot"]
     assert {tuple(e) for e in snapshot["edges"]["IN_LIST"]} == {

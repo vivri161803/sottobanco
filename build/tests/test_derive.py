@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-from conftest import DUMP_DATE, edition_row, work_row, write_dump
+from conftest import DUMP_DATE, author_row, edition_row, work_row, write_dump
 from fake_encoder import fake_encode
 
 
@@ -20,9 +20,11 @@ def _build(tmp_path, name, works, encode):
     from olbuild.cli import main
 
     dumps = tmp_path / name / "dumps"
-    wl = [work_row(k, subjects=s) for k, s in works.items()]
-    el = [edition_row(f"{k}M", k, publish_date="2025") for k in works]
-    for kind, lines in (("works", wl), ("editions", el), ("authors", []), ("lists", [])):
+    wl = [work_row(k, authors=["OL1A"], subjects=s) for k, s in works.items()]
+    wl.append(work_row("OL900W", authors=["OL1A"], subjects=["Companion one", "Companion two", "Companion three"]))
+    el = [edition_row(f"{k}M", k, publish_date="2025") for k in [*works, "OL900W"]]
+    al = [author_row("OL1A", "Shared Author")]
+    for kind, lines in (("works", wl), ("editions", el), ("authors", al), ("lists", [])):
         write_dump(dumps / f"ol_dump_{kind}_{DUMP_DATE}.txt.gz", lines)
     out = tmp_path / name / "out"
     code = main(
@@ -72,7 +74,7 @@ def test_t4_a1_parita_nel_work_vince_il_primo_nella_tabella():
 
 def test_t4_a1_build_assegna_scifi_al_work(tmp_path):
     snap = _build(tmp_path, "a1", {"OL1W": ["Science fiction", "Space opera", "Fantasy"]}, fake_encode)
-    assert _genres(snap) == {"OL1W": "scifi"}
+    assert _genres(snap)["OL1W"] == "scifi"
 
 
 def test_t4_a1_build_work_misto_due_scifi_un_fantasy(tmp_path):
@@ -97,12 +99,12 @@ def test_t4_a2_subject_senza_corrispondenza_nessun_genere():
 
 def test_t4_a2_build_work_senza_corrispondenze_e_other(tmp_path):
     snap = _build(tmp_path, "a2", {"OL1W": ["Alpha topic", "Beta topic", "Gamma topic"]}, fake_encode)
-    assert _genres(snap) == {"OL1W": "other"}
+    assert _genres(snap)["OL1W"] == "other"
 
 
 def test_t4_a2_build_senza_encoder_e_other(tmp_path):
     snap = _build(tmp_path, "a2n", {"OL1W": ["Alpha topic", "Beta topic", "Gamma topic"]}, None)
-    assert _genres(snap) == {"OL1W": "other"}
+    assert _genres(snap)["OL1W"] == "other"
 
 
 def test_t4_a3_magical_realism_nessuna_parola_chiave():

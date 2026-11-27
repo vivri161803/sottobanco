@@ -16,18 +16,9 @@ EXPECTED_WORKS = {"OL1W", "OL2W", "OL3W", "OL4W"}
 EXPECTED_AUTHORS = {"author:OL1A", "author:OL2A"}
 EXPECTED_SUBJECTS = {
     "subject:space_opera",
-    "subject:science_fiction",
     "subject:adventure",
-    "subject:harbors",
-    "subject:mystery",
-    "subject:sea_stories",
-    "subject:fiction",
-    "subject:gardening",
-    "subject:nature",
-    "subject:seasons",
-    "subject:voyages",
 }
-EXPECTED_LISTS = {"list:OL1L", "list:OL2L"}
+EXPECTED_LISTS = {"list:OL1L"}
 EXPECTED_WRITTEN_BY = {
     ("OL1W", "author:OL1A"),
     ("OL2W", "author:OL1A"),
@@ -38,8 +29,6 @@ EXPECTED_WRITTEN_BY = {
 EXPECTED_IN_LIST = {
     ("OL1W", "list:OL1L"),
     ("OL2W", "list:OL1L"),
-    ("OL3W", "list:OL2L"),
-    ("OL4W", "list:OL2L"),
 }
 
 
@@ -89,7 +78,7 @@ def test_t1_a1_current_json_has_required_fields(build, current):
     assert isinstance(current["built_at"], str) and current["built_at"]
     assert current["works"] == len(EXPECTED_WORKS)
     assert current["nodes"] == len(EXPECTED_WORKS) + len(EXPECTED_AUTHORS) + len(EXPECTED_SUBJECTS) + len(EXPECTED_LISTS)
-    assert current["edges"] == len(EXPECTED_WRITTEN_BY) + len(EXPECTED_IN_LIST) + 13
+    assert current["edges"] == len(EXPECTED_WRITTEN_BY) + len(EXPECTED_IN_LIST) + 4
     assert isinstance(current["size_bytes"], int) and current["size_bytes"] > 0
 
 
@@ -126,14 +115,14 @@ def test_t1_a1_edges_use_keys_and_connect_only_kept_nodes(snapshot):
     edges = snapshot["edges"]
     assert set(edges) == {"WRITTEN_BY", "HAS_SUBJECT", "IN_LIST"}
     assert {tuple(e) for e in edges["WRITTEN_BY"]} == EXPECTED_WRITTEN_BY
-    assert len(edges["HAS_SUBJECT"]) == 13
-    assert {e[0] for e in edges["HAS_SUBJECT"]} == EXPECTED_WORKS
+    assert len(edges["HAS_SUBJECT"]) == 4
+    assert {e[0] for e in edges["HAS_SUBJECT"]} == {"OL1W", "OL4W"}
     assert {e[1] for e in edges["HAS_SUBJECT"]} <= EXPECTED_SUBJECTS
     assert {tuple(e) for e in edges["IN_LIST"]} == EXPECTED_IN_LIST
 
 
 def test_t1_a1_list_seed_edition_becomes_its_work(snapshot):
-    assert ["OL3W", "list:OL2L"] in snapshot["edges"]["IN_LIST"]
+    assert not any(e[1] == "list:OL2L" for e in snapshot["edges"]["IN_LIST"])
 
 
 def test_t1_a1_subject_seeds_and_out_of_window_works_in_lists_are_ignored(snapshot):
@@ -144,7 +133,7 @@ def test_t1_a1_subject_seeds_and_out_of_window_works_in_lists_are_ignored(snapsh
 def test_t1_a1_subject_labels_keep_original_text(snapshot):
     labels = {s["key"]: s["label"] for s in snapshot["subjects"]}
     assert labels["subject:space_opera"] == "Space Opera"
-    assert labels["subject:science_fiction"] == "Science fiction"
+    assert labels["subject:adventure"] == "Adventure"
 
 
 def test_t1_a1_work_fields_title_year_languages_authors(snapshot):

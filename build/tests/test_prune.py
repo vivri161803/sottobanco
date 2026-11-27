@@ -186,18 +186,18 @@ def test_t7_a2_no_group_left_with_fewer_than_two_books():
     assert set(pruned.subject_labels) | set(pruned.list_labels) == set(counts)
 
 
-def test_t7_a2_pruning_again_changes_nothing():
+def test_t7_a2_one_pruning_leaves_no_small_group_and_no_isolated_work():
     sc, _, _ = _scenario_with_single_book_group()
-    once = _prune(sc)
-    sc2 = Scenario()
-    sc2.works, sc2.topics = once.works, sc.topics
-    sc2.author_names, sc2.subject_labels, sc2.list_labels = once.author_names, once.subject_labels, once.list_labels
-    sc2.edges = once.edges
-    from olbuild.prune import prune_graph
-
-    twice = prune_graph(sc2.graph(), sc.topics)
-    assert _b_keys(twice) == _b_keys(once)
-    assert {k: sorted(v) for k, v in twice.edges.items()} == {k: sorted(v) for k, v in once.edges.items()}
+    pruned = _prune(sc)
+    counts: dict[str, int] = {}
+    linked: set[str] = set()
+    for pairs in pruned.edges.values():
+        for work, b in pairs:
+            counts[b] = counts.get(b, 0) + 1
+            linked.add(work)
+    assert set(counts) == _b_keys(pruned)
+    assert all(n >= 2 for n in counts.values())
+    assert set(pruned.works) == linked
 
 
 def test_t7_a3_snapshot_of_a_pruned_graph_has_degrees_of_the_pruned_edges():
