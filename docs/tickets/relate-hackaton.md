@@ -152,7 +152,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
 
-## T5 · Spike sui dump reali [attesa-umano]
+## T5 · Spike sui dump reali [in-corso]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Piano di lavoro › Fase 1 (Spike); Punti aperti; D6, D7, D9
@@ -184,6 +184,8 @@ Accettazione:
   - sha finale (parte automatica): b9b5459
   - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
   - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
+  - Spike sui dump reali (2026-10-31): build completa in 4283 s, picco 3363 MB, nessuna riga rotta (114.380.411 righe). Work di qualità per anno 2022–2026: 3.296, 1.904, 1.916, 2.171, 1.777; liste con almeno 6 di questi: 9, 7, 7, 7, 1. Dopo il pruning: 10.266 libri, 18.993 nodi, 50.804 archi, snapshot 5,9 MB; liste idonee 71, liste di test 32. Il 32% dei libri non ha lingua; `first_publish_date` cambia l'anno di un solo libro. Gradi prima del pruning: autori 12.559 (11.211 di grado 1, max 77), subject 26.580 (18.821 di grado 1, max 3.099), liste 2.549 (2.109 di grado 1, max 37). `max_work_degree` dopo il pruning: 770.
+  - Decisioni dell'autore (2026-11-27) sul controllo a mano (T5-A3): soglia dei generi da 0,80 a 0,86 (con e5 il coseno sta quasi sempre tra 0,79 e 0,88; con 0,80 i generi erano quasi tutti sbagliati, con le sole parole chiave il 72% resterebbe `other`); editori e istituzioni tra gli autori segnaposto (regola sulle parole da ente in `parse.py`, `is_placeholder_author`); D6, D7 e D9 aggiornati nel design doc. Test nuovi: `build/tests/test_spike_decisions.py`.
 
 ## T6 · Embedding dei libri nella build [fatto]
 
@@ -304,7 +306,7 @@ Accettazione:
   - sha finale: eaa0064
   - MINORE: `--max-years` non ha un limite superiore (con 8 la finestra parte dal 2019, oltre i 5 anni del design); ruff non è installato, quindi il linter non è stato eseguito.
 
-## T10 · Luoghi ed epoche come subject (opzionale) [attesa-umano]
+## T10 · Luoghi ed epoche come subject (opzionale) [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (Luoghi ed epoche); D2 (`kind`), D9 (Luoghi ed epoche)
@@ -330,6 +332,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE, IMPORTANTE o MINORE.
   - sha finale (parte automatica): 5699723
   - In attesa (T10-A3, manuale): dopo la prima build reale (spike di T5) l'autore guarda la mediana dei subject per libro dopo il pruning e decide se rilanciare con `--with-places` (D9: sotto 4).
+  - T10-A3 (decisione dell'autore, 2026-11-27): dopo il pruning la mediana dei subject per libro è 3 (media 4,3), sotto 4: la build del catalogo si lancia con `--with-places`. Annotato in D9.
 
 ## T11 · File `.rl` del catalogo per i giudici [todo]
 
@@ -563,6 +566,8 @@ Accettazione:
   - agy: conversation 6237a6ea-8d80-472a-8d94-4565e6d3f680, status SUCCESS, esito DEVIAZIONE (fondata: vedi D4); lavoro salvato in `.egm/relate-hackaton/agy/T20-r1.patch`.
   - D4 accettata: test di T1 aggiornato in 5e14e36; ripristinato il lavoro di Antigravity, verificato da me: suite verde (vitest 104, build web ok, Python 132), test congelati invariati, nessun commento. `bridgeLabel` legge una cache riempita con `cacheBridgeLabels` dai `via` del run; la pipeline usa `templateExplanation`; `run.ts` mostra i cammini delle affermazioni con `claimHTML`. Le schermate ancora sui dati finti del prototipo passano da un piccolo adattatore (`mockClaimToPath` in `run.ts`, copia di `bridgeLabel` in `lib/graph-svg.ts`), che sparisce con T23 e T48.
   - esecutore: agy (tentativi 1)
+  - review: conformità con 1 IMPORTANTE (sulla schermata del prototipo con i dati finti i cammini mostrano le chiavi invece dei nomi); correttezza OK. Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (rilievi della review)
 
 ## T21 · Encoder delle query nel browser [todo]
 

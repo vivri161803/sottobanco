@@ -10,6 +10,18 @@ from olbuild.dumps import DumpStats, iter_records
 YEAR_RE = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
 BLURB_CHARS = 300
 PLACEHOLDER_AUTHORS = {"anonymous", "unknown", "various", "collectif", "n/a"}
+ORGANISATION_WORDS = {
+    "publishers", "publisher", "publishing", "press", "university", "universitatea", "universidad",
+    "universität", "université", "università", "faculty", "center", "centre", "institute", "institut",
+}
+ORGANISATION_RE = re.compile(r"\w+", re.UNICODE)
+
+
+def is_placeholder_author(name: str) -> bool:
+    lowered = name.strip().lower()
+    if lowered in PLACEHOLDER_AUTHORS:
+        return True
+    return any(word in ORGANISATION_WORDS for word in ORGANISATION_RE.findall(lowered))
 
 
 @dataclass(slots=True)
@@ -217,7 +229,7 @@ def parse_authors(path: Path, wanted: set[str], stats: DumpStats) -> dict[str, s
         if not isinstance(key, str) or not isinstance(name, str):
             continue
         akey = f"author:{strip_path(key)}"
-        if akey in wanted and name.strip() and name.strip().lower() not in PLACEHOLDER_AUTHORS:
+        if akey in wanted and name.strip() and not is_placeholder_author(name):
             names[akey] = name.strip()
     return names
 
