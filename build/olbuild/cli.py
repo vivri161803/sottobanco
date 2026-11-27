@@ -13,10 +13,17 @@ from olbuild.derive import (
     work_topics,
 )
 from olbuild.dumps import DumpStats, find_dump
-from olbuild.export import write_snapshot
+from olbuild.export import build_time, finalize_test_lists, write_eval_files, write_snapshot
 from olbuild.graph import build_graph
 from olbuild.parse import attach_editions, fill_works, iter_works, parse_authors, parse_lists, slim_work
-from olbuild.perimeter import in_window, passes_quality
+from olbuild.perimeter import (
+    QUANTITATIVE_EVAL_THRESHOLD,
+    choose_test_lists,
+    eligible_test_lists,
+    in_window,
+    passes_quality,
+    without_lists,
+)
 from olbuild.prune import prune_graph
 from olbuild.spike import SPIKE_FIRST_YEAR, spike_stats
 
@@ -80,8 +87,17 @@ def run_build(
     except EmptyTopicVocabularyError as err:
         print(str(err), file=sys.stderr)
         return 2
+    eligible = len(eligible_test_lists(graph))
+    candidates = choose_test_lists(graph)
+    eval_base = without_lists(graph, {c["key"] for c in candidates})
     pruned = prune_graph(graph, topics)
-    current = write_snapshot(pruned, version_name(first_year), args.out)
+    eval_graph = prune_graph(eval_base, topics)
+    eval_unpruned = prune_graph(eval_base, topics, cut_hubs=False)
+    test_lists, test_list_stats = finalize_test_lists(candidates, eval_graph)
+    version = version_name(first_year)
+    built_at = build_time()
+    current = write_snapshot(pruned, version, args.out, built_at)
+    write_eval_files(eval_graph, eval_unpruned, test_lists, version, args.out, built_at)
     args.stats_out.parent.mkdir(parents=True, exist_ok=True)
     args.stats_out.write_bytes(
         orjson.dumps(
@@ -95,6 +111,10 @@ def run_build(
                 "dump_rows": stats.rows,
                 "dump_rows_skipped": stats.skipped,
                 "dump_rows_skipped_by_file": stats.skipped_by_file,
+                "test_lists_eligible": eligible,
+                "test_lists": len(test_lists),
+                **test_list_stats,
+                "eval_quantitative": eligible >= QUANTITATIVE_EVAL_THRESHOLD,
                 "spike": spike,
             },
             option=orjson.OPT_INDENT_2,

@@ -245,7 +245,7 @@ Accettazione:
   - sha finale: 761cfdd
   - MINORE: `except ValueError` in `work_topics` è ampio, e anche parametri incoerenti (`max_df` sotto `min_df` su un corpus piccolo) diventano "LDA found no terms", con l'errore originale in coda; nessun test copre l'uscita con errore; con `vectorizer_params=None` valgono i parametri dei test, con un dizionario parziale si parte da quelli di produzione; `graph.all_author_names or graph.author_names` è un ripiego per i grafi costruiti a mano nei test; anche la prima pulizia toglie i work senza archi (stesso risultato del design).
 
-## T8 · Liste di test e grafi di valutazione [todo]
+## T8 · Liste di test e grafi di valutazione [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo (tre varianti), Perimetro (punto 4); Valutazione (punto 1); D2 (Varianti, Liste di test), D8, D9 (Liste di test), D39 (Poche liste); casi di Test "Perimetro" (liste di test), "Pruning" (varianti), "Export" (lista da 7, meno di 60 liste)
@@ -260,7 +260,15 @@ Accettazione:
 - T8-A3 — Data una lista di test con 7 libri, 2 dei quali tolti dal pruning del grafo di valutazione, quando la build scrive le liste di test, allora quella lista è esclusa e il conteggio delle scartate e delle liste quasi uguali (Jaccard > 0,5) compare nelle statistiche.
 - T8-A4 — Dati meno di 60 liste idonee, quando la build finisce, allora scrive comunque le liste e i file di valutazione e segna nelle statistiche che la valutazione è solo qualitativa.
   Fuori scope: pagina di valutazione (T27).
-  Registro: —
+  Registro:
+  - base: e7ede18
+  - caratterizzazione: il comportamento della build che T8 non deve cambiare (snapshot della demo potato, statistiche dello spike, generi, embedding) è fissato dai test congelati di T1, T3–T7; nessun test in più.
+  - test congelati: cd25cbc — build/tests/test_eval_graphs.py (interfaccia: `olbuild.export.finalize_test_lists(candidates, eval_graph) -> (lists, stats)`; chiavi `test_lists_discarded`, `test_lists_near_duplicates`, `eval_quantitative` in stats.json)
+  - Lettura di D9 con D39: liste di test = tutte le idonee sotto 60 (valutazione solo qualitativa), la metà delle idonee da 60 a 399, 200 da 400 in su.
+  - esecutore: claude
+  - Scelta delle liste in `perimeter.py` (`choose_test_lists`: idonee = liste con almeno 6 libri del perimetro, prima del pruning; campione con `random.Random(42)`, libri di ogni lista mescolati con lo stesso generatore). `without_lists` toglie le liste di test e i loro archi; le tre varianti si potano con gli stessi topic (`prune_graph(..., cut_hubs=False)` per quella senza taglio).
+  - `eval-unpruned.json.gz` ha anche lui la versione `<version>-eval`: lo schema dello snapshot accetta solo `<version>` o `<version>-eval`, e il design non dà un nome diverso.
+  - Le liste quasi uguali si confrontano con le liste del grafo di valutazione già potato. In stats.json anche `test_lists_eligible` e `test_lists`.
 
 ## T9 · Finestra variabile e limiti di dimensione [todo]
 

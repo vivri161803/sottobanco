@@ -87,7 +87,7 @@ def _hub_keys_to_cut(
     return set(ranked[:cut_count])
 
 
-def prune_graph(graph: Graph, work_topics: dict[str, np.ndarray]) -> Graph:
+def prune_graph(graph: Graph, work_topics: dict[str, np.ndarray], cut_hubs: bool = True) -> Graph:
     edges, works, author_names, subject_labels, list_labels = _clean(
         graph.edges,
         graph.works,
@@ -95,7 +95,7 @@ def prune_graph(graph: Graph, work_topics: dict[str, np.ndarray]) -> Graph:
         graph.subject_labels,
         graph.list_labels,
     )
-    dropped_hubs = _hub_keys_to_cut(edges, subject_labels, list_labels, work_topics)
+    dropped_hubs = _hub_keys_to_cut(edges, subject_labels, list_labels, work_topics) if cut_hubs else set()
     if dropped_hubs:
         subject_labels = {k: v for k, v in subject_labels.items() if k not in dropped_hubs}
         list_labels = {k: v for k, v in list_labels.items() if k not in dropped_hubs}

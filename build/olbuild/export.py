@@ -7,6 +7,7 @@ import orjson
 
 from olbuild.derive import EMBEDDING_DIM, PASSAGE_PREFIX, QUERY_PREFIX
 from olbuild.graph import Graph, work_record
+from olbuild.perimeter import MIN_TEST_LIST_WORKS, TEST_LIST_SEED
 
 NEUTRAL_GENRE = "other"
 NEUTRAL_EMB = base64.b64encode(bytes(EMBEDDING_DIM)).decode("ascii")
@@ -36,12 +37,25 @@ def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
     }
 
 
-def write_snapshot(graph: Graph, version: str, out: Path) -> dict:
-    built_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+EVAL_SUFFIX = "-eval"
+NEAR_DUPLICATE_JACCARD = 0.5
+
+
+def build_time() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_graph_file(graph: Graph, version: str, built_at: str, target: Path) -> dict:
     snapshot = snapshot_dict(graph, version, built_at)
-    target = out / version / "snapshot.json.gz"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(gzip.compress(orjson.dumps(snapshot), mtime=0))
+    return snapshot
+
+
+def write_snapshot(graph: Graph, version: str, out: Path, built_at: str | None = None) -> dict:
+    built_at = built_at or build_time()
+    target = out / version / "snapshot.json.gz"
+    snapshot = write_graph_file(graph, version, built_at, target)
     node_count = len(snapshot["works"]) + len(snapshot["authors"]) + len(snapshot["subjects"]) + len(snapshot["lists"])
     current = {
         "version": version,
@@ -53,3 +67,33 @@ def write_snapshot(graph: Graph, version: str, out: Path) -> dict:
     }
     (out / "current.json").write_bytes(orjson.dumps(current, option=orjson.OPT_INDENT_2))
     return current
+
+
+def finalize_test_lists(candidates: list[dict], eval_graph: Graph) -> tuple[list[dict], dict[str, int]]:
+    eval_lists: dict[str, set[str]] = {}
+    for work, list_key in eval_graph.edges.get("IN_LIST", []):
+        eval_lists.setdefault(list_key, set()).add(work)
+    kept: list[dict] = []
+    discarded = 0
+    near_duplicates = 0
+    for candidate in candidates:
+        works = [w for w in candidate["works"] if w in eval_graph.works]
+        if len(works) < MIN_TEST_LIST_WORKS:
+            discarded += 1
+            continue
+        kept.append({"key": candidate["key"], "label": candidate["label"], "works": works})
+        chosen = set(works)
+        if any(len(chosen & other) / len(chosen | other) > NEAR_DUPLICATE_JACCARD for other in eval_lists.values()):
+            near_duplicates += 1
+    return kept, {"test_lists_discarded": discarded, "test_lists_near_duplicates": near_duplicates}
+
+
+def write_eval_files(
+    eval_graph: Graph, eval_unpruned: Graph, test_lists: list[dict], version: str, out: Path, built_at: str
+) -> None:
+    folder = out / version
+    write_graph_file(eval_graph, version + EVAL_SUFFIX, built_at, folder / "eval.json.gz")
+    write_graph_file(eval_unpruned, version + EVAL_SUFFIX, built_at, folder / "eval-unpruned.json.gz")
+    (folder / "test_lists.json").write_bytes(
+        orjson.dumps({"seed": TEST_LIST_SEED, "lists": test_lists}, option=orjson.OPT_INDENT_2)
+    )
