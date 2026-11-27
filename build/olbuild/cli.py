@@ -158,7 +158,8 @@ def run_build(
     window_works = {k: w for k, w in works.items() if in_window(w, earliest, LAST_YEAR)}
     fill_works(paths["works"], window_works, with_places=args.with_places)
     wanted_authors = {a for w in window_works.values() for a in w.author_keys}
-    author_names = parse_authors(paths["authors"], wanted_authors, stats)
+    organisation_names: dict[str, str] = {}
+    author_names = parse_authors(paths["authors"], wanted_authors, stats, organisation_names)
     resolved_lists = [list_work_keys(ol_list, edition_works) for ol_list in lists]
 
     base_graph: Graph | None = None
@@ -180,6 +181,7 @@ def run_build(
                 edition_works,
                 encode=encode,
                 with_places=args.with_places,
+                display_names=organisation_names,
             )
             topics = work_topics(base_graph.works, vectorizer_params=vectorizer_params)
             graph = base_graph

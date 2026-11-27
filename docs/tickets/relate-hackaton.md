@@ -152,7 +152,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
 
-## T5 · Spike sui dump reali [in-corso]
+## T5 · Spike sui dump reali [fatto]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Piano di lavoro › Fase 1 (Spike); Punti aperti; D6, D7, D9
@@ -183,10 +183,13 @@ Accettazione:
   - verifica del fix: OK da entrambi i revisori.
   - sha finale (parte automatica): b9b5459
   - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
-  - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
+  - Fatto (parte manuale, era da fare): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
   - Spike sui dump reali (2026-10-31): build completa in 4283 s, picco 3363 MB, nessuna riga rotta (114.380.411 righe). Work di qualità per anno 2022–2026: 3.296, 1.904, 1.916, 2.171, 1.777; liste con almeno 6 di questi: 9, 7, 7, 7, 1. Dopo il pruning: 10.266 libri, 18.993 nodi, 50.804 archi, snapshot 5,9 MB; liste idonee 71, liste di test 32. Il 32% dei libri non ha lingua; `first_publish_date` cambia l'anno di un solo libro. Gradi prima del pruning: autori 12.559 (11.211 di grado 1, max 77), subject 26.580 (18.821 di grado 1, max 3.099), liste 2.549 (2.109 di grado 1, max 37). `max_work_degree` dopo il pruning: 770.
   - Decisioni dell'autore (2026-11-27) sul controllo a mano (T5-A3): soglia dei generi da 0,80 a 0,86 (con e5 il coseno sta quasi sempre tra 0,79 e 0,88; con 0,80 i generi erano quasi tutti sbagliati, con le sole parole chiave il 72% resterebbe `other`); editori e istituzioni tra gli autori segnaposto (regola sulle parole da ente in `parse.py`, `is_placeholder_author`); D6, D7 e D9 aggiornati nel design doc. Test nuovi: `build/tests/test_spike_decisions.py`.
   - verifica: correttezza con 1 IMPORTANTE (la regola scartava cognomi veri come "William H. Press"); corretto: Press, Publisher, Center, Centre, Institut valgono come ente solo senza un'iniziale puntata nel nome. D7 aggiornato.
+  - verifica di conformità: 1 IMPORTANTE (D7 diceva che il nome dell'ente resta nella scheda del libro, il codice lo toglieva); corretto nel codice: `parse_authors` raccoglie i nomi degli enti a parte e `build_graph` li mette in `all_author_names` (campo `authors` dei libri), senza nodo autore; test `test_t5_a3_publisher_name_stays_on_the_book`. Le due righe del Registro di T20 finite nel commit 6a08b4a appartengono a T20.
+  - verifica della correttezza: OK. MINORE: una persona con cognome Press, Center o Centre senza iniziale puntata ("William Press") viene ancora scartata come ente.
+  - sha finale: vedi il commit fix(T5) successivo a e3b1b4f
 
 ## T6 · Embedding dei libri nella build [fatto]
 

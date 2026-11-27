@@ -38,3 +38,11 @@ def test_t5_a3_publisher_does_not_become_an_author_node(run_build):
     authors = [author_row("A1", "Ann Writer"), author_row("P1", "Open Book Publishers")]
     snapshot = run_build(works, editions, authors, [])["snapshot"]
     assert {a["key"] for a in snapshot["authors"]} == {"author:A1"}
+
+
+def test_t5_a3_publisher_name_stays_on_the_book(run_build):
+    works = [work_row(f"W{n}", authors=["A1", "P1"]) for n in range(1, 4)]
+    editions = [edition_row(f"E{n}", f"W{n}", publish_date="2024") for n in range(1, 4)]
+    authors = [author_row("A1", "Ann Writer"), author_row("P1", "Open Book Publishers"), author_row("X1", "Anonymous")]
+    snapshot = run_build(works, editions, authors, [])["snapshot"]
+    assert all(w["authors"] == ["Ann Writer", "Open Book Publishers"] for w in snapshot["works"])

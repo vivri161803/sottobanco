@@ -226,7 +226,9 @@ def edition_to_work(path: Path, edition_keys: set[str], stats: DumpStats) -> dic
     return mapping
 
 
-def parse_authors(path: Path, wanted: set[str], stats: DumpStats) -> dict[str, str]:
+def parse_authors(
+    path: Path, wanted: set[str], stats: DumpStats, organisations: dict[str, str] | None = None
+) -> dict[str, str]:
     names: dict[str, str] = {}
     for record in iter_records(path, stats):
         key = record.get("key")
@@ -234,8 +236,12 @@ def parse_authors(path: Path, wanted: set[str], stats: DumpStats) -> dict[str, s
         if not isinstance(key, str) or not isinstance(name, str):
             continue
         akey = f"author:{strip_path(key)}"
-        if akey in wanted and name.strip() and not is_placeholder_author(name):
+        if akey not in wanted or not name.strip():
+            continue
+        if not is_placeholder_author(name):
             names[akey] = name.strip()
+        elif organisations is not None and name.strip().lower() not in PLACEHOLDER_AUTHORS:
+            organisations[akey] = name.strip()
     return names
 
 

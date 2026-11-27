@@ -63,6 +63,7 @@ def build_graph(
     edition_works: dict[str, str],
     encode: Encoder | None = None,
     with_places: bool = False,
+    display_names: dict[str, str] | None = None,
 ) -> Graph:
     label_counts: Counter[str] = Counter()
     for wkey in sorted(works):
@@ -121,7 +122,7 @@ def build_graph(
         subject_genres={skey: genres_by_label[label] or "other" for skey, label in subject_labels.items()},
         work_embeddings=work_embeddings(works, encode) if encode is not None else {},
         embedding_model=EMBEDDING_MODEL if encode is not None else "none",
-        all_author_names=dict(author_names),
+        all_author_names={**(display_names or {}), **author_names},
         subject_kinds=subject_kinds,
     )
 
