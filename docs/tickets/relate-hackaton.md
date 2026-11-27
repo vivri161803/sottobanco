@@ -238,6 +238,9 @@ Accettazione:
   - Nella fixture di T1 la lista `list:OL2L` (quella con il seed edition) cade nel taglio per entropia: `test_t1_a1_list_seed_edition_becomes_its_work` ora controlla che non ci sia; il seed edition → work resta coperto da `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`.
   - Ripristinato il lavoro di Antigravity; tolto da me il ripiego silenzioso su topic uniformi quando `CountVectorizer` fallisce (non serviva a nessun test).
   - esecutore: agy (tentativi 1)
+  - review: correttezza con 1 IMPORTANTE (`CountVectorizer` senza vocabolario fa fallire la build con un traceback); conformità OK. Giro di fix affidato ad Antigravity: errore esplicito, niente ripiego.
+  - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `cli.py` e `derive.py` toccati, test congelati invariati.
 
 ## T8 · Liste di test e grafi di valutazione [todo]
 

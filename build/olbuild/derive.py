@@ -160,6 +160,10 @@ def work_embeddings(works: dict[str, Work], encode: Encoder) -> dict[str, str]:
     return embeddings
 
 
+class EmptyTopicVocabularyError(ValueError):
+    pass
+
+
 def topic_text(work: Work) -> str:
     return " ".join([work.description, *work.subjects])
 
@@ -173,7 +177,16 @@ def work_topics(
     keys = sorted(works)
     texts = [topic_text(works[key]) for key in keys]
     params = TEST_VECTORIZER_PARAMS if vectorizer_params is None else {**PROD_VECTORIZER_PARAMS, **vectorizer_params}
-    dtm = CountVectorizer(**params).fit_transform(texts)
+    try:
+        dtm = CountVectorizer(**params).fit_transform(texts)
+    except ValueError as err:
+        raise EmptyTopicVocabularyError(
+            f"LDA found no terms for {len(works)} works (min_df={params.get('min_df')}, max_df={params.get('max_df')}): {err}"
+        ) from err
+    if dtm.shape[1] == 0:
+        raise EmptyTopicVocabularyError(
+            f"LDA found no terms for {len(works)} works (min_df={params.get('min_df')}, max_df={params.get('max_df')})"
+        )
     lda = LatentDirichletAllocation(
         n_components=LDA_TOPICS,
         learning_method="online",

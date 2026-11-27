@@ -5,7 +5,13 @@ from typing import Any
 
 import orjson
 
-from olbuild.derive import PROD_VECTORIZER_PARAMS, Encoder, sentence_encoder, work_topics
+from olbuild.derive import (
+    PROD_VECTORIZER_PARAMS,
+    EmptyTopicVocabularyError,
+    Encoder,
+    sentence_encoder,
+    work_topics,
+)
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
@@ -69,7 +75,11 @@ def run_build(
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
     graph = build_graph(works, author_names, lists, edition_works, encode=encode)
     spike = spike_stats(quality_works, early_years, lists, edition_works, graph, first_year, LAST_YEAR)
-    topics = work_topics(graph.works, vectorizer_params=vectorizer_params)
+    try:
+        topics = work_topics(graph.works, vectorizer_params=vectorizer_params)
+    except EmptyTopicVocabularyError as err:
+        print(str(err), file=sys.stderr)
+        return 2
     pruned = prune_graph(graph, topics)
     current = write_snapshot(pruned, version_name(first_year), args.out)
     args.stats_out.parent.mkdir(parents=True, exist_ok=True)
