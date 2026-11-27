@@ -8,8 +8,9 @@ from olbuild.derive import Encoder
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
-from olbuild.parse import attach_editions, parse_authors, parse_lists, parse_works
+from olbuild.parse import attach_editions, iter_works, parse_authors, parse_lists
 from olbuild.perimeter import in_window, passes_quality
+from olbuild.spike import SPIKE_FIRST_YEAR, spike_stats
 
 LAST_YEAR = 2026
 DUMP_KINDS = ("works", "editions", "authors", "lists")
@@ -44,8 +45,18 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
     stats = DumpStats()
     first_year = LAST_YEAR - args.max_years + 1
     lists, list_editions = parse_lists(paths["lists"], stats)
-    works = {k: w for k, w in parse_works(paths["works"], stats).items() if passes_quality(w)}
-    edition_works = attach_editions(paths["editions"], works, stats, list_editions)
+    floor = min(first_year, SPIKE_FIRST_YEAR)
+    works = {}
+    early_years: dict[str, int | None] = {}
+    for work in iter_works(paths["works"], stats):
+        if not passes_quality(work):
+            continue
+        if work.first_publish_year is not None and work.first_publish_year < floor:
+            early_years[work.key] = None
+        else:
+            works[work.key] = work
+    edition_works = attach_editions(paths["editions"], works, stats, list_editions, early_years)
+    quality_works = works
     works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
     wanted_authors = {a for w in works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
@@ -64,6 +75,7 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
                 "dump_rows": stats.rows,
                 "dump_rows_skipped": stats.skipped,
                 "dump_rows_skipped_by_file": stats.skipped_by_file,
+                "spike": spike_stats(quality_works, early_years, lists, edition_works, graph, first_year, LAST_YEAR),
             },
             option=orjson.OPT_INDENT_2,
         )

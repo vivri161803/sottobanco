@@ -152,7 +152,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE (da riprendere in T5/T6): `merge_subjects` è O(n²) e ogni blocco è una matrice float64 512×N (circa 400 MB con 100k subject): da ridurre a blocchi anche sulle colonne o in float32 prima dei dump reali; le etichette dei subject vengono codificate due volte (in `merge_subjects` e in `subject_genres`), con il modello vero conviene riusare i vettori; "a_b" e "a b" danno la stessa chiave `subject:a_b` e la label del nodo dipende dall'ordine dei work; `subject_key` in `parse.py` non è più usata; il genere di un subject fuso è quello della sua etichetta scelta.
 
-## T5 · Spike sui dump reali [todo]
+## T5 · Spike sui dump reali [in-corso]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Piano di lavoro › Fase 1 (Spike); Punti aperti; D6, D7, D9
@@ -166,7 +166,17 @@ Accettazione:
 - T5-A2 — Dati gli stessi dump, quando il conteggio finisce, allora le statistiche riportano la quota di work senza lingua, la distribuzione dei gradi per tipo di nodo raggruppante, i 50 autori di grado più alto e quanti work cambiano anno (o escono dalla finestra) usando la prima pubblicazione.
 - T5-A3 — Dati 50 subject reali con il genere assegnato e i 50 autori più frequenti, quando l'autore del progetto li controlla a mano, allora soglie dei generi e lista degli autori segnaposto sono confermate o corrette in D6 e D7, e D7 e D9 dicono dove stanno lingue e date e se esiste il dump del reading log.
   Fuori scope: prova del modello di embedding (T21); verifiche su Relate (T2).
-  Registro: —
+  Registro:
+  - base: 404002e
+  - caratterizzazione: il comportamento di `cli.py build` e del parser che T5 non deve cambiare è fissato dai test congelati di T1 e T3; nessun test in più.
+  - test congelati: 9cdc3f8 — build/tests/test_spike.py (contratto: chiave `spike` in stats.json; `per_year` conta i work con anno esatto Y, non cumulativo)
+  - T5-A3 non testabile automaticamente per la parte manuale: i test verificano solo che le statistiche contengano il campione di 50 subject con genere e i 50 autori di grado più alto.
+  - esecutore: claude
+  - Le statistiche dello spike le scrive `cli.py build` sotto la chiave `spike` di `stats.json`; il calcolo sta nel modulo nuovo `build/olbuild/spike.py`. `parse.py` ha `iter_works` (lettura in streaming) e `list_work_keys` (condivisa con `graph.py`).
+  - Memoria (decisione con l'utente, 2026-11-27): la macchina ha 4 GB di RAM, e leggere tutti i work prima di filtrarli non ci sta. Ora la build filtra la qualità durante la lettura e scarta subito i work con `first_publish_date` prima del primo anno utile (min(finestra, 2022)), che non possono entrare nella finestra: è equivalente a D7. Di questi tiene solo la chiave e l'anno minimo delle edition, per contare `year_changes`.
+  - `year_changes` conta i work che con le sole edition sarebbero nella finestra: `changed` se `first_publish_date` cambia l'anno, `left_window` se li fa uscire.
+  - Liste reali (dump 2026-10-31): 272.921 liste, 0 righe rotte; seed: 1.269.358 edition, 1.098.787 work, 49.118 autori (ignorati), 2.487 nella forma `{"thing": {"key": …}, "notes": …}` (non lette, 0,1%), alcune centinaia di stringhe `subject:`/`person:` (ignorate).
+  - Dump: scaricati da archive.org in `build/dumps/` (lists, reading-log, authors, works, editions del 2026-10-31); il dump del reading log esiste (125 MB).
 
 ## T6 · Embedding dei libri nella build [todo]
 

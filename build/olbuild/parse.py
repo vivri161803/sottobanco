@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -74,8 +75,7 @@ def make_blurb(description: str) -> str:
     return (cut[:space] if space > 0 else cut).rstrip() + "…"
 
 
-def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
-    works: dict[str, Work] = {}
+def iter_works(path: Path, stats: DumpStats) -> Iterator[Work]:
     for record in iter_records(path, stats):
         key = record.get("key")
         title = record.get("title")
@@ -88,7 +88,7 @@ def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
             akey = author.get("key") if isinstance(author, dict) else None
             if isinstance(akey, str):
                 author_keys.append(f"author:{strip_path(akey)}")
-        work = Work(
+        yield Work(
             key=strip_path(key),
             title=title.strip(),
             description=description_text(record.get("description")),
@@ -96,12 +96,18 @@ def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
             author_keys=author_keys,
             first_publish_year=parse_year(record.get("first_publish_date")),
         )
-        works[work.key] = work
-    return works
+
+
+def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
+    return {work.key: work for work in iter_works(path, stats)}
 
 
 def attach_editions(
-    path: Path, works: dict[str, Work], stats: DumpStats, list_editions: set[str] | None = None
+    path: Path,
+    works: dict[str, Work],
+    stats: DumpStats,
+    list_editions: set[str] | None = None,
+    early_years: dict[str, int | None] | None = None,
 ) -> dict[str, str]:
     edition_works: dict[str, str] = {}
     wanted = list_editions or set()
@@ -120,13 +126,28 @@ def attach_editions(
         ]
         for ref in record.get("works") or []:
             wkey = ref.get("key") if isinstance(ref, dict) else None
-            work = works.get(strip_path(wkey)) if isinstance(wkey, str) else None
+            if not isinstance(wkey, str):
+                continue
+            wkey = strip_path(wkey)
+            if early_years is not None and year is not None and wkey in early_years:
+                known = early_years[wkey]
+                early_years[wkey] = year if known is None else min(known, year)
+            work = works.get(wkey)
             if work is None:
                 continue
             if year is not None:
                 work.years.append(year)
             work.languages.update(languages)
     return edition_works
+
+
+def list_work_keys(ol_list: OLList, edition_works: dict[str, str]) -> list[str]:
+    members: list[str] = []
+    for ref in ol_list.work_keys:
+        wkey = edition_works.get(ref.removeprefix("edition:")) if ref.startswith("edition:") else ref
+        if wkey is not None and wkey not in members:
+            members.append(wkey)
+    return members
 
 
 def _first_work_key(record: dict) -> str | None:

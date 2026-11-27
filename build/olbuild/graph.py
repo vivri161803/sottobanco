@@ -2,7 +2,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from olbuild.derive import Encoder, merge_subjects, subject_genres, work_genre
-from olbuild.parse import OLList, Work, make_blurb
+from olbuild.parse import OLList, Work, list_work_keys, make_blurb
 
 
 @dataclass
@@ -13,6 +13,7 @@ class Graph:
     list_labels: dict[str, str]
     edges: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     work_genres: dict[str, str] = field(default_factory=dict)
+    subject_genres: dict[str, str] = field(default_factory=dict)
 
     def degrees(self) -> Counter:
         counts: Counter = Counter()
@@ -67,11 +68,7 @@ def build_graph(
     in_list: list[tuple[str, str]] = []
     list_labels: dict[str, str] = {}
     for ol_list in sorted(lists, key=lambda x: x.key):
-        members = []
-        for ref in ol_list.work_keys:
-            wkey = edition_works.get(ref.removeprefix("edition:")) if ref.startswith("edition:") else ref
-            if wkey in works and wkey not in members:
-                members.append(wkey)
+        members = [wkey for wkey in list_work_keys(ol_list, edition_works) if wkey in works]
         if members:
             list_labels[ol_list.key] = ol_list.label
             in_list.extend((wkey, ol_list.key) for wkey in members)
@@ -83,6 +80,7 @@ def build_graph(
         list_labels=list_labels,
         edges={"WRITTEN_BY": written_by, "HAS_SUBJECT": has_subject, "IN_LIST": sorted(in_list)},
         work_genres=work_genres,
+        subject_genres={skey: genres_by_label[label] or "other" for skey, label in subject_labels.items()},
     )
 
 
