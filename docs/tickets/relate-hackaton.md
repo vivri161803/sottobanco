@@ -709,7 +709,7 @@ Accettazione:
   Fuori scope: nome "Custom endpoint" (T29).
   Registro: —
 
-## T26 · Split delle liste e metriche di valutazione [in-corso]
+## T26 · Split delle liste e metriche di valutazione [fatto]
 
 Tipo: fetta verticale
 Fonte: Valutazione (punti 2, 4); D19 (split, Intervallo di confidenza); casi di Test "`eval/split`", "`eval/metrics`"
@@ -731,6 +731,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 2c814cca-2ae2-42f6-9930-1c7e8140d499, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/eval/split.ts` e `metrics.ts`, test congelati invariati, nessun commento, suite verde (vitest 157, build web ok).
   - esecutore: agy (tentativi 1)
+  - sha finale: aea7cef
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: non c'è una funzione per le medie per lista (servirà in T27); il punto 2 di Valutazione nel design doc diceva di rimescolare prima dello split, in contrasto con D19: allineato a D19 da me.
 
 ## T27 · Pagina di valutazione: Pixie e baseline [todo]
 
