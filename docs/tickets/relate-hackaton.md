@@ -304,7 +304,7 @@ Accettazione:
   - sha finale: eaa0064
   - MINORE: `--max-years` non ha un limite superiore (con 8 la finestra parte dal 2019, oltre i 5 anni del design); ruff non è installato, quindi il linter non è stato eseguito.
 
-## T10 · Luoghi ed epoche come subject (opzionale) [todo]
+## T10 · Luoghi ed epoche come subject (opzionale) [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (Luoghi ed epoche); D2 (`kind`), D9 (Luoghi ed epoche)
@@ -318,7 +318,15 @@ Accettazione:
 - T10-A2 — Dato lo stesso work, quando la build gira senza l'opzione, allora nessun subject ha un tipo e lo snapshot è come prima.
 - T10-A3 — Data la prima build reale, quando l'autore controlla la mediana dei subject per libro dopo il pruning, allora la decisione (rilanciare con l'opzione o no) è annotata nel registro. _manuale_
   Fuori scope: uso di luoghi ed epoche negli algoritmi oltre al normale nodo subject.
-  Registro: —
+  Registro:
+  - base: 9389045
+  - caratterizzazione: il comportamento senza `--with-places` che T10 non deve cambiare (T10-A2) è fissato dai test congelati di T1, T3–T9; nessun test in più.
+  - test congelati: 2995be2 — build/tests/test_places.py (`kind` nel record del subject; `label` originale, chiave normalizzata; archi `HAS_SUBJECT`)
+  - Decisione del master: una chiave che viene sia da `subjects` sia da luoghi/epoche è un solo nodo con `kind: subject`; tra luogo ed epoca vince `place`. Luoghi ed epoche non contano per il filtro di qualità (almeno 3 voci di `subjects`).
+  - T10-A3 è manuale: la mediana dei subject per libro si guarda dopo la prima build reale (dopo T5).
+  - agy: tentativo 1 avviato
+  - agy: conversation e468cced-1913-4033-8d9f-20cdddca50dd, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (Python 132, web 62).
+  - esecutore: agy (tentativi 1)
 
 ## T11 · File `.rl` del catalogo per i giudici [todo]
 

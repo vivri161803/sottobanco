@@ -69,4 +69,5 @@ def without_lists(graph: Graph, list_keys: set[str]) -> Graph:
         work_embeddings=graph.work_embeddings,
         embedding_model=graph.embedding_model,
         all_author_names=graph.all_author_names,
+        subject_kinds=graph.subject_kinds,
     )

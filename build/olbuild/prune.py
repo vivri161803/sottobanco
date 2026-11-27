@@ -121,4 +121,5 @@ def prune_graph(graph: Graph, work_topics: dict[str, np.ndarray], cut_hubs: bool
         work_embeddings={k: v for k, v in graph.work_embeddings.items() if k in works},
         embedding_model=graph.embedding_model,
         all_author_names=dict(graph.all_author_names or graph.author_names),
+        subject_kinds={k: v for k, v in graph.subject_kinds.items() if k in subject_labels},
     )

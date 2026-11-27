@@ -13,6 +13,9 @@ from olbuild.derive import (
 from olbuild.parse import OLList, Work, list_work_keys, make_blurb
 
 
+SUBJECT_KIND_PRIORITY = {"subject": 0, "place": 1, "time": 2}
+
+
 @dataclass
 class Graph:
     works: dict[str, Work]
@@ -25,6 +28,7 @@ class Graph:
     work_embeddings: dict[str, str] = field(default_factory=dict)
     embedding_model: str = "none"
     all_author_names: dict[str, str] = field(default_factory=dict)
+    subject_kinds: dict[str, str] = field(default_factory=dict)
 
     def degrees(self) -> Counter:
         counts: Counter = Counter()
@@ -38,16 +42,31 @@ class Graph:
         return len(self.works) + len(self.author_names) + len(self.subject_labels) + len(self.list_labels)
 
 
+def _work_subject_items(work: Work, with_places: bool) -> list[tuple[str, str]]:
+    items = [(label, "subject") for label in work.subjects]
+    if with_places:
+        items.extend((label, "place") for label in work.subject_places)
+        items.extend((label, "time") for label in work.subject_times)
+    return items
+
+
+def _higher_priority_kind(current: str | None, candidate: str) -> str:
+    if current is None or SUBJECT_KIND_PRIORITY[candidate] < SUBJECT_KIND_PRIORITY[current]:
+        return candidate
+    return current
+
+
 def build_graph(
     works: dict[str, Work],
     author_names: dict[str, str],
     lists: list[OLList],
     edition_works: dict[str, str],
     encode: Encoder | None = None,
+    with_places: bool = False,
 ) -> Graph:
     label_counts: Counter[str] = Counter()
     for wkey in sorted(works):
-        for label in works[wkey].subjects:
+        for label, _ in _work_subject_items(works[wkey], with_places):
             cleaned = label.strip()
             if cleaned:
                 label_counts[cleaned] += 1
@@ -56,6 +75,7 @@ def build_graph(
     written_by: list[tuple[str, str]] = []
     has_subject: list[tuple[str, str]] = []
     subject_labels: dict[str, str] = {}
+    subject_kinds: dict[str, str] = {}
     work_subjects: dict[str, list[str]] = {}
     for wkey in sorted(works):
         work = works[wkey]
@@ -64,12 +84,14 @@ def build_graph(
                 written_by.append((wkey, akey))
         seen: list[str] = []
         seen_set: set[str] = set()
-        for label in work.subjects:
+        for label, kind in _work_subject_items(work, with_places):
             entry = merged.get(label.strip())
             if entry is None:
                 continue
             skey, slabel = entry
             subject_labels[skey] = slabel
+            if with_places:
+                subject_kinds[skey] = _higher_priority_kind(subject_kinds.get(skey), kind)
             if skey not in seen_set:
                 seen_set.add(skey)
                 seen.append(skey)
@@ -100,6 +122,7 @@ def build_graph(
         work_embeddings=work_embeddings(works, encode) if encode is not None else {},
         embedding_model=EMBEDDING_MODEL if encode is not None else "none",
         all_author_names=dict(author_names),
+        subject_kinds=subject_kinds,
     )
 
 
@@ -122,6 +145,7 @@ def narrow_graph(graph: Graph, works: dict[str, Work]) -> Graph:
         work_embeddings={k: v for k, v in graph.work_embeddings.items() if k in works},
         embedding_model=graph.embedding_model,
         all_author_names=graph.all_author_names,
+        subject_kinds={k: v for k, v in graph.subject_kinds.items() if k in used_subjects},
     )
 
 

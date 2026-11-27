@@ -18,6 +18,13 @@ def embedding_info(model: str) -> dict:
     return {"model": model, "dim": EMBEDDING_DIM, "prefix_query": QUERY_PREFIX, "prefix_passage": PASSAGE_PREFIX}
 
 
+def _subject_record(graph: Graph, key: str, degree: int) -> dict:
+    record: dict = {"key": key, "label": graph.subject_labels[key], "degree": degree}
+    if key in graph.subject_kinds:
+        record["kind"] = graph.subject_kinds[key]
+    return record
+
+
 def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
     degrees = graph.degrees()
     work_keys = sorted(graph.works)
@@ -32,7 +39,7 @@ def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
             for k in work_keys
         ],
         "authors": [{"key": k, "label": graph.author_names[k], "degree": degrees[k]} for k in sorted(graph.author_names)],
-        "subjects": [{"key": k, "label": graph.subject_labels[k], "degree": degrees[k]} for k in sorted(graph.subject_labels)],
+        "subjects": [_subject_record(graph, k, degrees[k]) for k in sorted(graph.subject_labels)],
         "lists": [{"key": k, "label": graph.list_labels[k], "degree": degrees[k]} for k in sorted(graph.list_labels)],
         "edges": {kind: [list(pair) for pair in pairs] for kind, pairs in graph.edges.items()},
     }

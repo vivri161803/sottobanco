@@ -22,6 +22,8 @@ class Work:
     first_publish_year: int | None
     years: list[int] = field(default_factory=list)
     languages: set[str] = field(default_factory=set)
+    subject_places: list[str] = field(default_factory=list)
+    subject_times: list[str] = field(default_factory=list)
 
     @property
     def first_year(self) -> int | None:
@@ -76,13 +78,21 @@ def make_blurb(description: str) -> str:
     return (cut[:space] if space > 0 else cut).rstrip() + "…"
 
 
-def iter_works(path: Path, stats: DumpStats | None) -> Iterator[Work]:
+def _clean_strings(values: object) -> list[str]:
+    if not isinstance(values, list):
+        return []
+    return [s for s in values if isinstance(s, str) and s.strip()]
+
+
+def iter_works(path: Path, stats: DumpStats | None, with_places: bool = False) -> Iterator[Work]:
     for record in iter_records(path, stats):
         key = record.get("key")
         title = record.get("title")
         if not isinstance(key, str) or not isinstance(title, str) or not title.strip():
             continue
-        subjects = [s for s in record.get("subjects") or [] if isinstance(s, str) and s.strip()]
+        subjects = _clean_strings(record.get("subjects"))
+        subject_places = _clean_strings(record.get("subject_places")) if with_places else []
+        subject_times = _clean_strings(record.get("subject_times")) if with_places else []
         author_keys = []
         for entry in record.get("authors") or []:
             author = entry.get("author") if isinstance(entry, dict) else None
@@ -96,6 +106,8 @@ def iter_works(path: Path, stats: DumpStats | None) -> Iterator[Work]:
             subjects=subjects,
             author_keys=author_keys,
             first_publish_year=parse_year(record.get("first_publish_date")),
+            subject_places=subject_places,
+            subject_times=subject_times,
         )
 
 
@@ -114,8 +126,8 @@ def slim_work(work: Work) -> Work:
     )
 
 
-def fill_works(path: Path, works: dict[str, Work]) -> None:
-    for full in iter_works(path, None):
+def fill_works(path: Path, works: dict[str, Work], with_places: bool = False) -> None:
+    for full in iter_works(path, None, with_places=with_places):
         work = works.get(full.key)
         if work is None:
             continue
@@ -123,6 +135,8 @@ def fill_works(path: Path, works: dict[str, Work]) -> None:
         work.description = full.description
         work.subjects = full.subjects
         work.author_keys = full.author_keys
+        work.subject_places = full.subject_places
+        work.subject_times = full.subject_times
 
 
 def attach_editions(

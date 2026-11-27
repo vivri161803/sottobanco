@@ -80,7 +80,7 @@ def _pre_pruning_nodes(
     subjects = {
         skey
         for w in sub_works.values()
-        for label in w.subjects
+        for label in (*w.subjects, *w.subject_places, *w.subject_times)
         if (skey := subject_key(label)) is not None
     }
     list_count = sum(1 for keys in resolved_lists if any(k in sub_works for k in keys))
@@ -156,7 +156,7 @@ def run_build(
     edition_works = attach_editions(paths["editions"], works, stats, list_editions, early_years)
     quality_works = works
     window_works = {k: w for k, w in works.items() if in_window(w, earliest, LAST_YEAR)}
-    fill_works(paths["works"], window_works)
+    fill_works(paths["works"], window_works, with_places=args.with_places)
     wanted_authors = {a for w in window_works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
     resolved_lists = [list_work_keys(ol_list, edition_works) for ol_list in lists]
@@ -173,7 +173,14 @@ def run_build(
             return last_graph, last_pruned
         sub_works = {k: w for k, w in window_works.items() if in_window(w, first_year, LAST_YEAR)}
         if base_graph is None:
-            base_graph = build_graph(sub_works, author_names, lists, edition_works, encode=encode)
+            base_graph = build_graph(
+                sub_works,
+                author_names,
+                lists,
+                edition_works,
+                encode=encode,
+                with_places=args.with_places,
+            )
             topics = work_topics(base_graph.works, vectorizer_params=vectorizer_params)
             graph = base_graph
         else:
