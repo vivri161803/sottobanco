@@ -581,7 +581,7 @@ Accettazione:
   - verifica della correzione: OK da entrambi i revisori.
   - sha finale: 3650e90
 
-## T21 · Encoder delle query nel browser [todo]
+## T21 · Encoder delle query nel browser [in-corso]
 
 Tipo: fetta verticale (_manuale_ in parte)
 Fonte: Architettura (Cosa esce dal dispositivo); Fondamenta › Moduli condivisi (`encoder`); Parametri (Embedding); Rischi (encoder pesante, query non inglesi); D5, D25; caso di Test "`encoder`"
@@ -596,7 +596,16 @@ Accettazione:
 - T21-A3 — Dati 20 testi, quando si confrontano i vettori calcolati in Python e nel browser, allora il coseno differisce meno di 0,02. _manuale_
 - T21-A4 — Date 10 query di prova (7 in inglese, 3 in italiano), quando l'autore guarda i primi 10 risultati, allora almeno 8 query hanno almeno 3 libri pertinenti; altrimenti si prova il modello di ripiego di D5. _manuale_
   Fuori scope: schermata per gusto (T22).
-  Registro: —
+  Registro:
+  - base: 89f0104
+  - caratterizzazione: il worker degli algoritmi e la build di Vite che T21 non deve cambiare sono fissati dai test congelati esistenti (vitest) e da `npm run build`; nessun test in più.
+  - test congelati: ad22dfd — web/src/core/encoder.test.ts (interfacce: `encodeQuery(text)`, `encodePassage(text)` in `encoder.ts`; `copyOrt(srcDir, destDir)` in `web/scripts/copy-ort.mjs`)
+  - esecutore: claude
+  - Dipendenza `@huggingface/transformers` 4.3 (D3) aggiunta in `web/package.json`, con lo script `postinstall` che lancia `copy-ort.mjs`. Senza `wasmPaths` la libreria scaricherebbe il runtime da `cdn.jsdelivr.net`: l'encoder lo punta a `BASE_URL + "ort/"` (variante `ort-wasm-simd-threaded.asyncify`, l'unica copiata in `public/ort/`, 27 MB). Il worker degli algoritmi risponde a `encode` (D11) e carica l'encoder con un import dinamico al primo uso.
+  - Il runtime ONNX dichiara il suo `.wasm` con `new URL(...)`, quindi Vite lo emette anche in `dist/assets/` (altri 27 MB, non usati); `dist` in tutto 59 MB. Toglierlo richiederebbe un plugin di Vite che il design non prevede.
+  - Prova in Chromium headless (Playwright, server di sviluppo, modello vero da Hugging Face): runtime servito da `/relate-hackaton/ort/`, verso l'esterno solo `huggingface.co` e `cdn.hf.co` per il modello, nessun testo delle query nelle URL, al secondo uso nessuna richiesta nuova; primo uso circa 6 s.
+  - T21-A3 (manuale, misurato da me su 20 testi, 10 query e 10 passage, in inglese e italiano): coseno tra vettore Python e vettore del browser per lo stesso testo minimo 0,9938, media 0,9962; differenza tra i coseni delle coppie di testi media 0,0059, massima 0,0204. Da giudicare dall'autore.
+  - T21-A4 (manuale) resta all'autore: serve la schermata per gusto (T22) o una prova sul catalogo vero.
 
 ## T22 · Modalità per gusto [todo]
 

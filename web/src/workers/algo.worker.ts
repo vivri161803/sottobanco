@@ -50,6 +50,10 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     }
     return { version, works: loaded.graphIndex.workCount };
   },
+  encode: async ({ text }: { text: string }) => {
+    const { encodeQuery } = await import("../core/encoder");
+    return { vector: Array.from(await encodeQuery(text)) };
+  },
   run: async ({ input, params, runId }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }) => {
     if (!loaded) throw new Error("catalogue not loaded");
     if (!loaded.data) {

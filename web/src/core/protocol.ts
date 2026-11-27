@@ -32,6 +32,7 @@ export interface RelateRequests {
 
 export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };
+  encode: { payload: { text: string }; result: { vector: number[] } };
   run: { payload: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }; result: RunResult };
 }
 
