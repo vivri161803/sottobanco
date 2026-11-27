@@ -185,7 +185,7 @@ Accettazione:
   - MINORE: `year_changes` non conta i work che entrano nella finestra solo grazie a `first_publish_date` (edition dopo il 2026); il ramo `left_window` dei work non anticipati scatta solo con `--max-years` < 5 e non ha un test; `top_authors` non mostra il peso dei segnaposto già in lista (li toglie `parse_authors`); il campione dei subject è uniforme, quindi sui dump reali sarà fatto soprattutto di subject di grado 1; la seconda passata rilegge i 4 GB del dump dei works; `fill_works` non ricontrolla la qualità se un work compare due volte nel dump; nessun test controlla `source` di `genre_sample`.
   - Resta da fare (parte manuale): a download finito, lanciare `cd build && uv run python -m olbuild.cli build --dumps dumps/ --out out/spike-data --rl-out out/spike-rl --stats-out out/stats.json` e leggere la chiave `spike` di `out/stats.json`; poi l'autore controlla i 50 subject di `genre_sample` e i 50 autori di `top_authors`, e si aggiornano D6, D7 e D9 (dove stanno lingue e date, reading log presente, seed `{"thing": …}` delle liste).
 
-## T6 · Embedding dei libri nella build [in-corso]
+## T6 · Embedding dei libri nella build [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Embedding); Build e consegna; D2 (Embedding), D5, D39
@@ -206,6 +206,9 @@ Accettazione:
   - esecutore: claude
   - Dipendenze: `sentence-transformers` e `torch` dall'indice CPU di PyTorch (`[tool.uv.sources]`), per non scaricare le librerie CUDA; `.venv` circa 1,1 GB. Marker `slow` registrato in `pyproject.toml` ed escluso di default (`-m 'not slow'`); il test lento si lancia con `uv run pytest -m slow` (passa in 24 s, modello scaricato da Hugging Face).
   - Il testo incorporato è `"<titolo>. <descrizione>"` con prefisso `passage: `, a lotti di 256. `python -m olbuild.cli` usa il modello vero (`sentence_encoder`); `main(argv, encode=None)` lascia l'embedding neutro, come fissa il test di T1. `snapshot_schema.json` non è cambiato: il formato di `emb` e dell'intestazione c'era già.
+  - sha finale: bb2dac6
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: `sentence_encoder(model_name)` accetta un modello qualsiasi ma l'intestazione dichiara sempre `intfloat/multilingual-e5-small`; nessun test esegue `sentence_encoder` (il test lento costruisce l'encoder da sé); riga vuota in più a fine `derive.py`; una riga di `export.py` supera 140 caratteri; ruff non è installato, quindi il linter non è stato eseguito.
 
 ## T7 · Topic e pruning del grafo [todo]
 
