@@ -547,7 +547,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: nessun test di pipeline controlla che le raccomandazioni abbiano `paths` e `claims` non vuoti con pesi maggiori di 0; `lib/explain.ts` ha ancora una sua copia di `EDGE_WORDS` (da togliere in T20, che tocca `explain.ts`); lettura di D21: i 200 nodi intermedi si prendono dai B della frontiera ordinati per U_q, poi grado e chiave, e contano anche quelli raggiunti dai B del libro; `examined` è il totale su tutti i seed (il limite vale per coppia seed–libro).
 
-## T20 · Spiegazione a template e cammini nella UI [in-corso]
+## T20 · Spiegazione a template e cammini nella UI [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (Template); D20, D30 (`explain.ts`); casi di Test "`explainer`" (due seed, tre seed, senza affermazioni), "`explain`"
@@ -578,6 +578,8 @@ Accettazione:
   - In attesa dell'autore. Opzioni: accettare così fino a T23/T48, quando il ramo sui dati finti sparisce; dare istruzioni per la correzione (cache separata per i dati finti, poche righe); rimandare a un nuovo ticket.
   - MINORE: la prova citata è quella del cammino più pesante, il cui seed può non essere tra quelli nominati in "Because you chose …".
   - Decisione dell'autore (2026-11-27): correggere ora. Fatto da me: `claimPathHTML` e `claimHTML` accettano un risolutore dei nomi (`NodeNames`, di default `bookView` e `bridgeLabel`); la schermata del prototipo passa `MOCK_NAMES` dai dati finti; tolti `cacheBooks` e `seedMockCaches`, quindi la cache dei libri veri non contiene mai dati finti.
+  - verifica della correzione: OK da entrambi i revisori.
+  - sha finale: 3650e90
 
 ## T21 · Encoder delle query nel browser [todo]
 
