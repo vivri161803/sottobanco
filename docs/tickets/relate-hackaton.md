@@ -511,7 +511,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: i vettori stanno in una mappa del worker e non dentro `graphIndex` come dice Moduli condivisi (con la cache valida il primo run rilegge lo snapshot per libri e vettori; da spostare in `graphIndex` con T22 o T37); `DEFAULT_LAMBDA = 0.7` in `postfilter.ts` ripete il default di `pixie.ts`; il collegamento dei vettori nel worker non ha un test; non c'è un linter.
 
-## T19 · Prove: cammini e affermazioni [in-corso]
+## T19 · Prove: cammini e affermazioni [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Prove; Pixie › Cammini per le prove; Parametri (τ, Cammini); D21; casi di Test "`evidence`", "`pathText`"
@@ -535,6 +535,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 7efe0aab-7b49-46f3-bcc4-d3800a63a878, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 98, build web ok). `runPixie` restituisce anche `usage` (U_q[b]); la pipeline chiama `findEvidence` per ogni raccomandazione con i seed che contribuiscono e mette `paths` e `claims` nel risultato.
   - esecutore: agy (tentativi 1)
+  - sha finale: ee6cfdb
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: nessun test di pipeline controlla che le raccomandazioni abbiano `paths` e `claims` non vuoti con pesi maggiori di 0; `lib/explain.ts` ha ancora una sua copia di `EDGE_WORDS` (da togliere in T20, che tocca `explain.ts`); lettura di D21: i 200 nodi intermedi si prendono dai B della frontiera ordinati per U_q, poi grado e chiave, e contano anche quelli raggiunti dai B del libro; `examined` è il totale su tutti i seed (il limite vale per coppia seed–libro).
 
 ## T20 · Spiegazione a template e cammini nella UI [todo]
 
