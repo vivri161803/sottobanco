@@ -274,7 +274,7 @@ Accettazione:
   - sha finale: e4bda0e
   - MINORE: a livello di build i test di T8-A3 controllano solo che i conteggi in stats.json siano interi (lo scarto della lista da 7 è verificato su `finalize_test_lists`); `eval-unpruned.json.gz` ha la stessa versione `-eval` di `eval.json.gz`.
 
-## T9 · Finestra variabile e limiti di dimensione [todo]
+## T9 · Finestra variabile e limiti di dimensione [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Perimetro (Finestra variabile); Parametri (Finestra, Limite del grafo); Piano di lavoro › Comando della build; D9 (Finestra, Reading log, Budget, Ultimo ripiego), D39; casi di Test "Finestra", "Export" (oltre `--size-limit`)
@@ -289,7 +289,15 @@ Accettazione:
 - T9-A3 — Data l'opzione del reading log, quando la build gira, allora tiene solo i work che compaiono almeno una volta in quel dump.
 - T9-A4 — Dati limiti che neanche la finestra di 2 anni con il reading log rispetta, quando la build gira, allora si ferma con un errore che riporta i conteggi.
   Fuori scope: file `.rl` (T11).
-  Registro: —
+  Registro:
+  - base: dedc8dc
+  - caratterizzazione: `window.py` non esiste ancora; il comportamento della build con la finestra fissa di default (2022–2026, `--max-years 5`) che T9 non deve cambiare sui dump di prova è fissato dai test congelati di T1, T3–T8; nessun test in più.
+  - test congelati: 6aabd3b — build/tests/test_window.py (interfaccia: `olbuild.window.choose_first_year(count, pruned_count, node_limit, max_years)`; LDA osservata come `olbuild.cli.work_topics`, chiamata una volta sola)
+  - Reading log reale (dump 2026-10-31, 13,2 M righe): TSV a 4 colonne senza JSON (`/works/OL…W`, edition o `\N`, scaffale, data), non il "campo `work.key`" di D9: da correggere nel design doc.
+  - agy: tentativo 1 avviato
+  - agy: conversation 82dd735b-bac4-4567-8d07-f83db402e17d, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `build/olbuild/`, test congelati invariati, nessun commento, suite verde (Python 129, web 62, test lento ok).
+  - esecutore: agy (tentativi 1)
+  - Il commit 3cec6bd (feat) ha svuotato per errore questo file (script del master); ripristinato in 2f7eb53 e completato nel commit successivo.
 
 ## T10 · Luoghi ed epoche come subject (opzionale) [todo]
 
