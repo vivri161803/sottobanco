@@ -30,6 +30,7 @@ export interface PixieTrace {
 export interface PixieOutput {
   candidates: Candidate[];
   trace: PixieTrace;
+  usage: Record<string, Record<string, number>>;
 }
 
 export interface BoostedBook {
@@ -103,6 +104,7 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
   const rand = mulberry32(params.rng_seed);
   const budgets = seedBudgets(input, graph, params.N);
   const visitsBySeed: Record<string, Record<string, number>> = {};
+  const usage: Record<string, Record<string, number>> = {};
   const via = new Map<number, Map<number, number>>();
   const stepsPerSeed: Record<string, number> = {};
   let stepsTotal = 0;
@@ -110,6 +112,7 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
 
   input.seeds.forEach((seed, s) => {
     const visits = new Map<number, number>();
+    const bridgeUsage = new Map<number, number>();
     const start = graph.indexOf(seed.id);
     const budget = budgets[s];
     let steps = 0;
@@ -133,6 +136,7 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
         let bridgeCounts = via.get(next);
         if (!bridgeCounts) { bridgeCounts = new Map(); via.set(next, bridgeCounts); }
         bridgeCounts.set(bridge, (bridgeCounts.get(bridge) ?? 0) + 1);
+        bridgeUsage.set(bridge, (bridgeUsage.get(bridge) ?? 0) + 1);
         current = next;
       }
       if (steps === before) break;
@@ -141,6 +145,9 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
     const seedVisits: Record<string, number> = {};
     for (const [book, count] of visits) seedVisits[graph.keyOf(book)] = count;
     visitsBySeed[seed.id] = seedVisits;
+    const seedUsage: Record<string, number> = {};
+    for (const [bridge, count] of bridgeUsage) seedUsage[graph.keyOf(bridge)] = count;
+    usage[seed.id] = seedUsage;
     stepsPerSeed[seed.id] = steps;
     stepsTotal += steps;
   });
@@ -159,5 +166,6 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
   return {
     candidates,
     trace: { kind: "pixie", steps_total: stepsTotal, steps_per_seed: stepsPerSeed, early_stopped: earlyStopped },
+    usage,
   };
 }

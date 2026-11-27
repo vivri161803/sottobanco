@@ -511,7 +511,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: i vettori stanno in una mappa del worker e non dentro `graphIndex` come dice Moduli condivisi (con la cache valida il primo run rilegge lo snapshot per libri e vettori; da spostare in `graphIndex` con T22 o T37); `DEFAULT_LAMBDA = 0.7` in `postfilter.ts` ripete il default di `pixie.ts`; il collegamento dei vettori nel worker non ha un test; non c'è un linter.
 
-## T19 · Prove: cammini e affermazioni [todo]
+## T19 · Prove: cammini e affermazioni [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Prove; Pixie › Cammini per le prove; Parametri (τ, Cammini); D21; casi di Test "`evidence`", "`pathText`"
@@ -526,7 +526,15 @@ Accettazione:
 - T19-A3 — Dati due subject da 300 libri sul cammino, quando si cercano le prove, allora si esaminano al massimo 200 nodi intermedi.
 - T19-A4 — Dato un cammino libro–autore–libro, quando lo si scrive in parole, allora diventa "Book A —written by→ Author X ←written by— Book B".
   Fuori scope: cammini di ToG (T35).
-  Registro: —
+  Registro:
+  - base: 7696d4b
+  - caratterizzazione: il comportamento della pipeline e di Pixie che T19 non deve cambiare è fissato dai test congelati di T1, T15 e T18; nessun test in più.
+  - test congelati: b2890a9 — web/src/core/evidence.test.ts, pathText.test.ts, web/src/test/evidenceFixture.ts (interfacce: `findEvidence(graph, {book, seeds, usage}, opts)`, `pathText(path, graph)`)
+  - Lettura del design: Pixie › Cammini per le prove parla di "cammini minimi", la tabella dei test chiede cammini di 2 e 4 archi per la stessa coppia: si generano i cammini fino a 4 archi e si tengono i 2 più pesanti (con un limite più alto escono tutti e quattro i tipi).
+  - `fixtureGraph.ts` non ha le proprietà di D33 per le prove (seed e libro con autore, subject, lista e cammino indiretto in comune, `bigFixture`): il test writer ha aggiunto `web/src/test/evidenceFixture.ts`.
+  - agy: tentativo 1 avviato
+  - agy: conversation 7efe0aab-7b49-46f3-bcc4-d3800a63a878, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 98, build web ok). `runPixie` restituisce anche `usage` (U_q[b]); la pipeline chiama `findEvidence` per ogni raccomandazione con i seed che contribuiscono e mette `paths` e `claims` nel risultato.
+  - esecutore: agy (tentativi 1)
 
 ## T20 · Spiegazione a template e cammini nella UI [todo]
 

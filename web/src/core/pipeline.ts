@@ -3,6 +3,7 @@ import type { GraphIndex } from "./graphIndex";
 import { bridgeType } from "./snapshot";
 import { postfilter } from "./postfilter";
 import { nearbyExplanation } from "./explainer";
+import { findEvidence } from "./evidence";
 import { runPixie, type PixieParams } from "../algo/pixie";
 
 export interface PipelineBook {
@@ -49,7 +50,7 @@ export function runPipeline(
 ): RunResult {
   const now = ctx.now ?? (() => Date.now());
   const startedAt = now();
-  const { candidates, trace } = runPixie(input, { graphIndex: ctx.graphIndex }, params);
+  const { candidates, trace, usage } = runPixie(input, { graphIndex: ctx.graphIndex }, params);
   const ranked = postfilter(candidates, {
     exclude: input.exclude,
     k: params.k,
@@ -61,6 +62,12 @@ export function runPipeline(
   const recommendations: Recommendation[] = ranked.map((c, i) => {
     const book = books.get(c.id);
     const via = viaEntries(c.via, ctx.graphIndex);
+    const seeds = contributingSeeds(c.seedWeight, params.tau);
+    const evidence = findEvidence(ctx.graphIndex, {
+      book: c.id,
+      seeds: seeds.map((s) => s.id),
+      usage,
+    });
     return {
       rank: i + 1,
       book: {
@@ -73,10 +80,10 @@ export function runPipeline(
       },
       score: c.score,
       raw_score: c.raw_score,
-      seeds: contributingSeeds(c.seedWeight, params.tau),
+      seeds,
       via,
-      paths: [],
-      claims: [],
+      paths: evidence.paths,
+      claims: evidence.claims,
       explanation: nearbyExplanation(via[0]?.label ?? "the catalogue"),
     };
   });
