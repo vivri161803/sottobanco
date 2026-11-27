@@ -167,7 +167,6 @@ def test_t1_a1_blurb_from_description_string_and_text_object(snapshot):
 
 def test_t1_a1_neutral_derived_fields(snapshot):
     for w in snapshot["works"]:
-        assert w["genre"] == "other"
         raw = base64.b64decode(w["emb"])
         assert raw == bytes(384)
     assert snapshot["embedding"]["dim"] == 384

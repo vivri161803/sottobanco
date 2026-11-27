@@ -142,6 +142,10 @@ Accettazione:
   Registro:
   - base: b39202f
   - caratterizzazione: `derive.py` non esiste ancora (il ticket lo crea); il comportamento della build che T4 non deve cambiare è fissato dai test congelati di T1 e T3.
+  - test congelati: 62fcb2e — build/tests/test_genres.py, test_derive.py, fake_encoder.py
+  - agy: conversation 245146e0-4040-4984-9122-a4d9f5a0ed51, status SUCCESS, esito BLOCCATO (l'agente non aveva strumenti di scrittura; corretto in 5261c13, tentativo non conteggiato)
+  - agy: tentativo 1 avviato (rilancio)
+  - agy: conversation 8b716048-bdc0-456e-9ebb-a0bf866d6396, status SUCCESS, esito DEVIAZIONE (fondata: vedi D1); i 26 test di T4 passavano, fallisce solo un test di T1. Working tree riportato a HEAD; il lavoro è salvato in `.egm/relate-hackaton/agy/T4-r1b.patch` e `T4-r1b-new/`.
 
 ## T5 · Spike sui dump reali [todo]
 
@@ -1047,3 +1051,11 @@ Accettazione:
 ## Deviazioni
 
 (compilata da implement)
+
+### D1 · T4 · Il test di T1 vuole ancora il genere `other` per tutti   [accettata]
+Il design dice: D6 e T4: ogni libro dello snapshot riceve il suo genere dai subject (con le sole parole chiave quando non c'è l'encoder).
+La realtà: il test congelato di T1 `build/tests/test_cli.py::test_t1_a1_neutral_derived_fields` controlla che tutti i libri della fixture abbiano genere `other`, il segnaposto di prima che esistessero i generi. La fixture ha subject come "Science fiction" e "Mystery", quindi con T4 quei libri diventano `scifi` e `crime` e il test fallisce.
+Proposta: togliere da quel test solo il controllo `genre == "other"` (restano i controlli sull'embedding neutro, che vale fino a T6) e lasciare la verifica dei generi ai test di T4.
+Impatto: T4 (e i ticket che dipendono da T4: T5, T6 e a cascata).
+Decisione (utente, 2026-11-27): accettata la proposta. Il design doc non cambia (D6 già prevede i generi).
+
