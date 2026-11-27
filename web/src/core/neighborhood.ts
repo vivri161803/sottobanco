@@ -24,6 +24,7 @@ export interface NeighborhoodRequest {
   seeds: string[];
   extra: string[];
   limit: number;
+  bridges?: string[];
 }
 
 function nodeType(key: string): NodeKind {
@@ -54,6 +55,12 @@ function selectKeys(graphIndex: GraphIndex, req: NeighborhoodRequest): string[] 
         seen.add(key);
         bridges.push(key);
       }
+    }
+  }
+  for (const key of req.bridges ?? []) {
+    if (!seen.has(key) && bridgeType(key) && graphIndex.indexOf(key) >= 0) {
+      seen.add(key);
+      bridges.push(key);
     }
   }
   return [...books, ...bridges];

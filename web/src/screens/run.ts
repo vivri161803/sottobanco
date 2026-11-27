@@ -7,13 +7,13 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getPendingRun, getRun, graphNeighborhood } from "../app/runController";
-import { mountGraph, type GraphHandle } from "../lib/graph-sigma";
+import { getPendingRun, getRun, graphNeighborhood, type PendingRun } from "../app/runController";
+import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
 import { buildGraphState } from "../lib/graph-state";
 import type { NeighborhoodEdge, NeighborhoodNode } from "../core/neighborhood";
 import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
-import type { Claim, Path, Recommendation, RunResult, SessionInput } from "../types";
+import type { Claim, Path, Recommendation, RunResult } from "../types";
 
 type Tab = "pixie" | "tog";
 const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
@@ -194,7 +194,7 @@ function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
   ];
 }
 
-function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: { input: SessionInput; result: Promise<RunResult> }) {
+function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: PendingRun) {
   if (!initial && pending) {
     mountRunPending(main, pending);
     return;
@@ -206,11 +206,12 @@ function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: 
   const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
   cacheBridgeLabels(result.recommendations.flatMap((r) => r.via));
   const seedIds = result.profile.seeds.map((s) => s.id);
-  const extra = [
-    ...result.recommendations.map((r) => r.book.id),
-    ...result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes.filter((k) => !bridgeType(k)))),
-  ];
+  const pathNodes = result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
+  const extra = [...result.recommendations.map((r) => r.book.id), ...pathNodes.filter((k) => !bridgeType(k))];
+  const pathBridges = pathNodes.filter((k) => bridgeType(k));
   const graph = runGraph(main);
+  const route = location.hash;
+  const current = () => location.hash === route;
 
   const recHTML = (r: Recommendation) => {
     const isSel = selected === r.rank;
@@ -281,8 +282,8 @@ function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: 
   };
   main.onkeydown = null;
   paint();
-  void graph.load(seedIds, []).then(() => graph.load(seedIds, extra)).then(paint);
-  void getBooks([...seedIds, ...extra]).then(paint);
+  void graph.load(graphNeighborhood(seedIds, extra, pathBridges)).then(() => { if (current()) paint(); });
+  void getBooks([...seedIds, ...extra]).then(() => { if (current()) paint(); });
 }
 
 const GRAPH_PANEL = `<section class="sb-run__graph" aria-label="Graph of your books">
@@ -296,18 +297,23 @@ const GRAPH_PANEL = `<section class="sb-run__graph" aria-label="Graph of your bo
 function runGraph(main: HTMLElement) {
   let data: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] } = { nodes: [], edges: [] };
   let handle: GraphHandle | null = null;
+  let view: CameraView | null = null;
   return {
-    async load(seeds: string[], extra: string[]) {
-      data = await graphNeighborhood(seeds, extra);
+    async load(source: Promise<{ nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] }>) {
+      data = await source;
       cacheBridgeLabels(data.nodes.filter((n) => n.type !== "book").map((n) => ({ id: n.key, label: n.label })));
     },
     show(opts: Parameters<typeof buildGraphState>[1]) {
-      handle?.destroy();
+      if (handle) {
+        view = handle.view() ?? view;
+        handle.destroy();
+      }
       handle = null;
       const canvas = main.querySelector<HTMLElement>(".sb-graph__canvas");
       if (!canvas || data.nodes.length === 0) return;
       handle = mountGraph(canvas, { mode: "run" });
       handle.update(buildGraphState(data, opts));
+      if (view) handle.restore(view);
     },
     zoom(target: HTMLElement): boolean {
       const which = target.closest<HTMLElement>("[data-zoom]")?.dataset.zoom;
@@ -320,11 +326,15 @@ function runGraph(main: HTMLElement) {
   };
 }
 
-function mountRunPending(main: HTMLElement, pending: { input: SessionInput; result: Promise<RunResult> }) {
+function mountRunPending(main: HTMLElement, pending: PendingRun) {
   const seedIds = pending.input.seeds.map((s) => s.id);
   const graph = runGraph(main);
+  const route = location.hash;
+  let active = true;
+  const current = () => active && location.hash === route;
   let failure: string | null = null;
   const paint = () => {
+    if (!current()) return;
     main.className = "sb-main";
     main.innerHTML = `
       <div class="sb-run">
@@ -338,9 +348,13 @@ function mountRunPending(main: HTMLElement, pending: { input: SessionInput; resu
   };
   main.onclick = (e) => { graph.zoom(e.target as HTMLElement); };
   paint();
-  void graph.load(seedIds, []).then(paint);
+  void graph.load(pending.graph).then(paint, () => undefined);
   pending.result.then(
-    (result) => { if (location.hash.startsWith(`#/run/${result.run.id}`)) mountRunResult(main, result); },
+    (result) => {
+      if (!current()) return;
+      active = false;
+      mountRunResult(main, result);
+    },
     (error: unknown) => { failure = error instanceof Error ? error.message : String(error); paint(); },
   );
 }

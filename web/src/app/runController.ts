@@ -29,9 +29,12 @@ function nextRunId(): string {
   return `run_${stamp}_${String(runCounter).padStart(2, "0")}`;
 }
 
+type Neighborhood = AlgoRequests["neighborhood"]["result"];
+
 export interface PendingRun {
   id: string;
   input: SessionInput;
+  graph: Promise<Neighborhood>;
   result: Promise<RunResult>;
 }
 
@@ -41,27 +44,27 @@ export function startPixie(input: SessionInput): PendingRun {
   const version = catalogueStatus().version;
   if (!version) throw new Error("The catalogue is not ready yet.");
   const id = nextRunId();
-  const result = ensureInit(version)
+  const seeds = input.seeds.map((s) => s.id);
+  const ready = ensureInit(version);
+  const graph = ready.then(() => algoClient().request("neighborhood", { seeds, extra: [], limit: MAX_GRAPH_BOOKS }));
+  const result = graph
+    .catch(() => undefined)
     .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id }))
     .then((run) => {
       runs.set(run.run.id, run);
       return run;
     })
     .finally(() => pending.delete(id));
-  const entry = { id, input, result };
+  const entry = { id, input, graph, result };
   pending.set(id, entry);
   return entry;
 }
 
-export async function runPixie(input: SessionInput): Promise<RunResult> {
-  return startPixie(input).result;
-}
-
-export async function graphNeighborhood(seeds: string[], extra: string[]): Promise<AlgoRequests["neighborhood"]["result"]> {
+export async function graphNeighborhood(seeds: string[], extra: string[], bridges: string[] = []): Promise<Neighborhood> {
   const version = catalogueStatus().version;
   if (!version) throw new Error("The catalogue is not ready yet.");
   await ensureInit(version);
-  return algoClient().request("neighborhood", { seeds, extra, limit: MAX_GRAPH_BOOKS });
+  return algoClient().request("neighborhood", { seeds, extra, limit: MAX_GRAPH_BOOKS, bridges });
 }
 
 export const getRun = (id: string): RunResult | undefined => runs.get(id);

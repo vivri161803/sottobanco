@@ -35,7 +35,7 @@ export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };
   encode: { payload: { text: string }; result: { vector: number[] } };
   neighborhood: {
-    payload: { seeds: string[]; extra: string[]; limit: number };
+    payload: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] };
     result: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
   };
   run: { payload: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }; result: RunResult };

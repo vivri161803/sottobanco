@@ -52,10 +52,10 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     }
     return { version, works: loaded.graphIndex.workCount };
   },
-  neighborhood: async ({ seeds, extra, limit }: { seeds: string[]; extra: string[]; limit: number }) => {
+  neighborhood: async ({ seeds, extra, limit, bridges }: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] }) => {
     if (!loaded) throw new Error("catalogue not loaded");
     const id = [...seeds].sort().join("|");
-    const result = neighborhood(loaded.graphIndex, { seeds, extra, limit }, placedBySeeds.get(id));
+    const result = neighborhood(loaded.graphIndex, { seeds, extra, limit, bridges }, placedBySeeds.get(id));
     placedBySeeds.set(id, result.nodes);
     return result;
   },

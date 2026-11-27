@@ -5,12 +5,21 @@ import { MAX_GRAPH_BOOKS } from "../core/neighborhood";
 import { edgeLook, nodeLook, type EdgeKind, type GraphMode, type NodeState } from "./graph-style";
 import type { GraphState } from "./graph-state";
 
+export interface CameraView {
+  x: number;
+  y: number;
+  ratio: number;
+  angle: number;
+}
+
 export interface GraphHandle {
   update(state: GraphState): void;
   destroy(): void;
   zoomIn(): void;
   zoomOut(): void;
   reset(): void;
+  view(): CameraView | null;
+  restore(view: CameraView): void;
 }
 
 const NODE_SCALE = 2;
@@ -103,6 +112,12 @@ export function mountGraph(el: HTMLElement, opts: { mode: "run" | "compare" }): 
     },
     reset() {
       void camera()?.animatedReset();
+    },
+    view() {
+      return camera()?.getState() ?? null;
+    },
+    restore(view) {
+      camera()?.setState(view);
     },
   };
 }
