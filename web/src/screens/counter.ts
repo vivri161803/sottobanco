@@ -3,7 +3,7 @@ import { state, hasLLM, type AlgoChoice } from "../app/state";
 import { bookById, authorName } from "../data/mock";
 import { bookView, getBooks } from "../core/labels";
 import { buildSessionInput } from "../core/session";
-import { runPixie } from "../app/runController";
+import { startPixie } from "../app/runController";
 import { catalogueStatus } from "../app/catalogue";
 import { coverHTML } from "../lib/cover";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
@@ -121,8 +121,8 @@ export function mountCounter(main: HTMLElement) {
         genres: [], exclude: state.library, graph_version: catalogueStatus().version ?? "",
         titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
       });
-      const result = await runPixie(input);
-      location.hash = `#/run/${result.run.id}?algo=pixie`;
+      const started = startPixie(input);
+      location.hash = `#/run/${started.id}?algo=pixie`;
     } catch (error) {
       running = false; runError = error instanceof Error ? error.message : String(error); render();
     }

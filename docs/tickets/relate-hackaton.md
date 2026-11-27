@@ -631,7 +631,7 @@ Accettazione:
   Registro:
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
-## T23 · Grafo sigma.js nella schermata del run [todo]
+## T23 · Grafo sigma.js nella schermata del run [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Contenuto, Prima del run, Layout, Stile), D31, D36
@@ -646,7 +646,16 @@ Accettazione:
 - T23-A3 — Dato qualsiasi run, quando il grafo si aggiorna, allora non mostra mai più di 300 libri, e i tre pulsanti di zoom ingrandiscono, rimpiccioliscono e riportano la vista.
 - T23-A4 — Data un'interazione che ridisegna la schermata, quando il grafo si rimonta, allora resta nello stesso stato senza ricalcolare il layout.
   Fuori scope: animazione delle visite (T24); vista di confronto (T43).
-  Registro: —
+  Registro:
+  - base: 0e851f2
+  - caratterizzazione: la schermata del run e il worker degli algoritmi che T23 non deve cambiare oltre al grafo sono fissati dai test congelati esistenti e da `npm run build`; nessun test in più.
+  - test congelati: c1725b3 — web/src/core/neighborhood.test.ts, web/src/lib/graph-state.test.ts, web/src/lib/graph-sigma.test.ts (interfacce: `neighborhood(graphIndex, {seeds, extra, limit}, previous?)`, `buildGraphState(nb, {seeds, rec, claim})`, `mountGraph(el, {mode})` con `update`, `destroy`, `zoomIn`, `zoomOut`, `reset`)
+  - esecutore: claude
+  - Dipendenze (D3): `sigma` 3.0.3, `graphology`, `graphology-layout-forceatlas2`, `@sigma/node-border` 3, `graphology-types`. Avevo installato sigma 4 (l'ultima), ma D31 e D36 sono scritti sull'interfaccia di sigma 3 (`nodeReducer`/`edgeReducer`, `createNodeBorderProgram`, `animatedZoom`), che in sigma 4 non esiste più (`styles`/`primitives`, `zoomIn`); anche i test congelati la usano. Fissato sigma 3.
+  - Layout: ForceAtlas2 (200 iterazioni) nel worker degli algoritmi dentro `neighborhood`; il worker ricorda le posizioni per insieme di seed, quindi la seconda chiamata (dopo il run, con i libri) tiene fermi i nodi già posizionati e parte dalla media dei vicini per i nuovi. `mountGraph` non calcola mai il layout.
+  - Flusso: `runController.startPixie` restituisce subito l'id del run; `counter.ts` apre la schermata del run senza aspettare; `run.ts` mostra seed e gruppi mentre il run gira (T23-A1) e poi la lista. Dopo ogni `render()` la schermata fa `destroy()` e `mountGraph` sul nuovo `.sb-graph__canvas` con lo stesso stato (T23-A4). Le etichette dei gruppi del grafo riempiono anche la cache di `bridgeLabel` (D34). Accanto a ogni affermazione c'è un pulsante che la seleziona: il suo gruppo si evidenzia nel grafo e il riferimento nella frase si accende.
+  - `lib/graph-svg.ts` non è ancora eliminato: lo usano la schermata del prototipo sui dati finti e `compare.ts`, che passano a sigma con T43 e T48.
+  - Prova in Chromium headless (Playwright, catalogo della fixture): onboarding, run "from my books", grafo sigma con seed, gruppi e cammini accesi, zoom; nessun errore in pagina.
 
 ## T24 · Animazione delle visite di Pixie [todo]
 

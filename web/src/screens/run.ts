@@ -7,10 +7,13 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getRun } from "../app/runController";
+import { getPendingRun, getRun, graphNeighborhood } from "../app/runController";
+import { mountGraph, type GraphHandle } from "../lib/graph-sigma";
+import { buildGraphState } from "../lib/graph-state";
+import type { NeighborhoodEdge, NeighborhoodNode } from "../core/neighborhood";
 import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
-import type { Claim, Path, Recommendation, RunResult } from "../types";
+import type { Claim, Path, Recommendation, RunResult, SessionInput } from "../types";
 
 type Tab = "pixie" | "tog";
 const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
@@ -18,6 +21,8 @@ const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", lis
 export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: string) {
   const result = runId ? getRun(runId) : undefined;
   if (result) return mountRunResult(main, result);
+  const pending = runId ? getPendingRun(runId) : undefined;
+  if (pending) return mountRunResult(main, null, pending);
   const algo = (params.get("algo") ?? "both") as "pixie" | "tog" | "both";
   const ui = { tab: (algo === "tog" || (algo === "both" && params.get("tab") === "tog") ? "tog" : "pixie") as Tab, sel: 1 as number | null, claim: "c1" as string | null, openStep: 2 };
   const recsFor = (t: Tab): MockRec[] => (t === "pixie" ? PIXIE_A : TOG_A);
@@ -189,11 +194,23 @@ function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
   ];
 }
 
-function mountRunResult(main: HTMLElement, result: RunResult) {
+function mountRunResult(main: HTMLElement, initial: RunResult | null, pending?: { input: SessionInput; result: Promise<RunResult> }) {
+  if (!initial && pending) {
+    mountRunPending(main, pending);
+    return;
+  }
+  const result = initial!;
   let selected: number | null = 1;
+  let claim: string | null = null;
   const date = result.run.started_at.slice(0, 10);
   const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
   cacheBridgeLabels(result.recommendations.flatMap((r) => r.via));
+  const seedIds = result.profile.seeds.map((s) => s.id);
+  const extra = [
+    ...result.recommendations.map((r) => r.book.id),
+    ...result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes.filter((k) => !bridgeType(k)))),
+  ];
+  const graph = runGraph(main);
 
   const recHTML = (r: Recommendation) => {
     const isSel = selected === r.rank;
@@ -202,7 +219,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
     const claimsMarkup = r.claims
       .map((c) => {
         const path = r.paths.find((p) => p.id === c.path);
-        return path ? claimHTML(c, path, false) : "";
+        return path ? `<button type="button" class="sb-note__ref" data-claim="${c.id}" aria-expanded="${claim === c.id}">${c.id.slice(1)}</button>${claimHTML(c, path, false)}` : "";
       })
       .join("");
     return `<li><article class="sb-rec" ${isSel ? 'aria-current="true"' : ""} data-rank="${r.rank}">
@@ -212,7 +229,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
         <span class="sb-rec__meta">${esc(r.book.authors.join(", "))} · ${GENRES[r.book.genre]?.label ?? GENRES.other.label}${r.book.languages.length ? ` · ${r.book.languages.map(langLabel).join(" · ")}` : ""}</span>
         <span class="sb-score" style="--v:${r.score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(r.score)}</span></span>
       </button>
-      <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, null)}</p>
+      <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, isSel ? claim : null)}</p>
       ${isSel ? `<div class="sb-rec__more">
         ${r.book.blurb ? `<p class="t-small t-muted">${esc(r.book.blurb)}</p>` : ""}
         ${why ? `<span class="sb-rec__why">Because you picked ${why}</span>` : ""}
@@ -238,7 +255,8 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
         <div class="sb-run-head__top"><span class="sc sb-eyebrow">From my books · ${esc(date)}</span><span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span></div>
         <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${result.profile.seeds.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-other)"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(s.title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
       </header>
-      <div class="sb-run" style="grid-template-columns:1fr">
+      <div class="sb-run">
+        ${GRAPH_PANEL}
         <section class="sb-run__list" aria-labelledby="list-h">
           <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">Pixie · ${formatNum(result.run.duration_ms / 1000)} s · on this device</span></div>
           <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
@@ -248,16 +266,81 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       <footer class="colophon"><span class="sc">Colophon</span><span>Everything above runs on this device — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span></span></footer>`;
   }
 
+  const paint = () => {
+    render();
+    const rec = result.recommendations.find((r) => r.rank === selected) ?? null;
+    graph.show({ seeds: seedIds, rec, claim: rec ? claim : null });
+  };
   main.onclick = (e) => {
-    const pick = (e.target as HTMLElement).closest<HTMLElement>("[data-pick]")?.dataset.pick;
-    if (pick) { const n = Number(pick); selected = selected === n ? null : n; render(); }
+    const t = e.target as HTMLElement;
+    if (graph.zoom(t)) return;
+    const ref = t.closest<HTMLElement>("[data-claim]")?.dataset.claim;
+    if (ref) { claim = claim === ref ? null : ref; paint(); return; }
+    const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick;
+    if (pick) { const n = Number(pick); selected = selected === n ? null : n; claim = null; paint(); }
   };
   main.onkeydown = null;
-  render();
-  const workKeys = [
-    ...result.profile.seeds.map((s) => s.id),
-    ...result.recommendations.map((r) => r.book.id),
-    ...result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes.filter((k) => !bridgeType(k)))),
-  ];
-  void getBooks(workKeys).then(render);
+  paint();
+  void graph.load(seedIds, []).then(() => graph.load(seedIds, extra)).then(paint);
+  void getBooks([...seedIds, ...extra]).then(paint);
+}
+
+const GRAPH_PANEL = `<section class="sb-run__graph" aria-label="Graph of your books">
+  <div class="sb-graph">
+    <div class="sb-graph__canvas"></div>
+    <div class="sb-graph__zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="reset" aria-label="Reset view">⤢</button></div>
+    <div class="sb-graph__key" aria-hidden="true"><span><span class="sb-kind sb-kind--author"></span>author</span><span><span class="sb-kind sb-kind--subject"></span>subject</span><span><span class="sb-kind sb-kind--list"></span>list</span></div>
+  </div>
+</section>`;
+
+function runGraph(main: HTMLElement) {
+  let data: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] } = { nodes: [], edges: [] };
+  let handle: GraphHandle | null = null;
+  return {
+    async load(seeds: string[], extra: string[]) {
+      data = await graphNeighborhood(seeds, extra);
+      cacheBridgeLabels(data.nodes.filter((n) => n.type !== "book").map((n) => ({ id: n.key, label: n.label })));
+    },
+    show(opts: Parameters<typeof buildGraphState>[1]) {
+      handle?.destroy();
+      handle = null;
+      const canvas = main.querySelector<HTMLElement>(".sb-graph__canvas");
+      if (!canvas || data.nodes.length === 0) return;
+      handle = mountGraph(canvas, { mode: "run" });
+      handle.update(buildGraphState(data, opts));
+    },
+    zoom(target: HTMLElement): boolean {
+      const which = target.closest<HTMLElement>("[data-zoom]")?.dataset.zoom;
+      if (!which || !handle) return false;
+      if (which === "in") handle.zoomIn();
+      else if (which === "out") handle.zoomOut();
+      else handle.reset();
+      return true;
+    },
+  };
+}
+
+function mountRunPending(main: HTMLElement, pending: { input: SessionInput; result: Promise<RunResult> }) {
+  const seedIds = pending.input.seeds.map((s) => s.id);
+  const graph = runGraph(main);
+  let failure: string | null = null;
+  const paint = () => {
+    main.className = "sb-main";
+    main.innerHTML = `
+      <div class="sb-run">
+        ${GRAPH_PANEL}
+        <section class="sb-run__list" aria-live="polite">
+          <h2 class="t-h2">${failure ? "The run did not finish." : "Walking the graph from your books…"}</h2>
+          ${failure ? `<p class="sb-alert sb-alert--error">${esc(failure)}</p>` : `<p class="t-small t-muted">${seedIds.map((id) => `<em>${esc(bookView(id).title)}</em>`).join(", ")}</p>`}
+        </section>
+      </div>`;
+    graph.show({ seeds: seedIds, rec: null, claim: null });
+  };
+  main.onclick = (e) => { graph.zoom(e.target as HTMLElement); };
+  paint();
+  void graph.load(seedIds, []).then(paint);
+  pending.result.then(
+    (result) => { if (location.hash.startsWith(`#/run/${result.run.id}`)) mountRunResult(main, result); },
+    (error: unknown) => { failure = error instanceof Error ? error.message : String(error); paint(); },
+  );
 }

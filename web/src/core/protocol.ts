@@ -1,3 +1,4 @@
+import type { NeighborhoodEdge, NeighborhoodNode } from "./neighborhood";
 import type { RunResult, SessionInput } from "../types";
 import type { PixieParams } from "../algo/pixie";
 
@@ -33,6 +34,10 @@ export interface RelateRequests {
 export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };
   encode: { payload: { text: string }; result: { vector: number[] } };
+  neighborhood: {
+    payload: { seeds: string[]; extra: string[]; limit: number };
+    result: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
+  };
   run: { payload: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }; result: RunResult };
 }
 

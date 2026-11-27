@@ -4,6 +4,7 @@ import type { GenreId, SessionInput } from "../types";
 import { loadGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { opfsStorage } from "../core/opfsStorage";
 import { runPipeline, type PipelineBook } from "../core/pipeline";
+import { neighborhood, type NeighborhoodNode } from "../core/neighborhood";
 import type { PixieParams } from "../algo/pixie";
 import { loadSnapshot } from "./snapshotFile";
 
@@ -13,6 +14,7 @@ interface SnapshotData {
 }
 
 const storage = opfsStorage();
+const placedBySeeds = new Map<string, NeighborhoodNode[]>();
 let loaded: { graphIndex: GraphIndex; url: string; data: SnapshotData | null } | null = null;
 
 function decodeEmb(emb: string): Int8Array | null {
@@ -49,6 +51,13 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       loaded = { graphIndex, url, data };
     }
     return { version, works: loaded.graphIndex.workCount };
+  },
+  neighborhood: async ({ seeds, extra, limit }: { seeds: string[]; extra: string[]; limit: number }) => {
+    if (!loaded) throw new Error("catalogue not loaded");
+    const id = [...seeds].sort().join("|");
+    const result = neighborhood(loaded.graphIndex, { seeds, extra, limit }, placedBySeeds.get(id));
+    placedBySeeds.set(id, result.nodes);
+    return result;
   },
   encode: async ({ text }: { text: string }) => {
     const { encodeQuery } = await import("../core/encoder");
