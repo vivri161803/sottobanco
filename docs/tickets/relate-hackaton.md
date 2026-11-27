@@ -42,7 +42,7 @@ Accettazione:
   - MINORE: tsconfig.worker.json riformattato su più righe; `return` dentro `finally` nel worker di check (voluto, segnala "fail" se il rilascio dello store fallisce).
   - sha finale: a899d61
 
-## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [in-corso]
+## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [fatto]
 
 Tipo: tracer bullet
 Fonte: Architettura; Il grafo › Sorgente, Perimetro, Schema, Build e consegna; Fondamenta comuni › Interfaccia degli algoritmi, Post-filtro comune, Contratto di output; Pixie › Walk di un seed q; D2, D7, D11, D26, D27, D34
@@ -59,6 +59,19 @@ Accettazione:
   Fuori scope: generi (tutti `other`), embedding, LDA, pruning e finestra variabile (lo schema dello snapshot è già completo, i campi derivati hanno valori neutri); pesi di lingua e genere, early stopping e soglia n_v di Pixie; cammini e affermazioni (la spiegazione usa la forma "Close to the books you chose, through X" di D20); libreria salvata (in T1 resta in memoria, la persistenza è T17); grafo sigma.js.
   Registro:
   - base: 4950495
+  - caratterizzazione: fatta con Chromium headless (Playwright, script nello scratchpad), non con test nel repo: le schermate toccate sono DOM e vitest gira in ambiente node. Testo di #/library, #/history, #/profile, #/settings, #/compare/a, #/states e gallery.html identico prima e dopo il ticket, nessun errore JS.
+  - test congelati: de5b559 — build/tests/test_cli.py, build/tests/fixtures/*.txt.gz, web/src/test/fixtureGraph.ts, web/src/core/{graphIndex,session,postfilter,rng,pipeline}.test.ts, web/src/algo/pixie.test.ts
+  - esecutore: claude
+  - Scelte: in T1 la finestra è fissa (2026 − max-years + 1 … 2026, default 2022–2026, versione `ol-2022-2026-v1`); embedding neutro `model: "none"`, 384 byte a zero; Pixie senza pesi, early stopping e soglia n_v (T15); post-filtro solo exclude + top-k + normalizzazione (mmr in T18). La libreria scelta nell'onboarding sta in `state.library` (in memoria, T17), separata da `state.pool` che resta ai dati finti delle schermate non ancora migrate. "By mood" e #/run/a restano sul prototipo.
+  - File in più rispetto alla tabella di Struttura del repo: `core/snapshot.ts` (tipo dello snapshot), `core/candidate.ts`, `core/workerClient.ts` (client generico dei due worker), `core/relateImport.ts` (import e ricerca, testabili in Node), `app/catalogue.ts` (avvio e stato del catalogo), `workers/snapshotFile.ts` (download e copia OPFS dello snapshot).
+  - Relate: sintassi verificata su `@relate/relate-wasm` 1.3.0 in Node: `CREATE INDEX … FOR (n:L) ON (n.key)`, `CREATE FULLTEXT INDEX … ON EACH [w.title, w.authors]` (funziona anche sulla lista degli autori), query `SEARCH w IN (FULLTEXT INDEX … FOR $q LIMIT $k) SCORE AS score`. Indice vettoriale non creato in T1 (serve dalla modalità per gusto; sintassi da fissare in T2).
+  - Il server di sviluppo di Vite serve `snapshot.json.gz` con `Content-Encoding: gzip`: il worker riconosce l'intestazione gzip e decomprime solo se serve.
+  - `web/public/data/` contiene lo snapshot dei dump di prova (4 libri), da sostituire con la build sui dump reali (T5/T9).
+  - tsconfig.json: aggiunto `"node"` ai `types` perché `fixtureGraph.ts` (congelato) usa `Buffer`.
+  - Verifica in Chromium headless (profilo pulito): import con avanzamento e "All set"; dopo il ricaricamento nessun nuovo download dello snapshot; la ricerca "ada" e "gamma" nell'onboarding trova i libri; Pixie su tre libri dà la raccomandazione con il template "Close to the books you chose, through Bruno Pen." senza richieste di dati. Unica richiesta di rete: i font di Google (T25).
+  - review: 1 IMPORTANTE (A2/A3 senza test automatici) corretto in fix(T1) con test su Relate WASM in Node (`core/relateImport.test.ts`) e su `syncCatalogue` (`app/catalogue.test.ts`); verifica OK da entrambi i revisori.
+  - MINORE (non corretti): #/run/<id> non in memoria ricade sui dati finti (persistenza in T17); senza `content-length` la barra del download salta al 100% (usare `size_bytes` di current.json); il dump delle edition si legge due volte e l'ordine delle passate differisce da D7 (works, editions, lists, editions, authors); il filtro di qualità conta i subject grezzi, non quelli distinti dopo la normalizzazione; `init` del worker degli algoritmi riceve anche `url` (D11 dice solo `version`); `"node"` nei types di tsconfig; il test del totale dell'import usa conteggi fissi della fixture; `load()` chiede `status` dopo `current.json` invece che in parallelo; cast `as CatalogueRelate` sul client.
+  - sha finale: 86659df
 
 ## T2 · Verifica di Relate WASM (spike) [todo]
 
