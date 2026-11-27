@@ -606,6 +606,7 @@ Accettazione:
   - Prova in Chromium headless (Playwright, server di sviluppo, modello vero da Hugging Face): runtime servito da `/relate-hackaton/ort/`, verso l'esterno solo `huggingface.co` e `cdn.hf.co` per il modello, nessun testo delle query nelle URL, al secondo uso nessuna richiesta nuova; primo uso circa 6 s.
   - T21-A3 (manuale, misurato da me su 20 testi, 10 query e 10 passage, in inglese e italiano): coseno tra vettore Python e vettore del browser per lo stesso testo minimo 0,9938, media 0,9962; differenza tra i coseni delle coppie di testi media 0,0059, massima 0,0204. Da giudicare dall'autore.
   - T21-A4 (manuale) resta all'autore: serve la schermata per gusto (T22) o una prova sul catalogo vero.
+  - review: 1 IMPORTANTE da entrambi (una promise rifiutata del primo download restava in cache: dopo un errore di rete l'encoder non riprovava più) e 1 IMPORTANTE di conformità (T21-A3 ha due letture: per vettore dello stesso testo passa, per coppie di testi la differenza massima è 0,0204, appena sopra 0,02; decide l'autore e la decisione va in D5). Corretti in fix(T21): l'errore azzera la promise e il tentativo dopo riparte (test nuovo `web/src/core/encoderRetry.test.ts`); D25 aggiornato con la variante `asyncify` del runtime.
 
 ## T22 · Modalità per gusto [todo]
 

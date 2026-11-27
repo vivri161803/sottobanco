@@ -19,7 +19,10 @@ function loadExtractor(): Promise<Extractor> {
     env.backends.onnx.wasm!.wasmPaths = { mjs: `${base}${ORT_RUNTIME}.mjs`, wasm: `${base}${ORT_RUNTIME}.wasm` };
     const loaded = await pipeline("feature-extraction", ENCODER_MODEL, { dtype: "q8" });
     return loaded as unknown as Extractor;
-  })();
+  })().catch((error: unknown) => {
+    extractor = null;
+    throw error;
+  });
   return extractor;
 }
 

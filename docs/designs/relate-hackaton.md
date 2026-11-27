@@ -1131,7 +1131,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: sì (persistenza e migrazione dei dati)
 
 - **D25: Il modello di embedding si scarica da Hugging Face al primo uso.**
-  `encoder.ts` usa la cache del browser di transformers.js. I file `.wasm` del runtime ONNX li copia `web/scripts/copy-ort.mjs` in `web/public/ort/` all'install, e `env.backends.onnx.wasm.wasmPaths` punta a `BASE_URL + "ort/"`. Il download manda solo la richiesta del modello, senza la query, che si incorpora in locale. README e avviso in UI lo dicono.
+  `encoder.ts` usa la cache del browser di transformers.js. I file del runtime ONNX li copia `web/scripts/copy-ort.mjs` in `web/public/ort/` all'install, e `env.backends.onnx.wasm.wasmPaths` punta a `BASE_URL + "ort/"`; senza questa impostazione transformers.js li scaricherebbe da `cdn.jsdelivr.net`. Si copia solo la variante che transformers.js 4.3 usa nel browser, `ort-wasm-simd-threaded.asyncify` (`.mjs` e `.wasm`, 27 MB) (verificato in T21). Il download manda solo la richiesta del modello, senza la query, che si incorpora in locale. README e avviso in UI lo dicono.
   Perché: il modello quantizzato pesa circa 120 MB (stima, da controllare nello spike), più del limite per file di GitHub Pages e del repo.
   Alternativa scartata: ospitare il modello nel repo, che supera i limiti di dimensione; un plugin di Vite per copiare i file, che sarebbe una dipendenza in più.
   Difficile da cambiare: sì (servizio esterno)
