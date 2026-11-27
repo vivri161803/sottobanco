@@ -484,7 +484,7 @@ Accettazione:
   Fuori scope: "mi piace" e "non mi piace" (T42); sessioni e run (T40).
   Registro: —
 
-## T18 · Risultati vari: post-filtro completo e diversità [in-corso]
+## T18 · Risultati vari: post-filtro completo e diversità [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Post-filtro comune, `mmr`; Parametri (λ, Candidati per mmr); D28 (mmr con insieme vuoto); casi di Test "`postfilter`" (meno di k, normalizzazione), "`mmr`"
@@ -507,6 +507,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation e0e20bf3-08a8-4aa5-9a86-4a3ff465dec2, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 93, build web ok). La pipeline passa a `postfilter` i vettori decodificati da `emb` nel worker; un libro senza vettore ha somiglianza 0.
   - esecutore: agy (tentativi 1)
+  - sha finale: b957593
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: i vettori stanno in una mappa del worker e non dentro `graphIndex` come dice Moduli condivisi (con la cache valida il primo run rilegge lo snapshot per libri e vettori; da spostare in `graphIndex` con T22 o T37); `DEFAULT_LAMBDA = 0.7` in `postfilter.ts` ripete il default di `pixie.ts`; il collegamento dei vettori nel worker non ha un test; non c'è un linter.
 
 ## T19 · Prove: cammini e affermazioni [todo]
 
