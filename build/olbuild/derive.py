@@ -1,0 +1,116 @@
+from collections import Counter
+from collections.abc import Callable
+
+import numpy as np
+
+from olbuild.genres import GENRES
+from olbuild.parse import normalize_label
+
+Encoder = Callable[[list[str], str], np.ndarray]
+
+QUERY_PREFIX = "query: "
+GENRE_SIMILARITY_THRESHOLD = 0.80
+SUBJECT_MERGE_THRESHOLD = 0.95
+MERGE_BLOCK_SIZE = 512
+
+GENRE_RANK: dict[str, int] = {genre.id: index for index, genre in enumerate(GENRES)}
+DESCRIBED_GENRES = [genre for genre in GENRES if genre.description]
+NORMALIZED_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
+    (genre.id, tuple(normalize_label(keyword) for keyword in genre.keywords))
+    for genre in GENRES
+    if genre.keywords
+]
+
+
+def _normalize_rows(matrix: np.ndarray) -> np.ndarray:
+    arr = np.asarray(matrix, dtype=np.float64)
+    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+    safe_norms = np.where(norms > 0, norms, 1.0)
+    return arr / safe_norms
+
+
+def keyword_genre(label: str) -> str | None:
+    normalized = normalize_label(label)
+    if not normalized:
+        return None
+    padded = f" {normalized} "
+    for genre_id, keywords in NORMALIZED_KEYWORDS:
+        for keyword in keywords:
+            if keyword and f" {keyword} " in padded:
+                return genre_id
+    return None
+
+
+def subject_genres(labels: list[str], encode: Encoder | None) -> dict[str, str | None]:
+    unique_labels = list(dict.fromkeys(labels))
+    assigned: dict[str, str | None] = {label: keyword_genre(label) for label in unique_labels}
+    unmatched = [label for label, genre in assigned.items() if genre is None]
+    if encode is None or not unmatched:
+        return assigned
+    genre_vectors = _normalize_rows(encode([genre.description for genre in DESCRIBED_GENRES], QUERY_PREFIX))
+    label_vectors = _normalize_rows(encode(unmatched, QUERY_PREFIX))
+    similarities = label_vectors @ genre_vectors.T
+    for index, label in enumerate(unmatched):
+        row = similarities[index]
+        best_index = int(np.argmax(row))
+        if float(row[best_index]) >= GENRE_SIMILARITY_THRESHOLD:
+            assigned[label] = DESCRIBED_GENRES[best_index].id
+    return assigned
+
+
+def work_genre(genres: list[str | None]) -> str:
+    counts = Counter(genre for genre in genres if genre is not None and genre != "other")
+    if not counts:
+        return "other"
+    return min(counts, key=lambda genre: (-counts[genre], GENRE_RANK.get(genre, len(GENRES))))
+
+
+class _UnionFind:
+    def __init__(self, size: int) -> None:
+        self.parent = list(range(size))
+
+    def find(self, index: int) -> int:
+        while self.parent[index] != index:
+            self.parent[index] = self.parent[self.parent[index]]
+            index = self.parent[index]
+        return index
+
+    def union(self, first: int, second: int) -> None:
+        root_a = self.find(first)
+        root_b = self.find(second)
+        if root_a != root_b:
+            self.parent[root_b] = root_a
+
+
+def merge_subjects(label_counts: dict[str, int], encode: Encoder | None) -> dict[str, tuple[str, str]]:
+    by_norm: dict[str, list[str]] = {}
+    for raw in label_counts:
+        normalized = normalize_label(raw)
+        if normalized:
+            by_norm.setdefault(normalized, []).append(raw)
+    if not by_norm:
+        return {}
+    norms = sorted(by_norm)
+    uf = _UnionFind(len(norms))
+    if encode is not None and len(norms) > 1:
+        vectors = _normalize_rows(encode(norms, QUERY_PREFIX))
+        count = len(norms)
+        for start in range(0, count, MERGE_BLOCK_SIZE):
+            end = min(start + MERGE_BLOCK_SIZE, count)
+            block = vectors[start:end] @ vectors[start:].T
+            rows, cols = np.where(block >= SUBJECT_MERGE_THRESHOLD)
+            for r, c in zip(rows.tolist(), cols.tolist()):
+                left = start + r
+                right = start + c
+                if right > left:
+                    uf.union(left, right)
+    components: dict[int, list[str]] = {}
+    for index, normalized in enumerate(norms):
+        components.setdefault(uf.find(index), []).extend(by_norm[normalized])
+    merged: dict[str, tuple[str, str]] = {}
+    for members in components.values():
+        chosen = min(members, key=lambda raw: (-label_counts[raw], raw))
+        key = f"subject:{normalize_label(chosen).replace(' ', '_')}"
+        for raw in members:
+            merged[raw] = (key, chosen)
+    return merged

@@ -1,7 +1,8 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-from olbuild.parse import OLList, Work, make_blurb, subject_key
+from olbuild.derive import Encoder, merge_subjects, subject_genres, work_genre
+from olbuild.parse import OLList, Work, make_blurb
 
 
 @dataclass
@@ -11,6 +12,7 @@ class Graph:
     subject_labels: dict[str, str]
     list_labels: dict[str, str]
     edges: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    work_genres: dict[str, str] = field(default_factory=dict)
 
     def degrees(self) -> Counter:
         counts: Counter = Counter()
@@ -26,27 +28,41 @@ def build_graph(
     author_names: dict[str, str],
     lists: list[OLList],
     edition_works: dict[str, str],
+    encode: Encoder | None = None,
 ) -> Graph:
+    label_counts: Counter[str] = Counter()
+    for wkey in sorted(works):
+        for label in works[wkey].subjects:
+            cleaned = label.strip()
+            if cleaned:
+                label_counts[cleaned] += 1
+    merged = merge_subjects(dict(label_counts), encode)
     written_by: list[tuple[str, str]] = []
     has_subject: list[tuple[str, str]] = []
-    label_votes: dict[str, Counter] = {}
+    subject_labels: dict[str, str] = {}
+    work_subjects: dict[str, list[str]] = {}
     for wkey in sorted(works):
         work = works[wkey]
         for akey in dict.fromkeys(work.author_keys):
             if akey in author_names:
                 written_by.append((wkey, akey))
-        seen: set[str] = set()
+        seen: list[str] = []
+        seen_set: set[str] = set()
         for label in work.subjects:
-            skey = subject_key(label)
-            if skey is None:
+            entry = merged.get(label.strip())
+            if entry is None:
                 continue
-            label_votes.setdefault(skey, Counter())[label.strip()] += 1
-            if skey not in seen:
-                seen.add(skey)
+            skey, slabel = entry
+            subject_labels[skey] = slabel
+            if skey not in seen_set:
+                seen_set.add(skey)
+                seen.append(skey)
                 has_subject.append((wkey, skey))
-    subject_labels = {
-        skey: sorted(votes.items(), key=lambda item: (-item[1], item[0]))[0][0]
-        for skey, votes in label_votes.items()
+        work_subjects[wkey] = seen
+    genres_by_label = subject_genres(list(dict.fromkeys(subject_labels.values())), encode)
+    work_genres = {
+        wkey: work_genre([genres_by_label[subject_labels[skey]] for skey in skeys])
+        for wkey, skeys in work_subjects.items()
     }
     in_list: list[tuple[str, str]] = []
     list_labels: dict[str, str] = {}
@@ -66,6 +82,7 @@ def build_graph(
         subject_labels=subject_labels,
         list_labels=list_labels,
         edges={"WRITTEN_BY": written_by, "HAS_SUBJECT": has_subject, "IN_LIST": sorted(in_list)},
+        work_genres=work_genres,
     )
 
 

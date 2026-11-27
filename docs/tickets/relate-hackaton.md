@@ -146,6 +146,8 @@ Accettazione:
   - agy: conversation 245146e0-4040-4984-9122-a4d9f5a0ed51, status SUCCESS, esito BLOCCATO (l'agente non aveva strumenti di scrittura; corretto in 5261c13, tentativo non conteggiato)
   - agy: tentativo 1 avviato (rilancio)
   - agy: conversation 8b716048-bdc0-456e-9ebb-a0bf866d6396, status SUCCESS, esito DEVIAZIONE (fondata: vedi D1); i 26 test di T4 passavano, fallisce solo un test di T1. Working tree riportato a HEAD; il lavoro è salvato in `.egm/relate-hackaton/agy/T4-r1b.patch` e `T4-r1b-new/`.
+  - D1 accettata: tolto il controllo `genre == "other"` dal test di T1 (776beec); ripristinato il lavoro di Antigravity, verificato da me: suite verde, test congelati invariati, nessun commento.
+  - esecutore: agy (tentativi 1)
 
 ## T5 · Spike sui dump reali [todo]
 

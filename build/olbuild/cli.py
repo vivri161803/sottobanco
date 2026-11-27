@@ -4,6 +4,7 @@ from pathlib import Path
 
 import orjson
 
+from olbuild.derive import Encoder
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
@@ -34,7 +35,7 @@ def version_name(first_year: int) -> str:
     return f"ol-{first_year}-{LAST_YEAR}-v1"
 
 
-def run_build(args: argparse.Namespace) -> int:
+def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
     paths = {kind: find_dump(args.dumps, kind) for kind in DUMP_KINDS}
     missing = [kind for kind, path in paths.items() if path is None]
     if missing:
@@ -48,7 +49,7 @@ def run_build(args: argparse.Namespace) -> int:
     works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
     wanted_authors = {a for w in works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
-    graph = build_graph(works, author_names, lists, edition_works)
+    graph = build_graph(works, author_names, lists, edition_works, encode=encode)
     current = write_snapshot(graph, version_name(first_year), args.out)
     args.stats_out.parent.mkdir(parents=True, exist_ok=True)
     args.stats_out.write_bytes(
@@ -70,10 +71,10 @@ def run_build(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, encode: Encoder | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "build":
-        return run_build(args)
+        return run_build(args, encode=encode)
     return 2
 
 

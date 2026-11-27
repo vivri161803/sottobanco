@@ -26,7 +26,10 @@ def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
         "built_at": built_at,
         "max_work_degree": max((degrees[k] for k in work_keys), default=0),
         "embedding": EMBEDDING_INFO,
-        "works": [work_record(graph.works[k], graph.author_names, NEUTRAL_GENRE, NEUTRAL_EMB) for k in work_keys],
+        "works": [
+            work_record(graph.works[k], graph.author_names, graph.work_genres.get(k, NEUTRAL_GENRE), NEUTRAL_EMB)
+            for k in work_keys
+        ],
         "authors": [{"key": k, "label": graph.author_names[k], "degree": degrees[k]} for k in sorted(graph.author_names)],
         "subjects": [{"key": k, "label": graph.subject_labels[k], "degree": degrees[k]} for k in sorted(graph.subject_labels)],
         "lists": [{"key": k, "label": graph.list_labels[k], "degree": degrees[k]} for k in sorted(graph.list_labels)],
