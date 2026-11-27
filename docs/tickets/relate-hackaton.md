@@ -298,6 +298,8 @@ Accettazione:
   - agy: conversation 82dd735b-bac4-4567-8d07-f83db402e17d, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `build/olbuild/`, test congelati invariati, nessun commento, suite verde (Python 129, web 62, test lento ok).
   - esecutore: agy (tentativi 1)
   - Il commit 3cec6bd (feat) ha svuotato per errore questo file (script del master); ripristinato in 2f7eb53 e completato nel commit successivo.
+  - Scelte dell'implementazione: `_pre_pruning_nodes` conta i subject come etichette normalizzate prima della fusione per coseno (approssimazione per eccesso del conteggio "dopo il perimetro", che con i dati reali può scegliere una candidata più stretta); `cached_encoder` e la deduplica per testo in `work_embeddings` fanno sì che nessun testo si codifichi due volte; il filtro del reading log si applica alla lettura dei works, quindi con `--reading-log` anche le statistiche dello spike valgono sul sottoinsieme del reading log.
+  - review: correttezza con 1 IMPORTANTE (D9 descriveva ancora il "campo `work.key`" del reading log), conformità OK. Corretto da me nel design doc (D9, voce Reading log) in fix(T9); nessun codice da cambiare.
 
 ## T10 · Luoghi ed epoche come subject (opzionale) [todo]
 
