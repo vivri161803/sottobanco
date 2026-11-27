@@ -2,6 +2,7 @@
 name: gr-implementer
 description: Implementa un ticket del flusso to-tickets → implement facendo passare test di accettazione già congelati. Lanciato in headless dal master Claude Code con .claude/bin/gr-agy; non fa commit e non scrive lo stato del lavoro.
 commandExecutionPolicy: sandbox
+tools: [read_file, write_file, edit_file, run_command]
 ---
 <!-- gestito da gr-workflow-init: per aggiornarlo rilancia /gr-workflow-init -->
 
