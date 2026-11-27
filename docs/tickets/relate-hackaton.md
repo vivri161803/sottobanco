@@ -210,7 +210,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: `sentence_encoder(model_name)` accetta un modello qualsiasi ma l'intestazione dichiara sempre `intfloat/multilingual-e5-small`; nessun test esegue `sentence_encoder` (il test lento costruisce l'encoder da sé); riga vuota in più a fine `derive.py`; una riga di `export.py` supera 140 caratteri; ruff non è installato, quindi il linter non è stato eseguito.
 
-## T7 · Topic e pruning del grafo [todo]
+## T7 · Topic e pruning del grafo [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Attributi derivati (Topic, Grado), Pruning; D8; casi di Test "Pruning" (primo e terzo), "Export" (snapshot)
@@ -224,7 +224,20 @@ Accettazione:
 - T7-A2 — Dato un gruppo che dopo il taglio resta con un solo libro, quando la build pota, allora anche lui cade, e la pulizia si ripete finché non cambia più nulla.
 - T7-A3 — Dato lo snapshot della fixture, quando lo si legge, allora ogni gruppo ha il suo grado e `max_work_degree` è il grado massimo tra i libri; i vettori dei topic non compaiono nello snapshot.
   Fuori scope: varianti per la valutazione (T8).
-  Registro: —
+  Registro:
+  - base: bfa17de
+  - caratterizzazione: `prune.py` non esiste ancora; il comportamento della build che T7 non deve cambiare (snapshot, generi, embedding, statistiche dello spike) è fissato dai test congelati di T1, T3, T4, T5 e T6; nessun test in più.
+  - test congelati: 8e8b8a6 — build/tests/test_prune.py (interfaccia: `olbuild.prune.prune_graph(graph, work_topics) -> Graph`; `main(argv, encode=None, vectorizer_params=None)`)
+  - Interpretazione del design: la pulizia (passi 1 e 3 di Pruning) toglie i B con un solo libro, autori compresi; gli autori sono esclusi solo dal taglio per entropia. Il passo 3 toglie anche i work rimasti senza archi.
+  - `scikit-learn` aggiunto in `pyproject.toml` (previsto da D3; era già installato come dipendenza di `sentence-transformers`).
+  - T7-A2 "la pulizia si ripete finché non cambia nulla": il taglio toglie solo Subject e List, quindi dopo la seconda pulizia il grafo è già stabile; i test verificano il punto fisso (potare di nuovo non cambia nulla).
+  - `vectorizer_params`: con `main(..., vectorizer_params=None)` valgono i parametri dei test di D39 (`min_df=1, max_df=1.0`), `python -m olbuild.cli` passa quelli di produzione di D8, come per l'encoder. Le statistiche dello spike restano sul grafo prima del pruning.
+  - agy: tentativo 1 avviato
+  - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito DEVIAZIONE (fondata: vedi D3); lavoro salvato in `.egm/relate-hackaton/agy/T7-r1.patch` e `T7-r1-new/`.
+  - D2 e D3 accettate: test aggiornati in 417734d (test di T1 con i valori del grafo potato; sette test di T3 e T4 con un libro compagno dello stesso autore; in `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored` una seconda lista con gli stessi libri, che cade lei nel taglio a pari entropia; `test_t7_a2_pruning_again_changes_nothing` sostituito da `test_t7_a2_one_pruning_leaves_no_small_group_and_no_isolated_work`). Test congelati di T7 da qui: 417734d — build/tests/test_prune.py.
+  - Nella fixture di T1 la lista `list:OL2L` (quella con il seed edition) cade nel taglio per entropia: `test_t1_a1_list_seed_edition_becomes_its_work` ora controlla che non ci sia; il seed edition → work resta coperto da `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`.
+  - Ripristinato il lavoro di Antigravity; tolto da me il ripiego silenzioso su topic uniformi quando `CountVectorizer` fallisce (non serviva a nessun test).
+  - esecutore: agy (tentativi 1)
 
 ## T8 · Liste di test e grafi di valutazione [todo]
 
@@ -1089,4 +1102,18 @@ La realtà: il test congelato di T1 `build/tests/test_cli.py::test_t1_a1_neutral
 Proposta: togliere da quel test solo il controllo `genre == "other"` (restano i controlli sull'embedding neutro, che vale fino a T6) e lasciare la verifica dei generi ai test di T4.
 Impatto: T4 (e i ticket che dipendono da T4: T5, T6 e a cascata).
 Decisione (utente, 2026-11-27): accettata la proposta. Il design doc non cambia (D6 già prevede i generi).
+
+### D2 · T7 · I test di T1 controllano il grafo non potato   [accettata]
+Il design dice: Il grafo › Pruning e D8: lo snapshot della demo è il grafo potato (pulizia dei B con un solo libro, taglio del 10% di Subject e List per entropia, pulizia).
+La realtà: i test congelati di T1 in `build/tests/test_cli.py` controllano l'elenco esatto di subject, liste, archi e conteggi della fixture senza pruning, e falliranno con T7.
+Proposta: nei test di T1 cambiare solo i valori attesi di subject, liste, archi e conteggi con quelli del grafo potato; il resto di T1 resta com'è.
+Impatto: T7 e i ticket che ne dipendono.
+Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
+
+### D3 · T7 · Test vecchi con un solo libro e test del doppio pruning   [accettata]
+Il design dice: Il grafo › Pruning e D8: lo snapshot è il grafo potato; il taglio toglie a ogni potatura il 10% di Subject e List con entropia più alta.
+La realtà: sette test congelati di T3 e T4 (`test_derive.py`: 4 test di build; `test_parse.py`: `test_t3_a2_build_excludes_out_of_window_and_keeps_edition_only`, `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`; `test_perimeter.py`: `test_t3_perimeter_build_excludes_two_subjects_and_missing_description`) usano dump con un solo libro o con gruppi a pari entropia, che dopo il pruning spariscono dallo snapshot. Il test di T7 `test_t7_a2_pruning_again_changes_nothing` pota due volte e si aspetta che la seconda non cambi nulla, ma la seconda potatura taglia di nuovo il 10%.
+Proposta: nei sette test aggiungere ai dump un secondo libro che condivide autore e subject, così il libro sotto esame sopravvive al pruning, senza cambiare cosa verificano; sostituire il test del doppio pruning con un controllo sul risultato di una sola potatura (nessun gruppo sotto 2 libri, nessun libro senza archi).
+Impatto: T7.
+Decisione (utente, 2026-11-27): accettata. Il design doc non cambia.
 

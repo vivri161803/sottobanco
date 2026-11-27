@@ -1,15 +1,17 @@
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 import orjson
 
-from olbuild.derive import Encoder, sentence_encoder
+from olbuild.derive import PROD_VECTORIZER_PARAMS, Encoder, sentence_encoder, work_topics
 from olbuild.dumps import DumpStats, find_dump
 from olbuild.export import write_snapshot
 from olbuild.graph import build_graph
 from olbuild.parse import attach_editions, fill_works, iter_works, parse_authors, parse_lists, slim_work
 from olbuild.perimeter import in_window, passes_quality
+from olbuild.prune import prune_graph
 from olbuild.spike import SPIKE_FIRST_YEAR, spike_stats
 
 LAST_YEAR = 2026
@@ -36,7 +38,11 @@ def version_name(first_year: int) -> str:
     return f"ol-{first_year}-{LAST_YEAR}-v1"
 
 
-def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
+def run_build(
+    args: argparse.Namespace,
+    encode: Encoder | None = None,
+    vectorizer_params: dict[str, Any] | None = None,
+) -> int:
     paths = {kind: find_dump(args.dumps, kind) for kind in DUMP_KINDS}
     missing = [kind for kind, path in paths.items() if path is None]
     if missing:
@@ -62,7 +68,10 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
     wanted_authors = {a for w in works.values() for a in w.author_keys}
     author_names = parse_authors(paths["authors"], wanted_authors, stats)
     graph = build_graph(works, author_names, lists, edition_works, encode=encode)
-    current = write_snapshot(graph, version_name(first_year), args.out)
+    spike = spike_stats(quality_works, early_years, lists, edition_works, graph, first_year, LAST_YEAR)
+    topics = work_topics(graph.works, vectorizer_params=vectorizer_params)
+    pruned = prune_graph(graph, topics)
+    current = write_snapshot(pruned, version_name(first_year), args.out)
     args.stats_out.parent.mkdir(parents=True, exist_ok=True)
     args.stats_out.write_bytes(
         orjson.dumps(
@@ -76,7 +85,7 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
                 "dump_rows": stats.rows,
                 "dump_rows_skipped": stats.skipped,
                 "dump_rows_skipped_by_file": stats.skipped_by_file,
-                "spike": spike_stats(quality_works, early_years, lists, edition_works, graph, first_year, LAST_YEAR),
+                "spike": spike,
             },
             option=orjson.OPT_INDENT_2,
         )
@@ -84,12 +93,16 @@ def run_build(args: argparse.Namespace, encode: Encoder | None = None) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None, encode: Encoder | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    encode: Encoder | None = None,
+    vectorizer_params: dict[str, Any] | None = None,
+) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "build":
-        return run_build(args, encode=encode)
+        return run_build(args, encode=encode, vectorizer_params=vectorizer_params)
     return 2
 
 
 if __name__ == "__main__":
-    sys.exit(main(encode=sentence_encoder()))
+    sys.exit(main(encode=sentence_encoder(), vectorizer_params=PROD_VECTORIZER_PARAMS))

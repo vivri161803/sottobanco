@@ -16,6 +16,7 @@ class Graph:
     subject_genres: dict[str, str] = field(default_factory=dict)
     work_embeddings: dict[str, str] = field(default_factory=dict)
     embedding_model: str = "none"
+    all_author_names: dict[str, str] = field(default_factory=dict)
 
     def degrees(self) -> Counter:
         counts: Counter = Counter()
@@ -85,6 +86,7 @@ def build_graph(
         subject_genres={skey: genres_by_label[label] or "other" for skey, label in subject_labels.items()},
         work_embeddings=work_embeddings(works, encode) if encode is not None else {},
         embedding_model=EMBEDDING_MODEL if encode is not None else "none",
+        all_author_names=dict(author_names),
     )
 
 

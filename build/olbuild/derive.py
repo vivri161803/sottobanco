@@ -1,8 +1,11 @@
 import base64
 from collections import Counter
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
+from sklearn.decomposition import LatentDirichletAllocation
+from sklearn.feature_extraction.text import CountVectorizer
 
 from olbuild.genres import GENRES
 from olbuild.parse import Work, normalize_label
@@ -18,6 +21,20 @@ INT8_SCALE = 127
 GENRE_SIMILARITY_THRESHOLD = 0.80
 SUBJECT_MERGE_THRESHOLD = 0.95
 MERGE_BLOCK_SIZE = 512
+LDA_TOPICS = 50
+LDA_RANDOM_STATE = 42
+PROD_VECTORIZER_PARAMS: dict[str, Any] = {
+    "stop_words": "english",
+    "min_df": 5,
+    "max_df": 0.5,
+    "max_features": 50000,
+}
+TEST_VECTORIZER_PARAMS: dict[str, Any] = {
+    "stop_words": "english",
+    "min_df": 1,
+    "max_df": 1.0,
+    "max_features": 50000,
+}
 
 GENRE_RANK: dict[str, int] = {genre.id: index for index, genre in enumerate(GENRES)}
 DESCRIBED_GENRES = [genre for genre in GENRES if genre.description]
@@ -141,6 +158,29 @@ def work_embeddings(works: dict[str, Work], encode: Encoder) -> dict[str, str]:
         for key, vector in zip(batch, vectors):
             embeddings[key] = encode_int8_base64(vector)
     return embeddings
+
+
+def topic_text(work: Work) -> str:
+    return " ".join([work.description, *work.subjects])
+
+
+def work_topics(
+    works: dict[str, Work],
+    vectorizer_params: dict[str, Any] | None = None,
+) -> dict[str, np.ndarray]:
+    if not works:
+        return {}
+    keys = sorted(works)
+    texts = [topic_text(works[key]) for key in keys]
+    params = TEST_VECTORIZER_PARAMS if vectorizer_params is None else {**PROD_VECTORIZER_PARAMS, **vectorizer_params}
+    dtm = CountVectorizer(**params).fit_transform(texts)
+    lda = LatentDirichletAllocation(
+        n_components=LDA_TOPICS,
+        learning_method="online",
+        random_state=LDA_RANDOM_STATE,
+    )
+    matrix = lda.fit_transform(dtm)
+    return {key: np.asarray(vector, dtype=np.float64) for key, vector in zip(keys, matrix)}
 
 
 def sentence_encoder(model_name: str = EMBEDDING_MODEL) -> Encoder:

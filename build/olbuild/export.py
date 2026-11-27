@@ -19,13 +19,14 @@ def embedding_info(model: str) -> dict:
 def snapshot_dict(graph: Graph, version: str, built_at: str) -> dict:
     degrees = graph.degrees()
     work_keys = sorted(graph.works)
+    work_author_names = graph.all_author_names or graph.author_names
     return {
         "version": version,
         "built_at": built_at,
         "max_work_degree": max((degrees[k] for k in work_keys), default=0),
         "embedding": embedding_info(graph.embedding_model),
         "works": [
-            work_record(graph.works[k], graph.author_names, graph.work_genres.get(k, NEUTRAL_GENRE), graph.work_embeddings.get(k, NEUTRAL_EMB))
+            work_record(graph.works[k], work_author_names, graph.work_genres.get(k, NEUTRAL_GENRE), graph.work_embeddings.get(k, NEUTRAL_EMB))
             for k in work_keys
         ],
         "authors": [{"key": k, "label": graph.author_names[k], "degree": degrees[k]} for k in sorted(graph.author_names)],
