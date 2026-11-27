@@ -3,6 +3,7 @@
 // #/library, #/history, #/profile, #/settings, #/states (with the shell).
 import { shellHTML, type NavKey } from "./shell";
 import { state } from "./state";
+import { startCatalogue } from "./catalogue";
 import { mountWelcome, mountUnsupported, isSupportedBrowser } from "../screens/welcome";
 import { mountOnboarding } from "../screens/onboarding";
 import { mountCounter } from "../screens/counter";
@@ -29,7 +30,7 @@ function route() {
     app.className = "sb-bleed";
     app.innerHTML = `<main id="view" tabindex="-1"></main>`;
     const main = document.getElementById("view")!;
-    if (page === "welcome") mountWelcome(main, { fail: params.has("fail") });
+    if (page === "welcome") mountWelcome(main);
     else if (page === "onboarding") mountOnboarding(main, params);
     else mountUnsupported(main);
   } else {
@@ -39,7 +40,7 @@ function route() {
     app.innerHTML = shellHTML(nav) + `<main id="view" class="sb-main" tabindex="-1"></main>`;
     const main = document.getElementById("view")!;
     switch (page) {
-      case "run": mountRun(main, params); break;
+      case "run": mountRun(main, params, parts[1]); break;
       case "compare": mountCompare(main); break;
       case "library": mountLibrary(main); break;
       case "history": mountHistory(main, params); break;
@@ -55,4 +56,5 @@ function route() {
 }
 
 window.addEventListener("hashchange", route);
+if (isSupportedBrowser()) void startCatalogue();
 route();

@@ -1,0 +1,171 @@
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from olbuild.dumps import DumpStats, iter_records
+
+YEAR_RE = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
+BLURB_CHARS = 300
+PLACEHOLDER_AUTHORS = {"anonymous", "unknown", "various", "collectif", "n/a"}
+
+
+@dataclass
+class Work:
+    key: str
+    title: str
+    description: str
+    subjects: list[str]
+    author_keys: list[str]
+    first_publish_year: int | None
+    years: list[int] = field(default_factory=list)
+    languages: set[str] = field(default_factory=set)
+
+    @property
+    def first_year(self) -> int | None:
+        candidates = list(self.years)
+        if self.first_publish_year is not None:
+            candidates.append(self.first_publish_year)
+        return min(candidates) if candidates else None
+
+
+@dataclass
+class OLList:
+    key: str
+    label: str
+    work_keys: list[str]
+
+
+def parse_year(value: object) -> int | None:
+    if not isinstance(value, str):
+        return None
+    match = YEAR_RE.search(value)
+    return int(match.group(1)) if match else None
+
+
+def strip_path(key: str) -> str:
+    return key.rstrip("/").rsplit("/", 1)[-1]
+
+
+def normalize_label(label: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", label)
+    ascii_only = "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
+    cleaned = re.sub(r"[^\w\s]", " ", ascii_only)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def subject_key(label: str) -> str | None:
+    normalized = normalize_label(label)
+    return f"subject:{normalized.replace(' ', '_')}" if normalized else None
+
+
+def description_text(value: object) -> str:
+    if isinstance(value, dict):
+        value = value.get("value")
+    return value.strip() if isinstance(value, str) else ""
+
+
+def make_blurb(description: str) -> str:
+    text = re.sub(r"\s+", " ", description).strip()
+    if len(text) <= BLURB_CHARS:
+        return text
+    cut = text[:BLURB_CHARS]
+    space = cut.rfind(" ")
+    return (cut[:space] if space > 0 else cut).rstrip() + "…"
+
+
+def parse_works(path: Path, stats: DumpStats) -> dict[str, Work]:
+    works: dict[str, Work] = {}
+    for record in iter_records(path, stats):
+        key = record.get("key")
+        title = record.get("title")
+        if not isinstance(key, str) or not isinstance(title, str) or not title.strip():
+            continue
+        subjects = [s for s in record.get("subjects") or [] if isinstance(s, str) and s.strip()]
+        author_keys = []
+        for entry in record.get("authors") or []:
+            author = entry.get("author") if isinstance(entry, dict) else None
+            akey = author.get("key") if isinstance(author, dict) else None
+            if isinstance(akey, str):
+                author_keys.append(f"author:{strip_path(akey)}")
+        work = Work(
+            key=strip_path(key),
+            title=title.strip(),
+            description=description_text(record.get("description")),
+            subjects=subjects,
+            author_keys=author_keys,
+            first_publish_year=parse_year(record.get("first_publish_date")),
+        )
+        works[work.key] = work
+    return works
+
+
+def attach_editions(path: Path, works: dict[str, Work], stats: DumpStats) -> None:
+    for record in iter_records(path, stats):
+        year = parse_year(record.get("publish_date"))
+        languages = [
+            strip_path(lang["key"])
+            for lang in record.get("languages") or []
+            if isinstance(lang, dict) and isinstance(lang.get("key"), str)
+        ]
+        for ref in record.get("works") or []:
+            wkey = ref.get("key") if isinstance(ref, dict) else None
+            work = works.get(strip_path(wkey)) if isinstance(wkey, str) else None
+            if work is None:
+                continue
+            if year is not None:
+                work.years.append(year)
+            work.languages.update(languages)
+
+
+def edition_to_work(path: Path, edition_keys: set[str], stats: DumpStats) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    if not edition_keys:
+        return mapping
+    for record in iter_records(path, stats):
+        key = record.get("key")
+        if not isinstance(key, str) or strip_path(key) not in edition_keys:
+            continue
+        for ref in record.get("works") or []:
+            wkey = ref.get("key") if isinstance(ref, dict) else None
+            if isinstance(wkey, str):
+                mapping[strip_path(key)] = strip_path(wkey)
+                break
+    return mapping
+
+
+def parse_authors(path: Path, wanted: set[str], stats: DumpStats) -> dict[str, str]:
+    names: dict[str, str] = {}
+    for record in iter_records(path, stats):
+        key = record.get("key")
+        name = record.get("name")
+        if not isinstance(key, str) or not isinstance(name, str):
+            continue
+        akey = f"author:{strip_path(key)}"
+        if akey in wanted and name.strip() and name.strip().lower() not in PLACEHOLDER_AUTHORS:
+            names[akey] = name.strip()
+    return names
+
+
+def parse_lists(path: Path, stats: DumpStats) -> tuple[list[OLList], set[str]]:
+    lists: list[OLList] = []
+    editions: set[str] = set()
+    for record in iter_records(path, stats):
+        key = record.get("key")
+        name = record.get("name")
+        if not isinstance(key, str):
+            continue
+        refs = []
+        for seed in record.get("seeds") or []:
+            skey = seed.get("key") if isinstance(seed, dict) else seed
+            if not isinstance(skey, str):
+                continue
+            if skey.startswith("/works/"):
+                refs.append(strip_path(skey))
+            elif skey.startswith("/books/"):
+                edition = strip_path(skey)
+                editions.add(edition)
+                refs.append(f"edition:{edition}")
+        label = name.strip() if isinstance(name, str) and name.strip() else strip_path(key)
+        lists.append(OLList(key=f"list:{strip_path(key)}", label=label, work_keys=refs))
+    return lists, editions

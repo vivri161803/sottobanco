@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sottobanco catalogue snapshot",
+  "type": "object",
+  "required": ["version", "built_at", "max_work_degree", "embedding", "works", "authors", "subjects", "lists", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "pattern": "^ol-\\d{4}-\\d{4}-v\\d+(-eval)?$"},
+    "built_at": {"type": "string", "minLength": 1},
+    "max_work_degree": {"type": "integer", "minimum": 0},
+    "embedding": {
+      "type": "object",
+      "required": ["model", "dim", "prefix_query", "prefix_passage"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {"type": "string"},
+        "dim": {"type": "integer", "minimum": 1},
+        "prefix_query": {"type": "string"},
+        "prefix_passage": {"type": "string"}
+      }
+    },
+    "works": {"type": "array", "items": {"$ref": "#/$defs/work"}},
+    "authors": {"type": "array", "items": {"$ref": "#/$defs/group"}},
+    "subjects": {"type": "array", "items": {"$ref": "#/$defs/subject"}},
+    "lists": {"type": "array", "items": {"$ref": "#/$defs/group"}},
+    "edges": {
+      "type": "object",
+      "required": ["WRITTEN_BY", "HAS_SUBJECT", "IN_LIST"],
+      "additionalProperties": false,
+      "properties": {
+        "WRITTEN_BY": {"$ref": "#/$defs/edgeList"},
+        "HAS_SUBJECT": {"$ref": "#/$defs/edgeList"},
+        "IN_LIST": {"$ref": "#/$defs/edgeList"}
+      }
+    }
+  },
+  "$defs": {
+    "genre": {
+      "enum": ["literary", "crime", "scifi", "fantasy", "romance", "horror", "historical", "nonfiction", "memoir", "poetry", "kids", "other"]
+    },
+    "work": {
+      "type": "object",
+      "required": ["key", "title", "first_year", "languages", "genre", "blurb", "authors", "emb"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string", "pattern": "^OL\\d+W$"},
+        "title": {"type": "string", "minLength": 1},
+        "first_year": {"type": "integer", "minimum": 1500, "maximum": 2099},
+        "languages": {"type": "array", "items": {"type": "string", "pattern": "^[a-z]{3}$"}},
+        "genre": {"$ref": "#/$defs/genre"},
+        "blurb": {"type": "string"},
+        "authors": {"type": "array", "items": {"type": "string"}},
+        "emb": {"type": "string", "contentEncoding": "base64"}
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["key", "label", "degree"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string", "pattern": "^(author|list):"},
+        "label": {"type": "string"},
+        "degree": {"type": "integer", "minimum": 0}
+      }
+    },
+    "subject": {
+      "type": "object",
+      "required": ["key", "label", "degree"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string", "pattern": "^subject:"},
+        "label": {"type": "string"},
+        "degree": {"type": "integer", "minimum": 0},
+        "kind": {"enum": ["subject", "place", "time"]}
+      }
+    },
+    "edgeList": {
+      "type": "array",
+      "items": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "string"}], "minItems": 2, "maxItems": 2}
+    }
+  }
+}

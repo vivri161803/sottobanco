@@ -1,6 +1,10 @@
 // New session — "the counter": by mood or from my books, then pick an algorithm.
 import { state, hasLLM, type AlgoChoice } from "../app/state";
-import { bookById, authorName, LIBRARY } from "../data/mock";
+import { bookById, authorName } from "../data/mock";
+import { bookView, getBooks } from "../core/labels";
+import { buildSessionInput } from "../core/session";
+import { runPixie } from "../app/runController";
+import { catalogueStatus } from "../app/catalogue";
 import { coverHTML } from "../lib/cover";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { esc } from "../lib/explain";
@@ -12,12 +16,17 @@ const ALGOS: { id: AlgoChoice; name: string; desc: string; meta: string; icons: 
 ];
 const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const authors = (id: string) => bookById(id).authors.map(authorName).join(", ");
+const libraryAuthors = (id: string) => bookView(id).authors.join(", ");
 
 export function mountCounter(main: HTMLElement) {
   const s = state.counter;
   const hasKey = hasLLM();
   if (!hasKey && s.algo !== "pixie") s.algo = "pixie";
   const seeds = () => (s.mode === "mood" ? s.moodSeeds : s.mineSeeds);
+  let running = false;
+  let runError: string | null = null;
+  s.mineSeeds = s.mineSeeds.filter((id) => state.library.includes(id));
+  if (!s.mineSeeds.length) s.mineSeeds = state.library.slice(0, 3);
 
   function render() {
     const list = seeds(); const w = seedWeights(list.length);
@@ -43,8 +52,9 @@ export function mountCounter(main: HTMLElement) {
       </section>
       <div class="sb-go">
         <span class="t-muted">${list.length} starting books · ${ALGOS.find((a) => a.id === s.algo)!.name} · ${needsLLM ? "the LLM will see titles and paths, not your profile" : "everything on this device"}</span>
-        <button class="sb-btn sb-btn--primary sb-btn--lg" data-action="recommend" ${list.length < MIN_SEEDS ? "disabled" : ""}>Recommend</button>
+        <button class="sb-btn sb-btn--primary sb-btn--lg" data-action="recommend" ${list.length < MIN_SEEDS || running ? "disabled" : ""}>${running ? "Recommending…" : "Recommend"}</button>
       </div>
+      ${runError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(runError)}</span></p>` : ""}
       <footer class="colophon"><span class="sc">Colophon</span><span>Everything above runs on this device — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>
       ${dialogHTML()}`;
   }
@@ -68,20 +78,20 @@ export function mountCounter(main: HTMLElement) {
   }
 
   function mineHTML(list: string[], w: number[]) {
-    const pool = LIBRARY.pool.filter((id) => !list.includes(id));
+    const pool = state.library.filter((id) => !list.includes(id));
     return `<section class="sb-mine">
       <div class="g-col">
         <h2 class="t-h3" style="font-size:1.5rem">Your library</h2>
         <div class="sb-field"><label class="sb-field__label" for="pool-q">Search your library or the catalogue</label><input id="pool-q" class="sb-input" placeholder="Title or author"></div>
-        <ul class="sb-pool">${pool.map((id) => `<li>${coverHTML(bookById(id), "sm")}<span><span class="serif" style="font-weight:500">${esc(bookById(id).title)}</span><br><span class="t-micro t-muted">${esc(authors(id))}</span></span>
+        <ul class="sb-pool">${pool.map((id) => `<li>${coverHTML(bookView(id), "sm")}<span><span class="serif" style="font-weight:500">${esc(bookView(id).title)}</span><br><span class="t-micro t-muted">${esc(libraryAuthors(id))}</span></span>
           <button class="sb-btn sb-btn--sm sb-btn--quiet" data-use="${id}" ${list.length >= MAX_SEEDS ? "disabled" : ""}><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>Use</button></li>`).join("")}</ul>
       </div>
       <div class="g-col">
         <div class="g-between"><h2 class="t-h3" style="font-size:1.5rem">Starting books, in order</h2><span class="t-small t-faint">${list.length} of 3–10 · drag or use arrow keys</span></div>
         <ol class="sb-seed-list">${list.map((id, i) => `<li class="sb-seed-row sb-seed-row--wide">
-          <button class="sb-seed-row__handle" data-move="${id}" aria-label="Move ${esc(bookById(id).title)}, position ${i + 1}. Use arrow keys."><svg width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></g></svg></button>
-          <span class="serif" style="color:var(--accent);font-size:18px">${i + 1}</span>${coverHTML(bookById(id), "sm")}
-          <span><span class="serif" style="font-weight:500">${esc(bookById(id).title)}</span><br><span class="t-micro t-muted">${esc(authors(id))}</span></span>
+          <button class="sb-seed-row__handle" data-move="${id}" aria-label="Move ${esc(bookView(id).title)}, position ${i + 1}. Use arrow keys."><svg width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></g></svg></button>
+          <span class="serif" style="color:var(--accent);font-size:18px">${i + 1}</span>${coverHTML(bookView(id), "sm")}
+          <span><span class="serif" style="font-weight:500">${esc(bookView(id).title)}</span><br><span class="t-micro t-muted">${esc(libraryAuthors(id))}</span></span>
           <span class="sb-score sb-score--accent" style="--v:${w[i] / w[0]}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(w[i])}</span></span>
           <button class="sb-link-btn" style="color:var(--ink-2)" data-remove="${id}">Remove</button></li>`).join("")}</ol>
       </div>
@@ -103,7 +113,24 @@ export function mountCounter(main: HTMLElement) {
     </dialog>`;
   }
 
-  const go = () => { location.hash = `#/run/a?algo=${s.algo}`; };
+  const runFromMyBooks = async () => {
+    running = true; runError = null; render();
+    try {
+      const input = buildSessionInput({
+        mode: "seeds", seeds: s.mineSeeds, languages: [], language_mode: state.languagesStrict ? "hard" : "soft",
+        genres: [], exclude: state.library, graph_version: catalogueStatus().version ?? "",
+        titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
+      });
+      const result = await runPixie(input);
+      location.hash = `#/run/${result.run.id}?algo=pixie`;
+    } catch (error) {
+      running = false; runError = error instanceof Error ? error.message : String(error); render();
+    }
+  };
+  const go = () => {
+    if (s.mode === "mine") { void runFromMyBooks(); return; }
+    location.hash = `#/run/a?algo=${s.algo}`;
+  };
 
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
@@ -117,6 +144,7 @@ export function mountCounter(main: HTMLElement) {
     if (use && s.mineSeeds.length < MAX_SEEDS) { s.mineSeeds = [...s.mineSeeds, use]; return render(); }
     if (t.closest("[data-action='reset']")) { s.moodSeeds = ["OL1013W", "OL1001W", "OL1004W", "OL1024W", "OL1009W"]; return render(); }
     if (t.closest("[data-action='recommend']")) {
+      if (s.mode === "mine") return go();
       if (s.algo !== "pixie" && !state.llmConsented && state.provider === "openrouter") {
         const dlg = main.querySelector<HTMLDialogElement>("#dlg-llm")!;
         dlg.onclose = () => {
@@ -138,4 +166,5 @@ export function mountCounter(main: HTMLElement) {
     main.querySelector<HTMLElement>(`[data-move="${id}"]`)?.focus();
   };
   render();
+  if (state.library.length) void getBooks(state.library).then(render);
 }

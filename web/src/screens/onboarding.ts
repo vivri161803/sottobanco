@@ -1,6 +1,6 @@
 // Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
 import { state, type Provider } from "../app/state";
-import { BOOKS, bookById, authorName } from "../data/mock";
+import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
@@ -10,23 +10,22 @@ const LANGS = ["English", "Italian", "French", "Spanish", "German"];
 
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
-  let query = "thorne";
-  let picked = ["OL1013W", "OL1004W", "OL1002W"];
+  let query = "";
+  let picked = [...state.library];
+  let results: BookView[] = [];
+  let searchTimer = 0;
+  let searchSeq = 0;
   let choice: Provider = "openrouter";
 
-  const results = () => {
-    const q = query.trim().toLowerCase();
-    return q ? BOOKS.filter((b) => b.title.toLowerCase().includes(q) || b.authors.some((a) => authorName(a).toLowerCase().includes(q))).slice(0, 5) : [];
-  };
   const chip = (on: boolean, attrs: string, label: string, extra = "") => `<button class="sb-chip sb-chip--lg" aria-pressed="${on}" ${attrs}>${extra}${label}</button>`;
 
   function stepHTML() {
     if (step === 1) return `
       <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from the last two years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
       <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
-      <ul class="sb-pool sb-pool--boxed">${results().map((b) => { const on = picked.includes(b.id); return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.map(authorName).join(", "))} · ${b.year}</span></span>
-        <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${b.id}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`; }).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>
-      <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookById(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookById(id).title)}</span></span>`).join("")}</span>
+      <ul class="sb-pool sb-pool--boxed">${results.map((b) => { const on = picked.includes(b.id); return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.join(", "))} · ${b.year}</span></span>
+        <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${b.id}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`; }).join("") || (query.trim() ? `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>` : "")}</ul>
+      <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookView(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookView(id).title)}</span></span>`).join("")}</span>
         <strong role="status" style="color:${picked.length >= 3 ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
     if (step === 2) return `
       <div class="sb-onb__intro"><h1 class="t-h1">Languages you read in</h1><p class="t-muted">Pick one or more. The catalogue has books in many languages; I'll lean towards these.</p></div>
@@ -74,10 +73,32 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { choice = llm; return render(); }
     if (t.closest("[data-action='finish']")) {
       state.provider = choice; state.onboarded = true;
-      state.pool = [...new Set([...picked, ...state.pool])];
+      state.library = [...picked];
       location.hash = "#/new";
     }
   };
-  main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "onb-q") { query = t.value; const pos = t.selectionStart; render(); const el = main.querySelector<HTMLInputElement>("#onb-q")!; el.focus(); el.setSelectionRange(pos, pos); } };
+  const renderKeepingFocus = () => {
+    const input = main.querySelector<HTMLInputElement>("#onb-q");
+    const focused = input !== null && document.activeElement === input;
+    const pos = input?.selectionStart ?? null;
+    render();
+    const el = main.querySelector<HTMLInputElement>("#onb-q");
+    if (el && focused) { el.focus(); el.setSelectionRange(pos, pos); }
+  };
+  const search = async () => {
+    const seq = ++searchSeq;
+    const found = query.trim() ? await searchBooks(query, 5).catch(() => []) : [];
+    if (seq !== searchSeq) return;
+    results = found;
+    renderKeepingFocus();
+  };
+  main.oninput = (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.id !== "onb-q") return;
+    query = t.value;
+    clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => { void search(); }, 200);
+  };
   render();
+  void getBooks(picked).then(renderKeepingFocus);
 }

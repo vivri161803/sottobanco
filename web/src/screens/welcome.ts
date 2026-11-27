@@ -1,8 +1,9 @@
 // First launch: download the catalogue snapshot, import it, build the search indexes. Also the unsupported-browser screen.
 import { state } from "../app/state";
+import { catalogueStatus, onCatalogueChange, retryCatalogue, startCatalogue } from "../app/catalogue";
+import { esc } from "../lib/explain";
 
 const PHASES = ["Downloading the catalogue", "Setting the catalogue up on your device", "Preparing search"];
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function isSupportedBrowser(): boolean {
   const brands = (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands ?? [];
@@ -24,36 +25,37 @@ export function mountUnsupported(main: HTMLElement) {
     </section>`;
 }
 
-export function mountWelcome(main: HTMLElement, opts: { fail?: boolean } = {}) {
-  let t = reduced() ? 300 : 0; let timer = 0; let failed = false;
+export function mountWelcome(main: HTMLElement) {
   main.className = "sb-welcome";
+  const mb = (bytes: number) => Math.max(1, Math.round(bytes / 1_000_000));
   const render = () => {
-    const done = t >= 300;
+    const status = catalogueStatus();
+    const current = status.current;
+    const failed = status.error !== null;
+    const done = status.ready;
+    const values = [status.progress.download, status.progress.import, status.progress.index];
+    const firstOpen = values.findIndex((v) => v < 100);
+    const meta = current ? `${esc(current.version)} · ${mb(current.size_bytes)} MB · ${current.works.toLocaleString("en")} books` : status.version ? esc(status.version) : "";
     main.innerHTML = `${head}
       <p class="sb-welcome__lede">I'm downloading the catalogue once. After that Sottobanco works offline, and your library, profile and history never leave this device.</p></header>
       <section class="sb-welcome__card" aria-labelledby="dl">
-        <div class="g-between"><h2 id="dl" class="sc">The catalogue</h2><span class="t-micro t-mono t-muted">ol-2025-2026-v1 · 38 MB · 41,206 books</span></div>
+        <div class="g-between"><h2 id="dl" class="sc">The catalogue</h2><span class="t-micro t-mono t-muted">${meta}</span></div>
         <ol class="sb-phases">${PHASES.map((label, i) => {
-          const pct = Math.max(0, Math.min(100, t - i * 100)); const state = pct >= 100 ? "done" : pct > 0 ? "active" : "waiting";
-          const status = state === "done" ? "done" : state === "active" ? (i === 0 ? `${Math.round(pct * 0.38)} MB` : `${pct}%`) : "waiting";
-          return `<li class="sb-phase" data-state="${failed && state === "active" ? "error" : state}"><span class="sb-phase__dot" aria-hidden="true"></span>
+          const pct = done ? 100 : values[i]; const phase = pct >= 100 ? "done" : i === firstOpen ? "active" : "waiting";
+          const shown = phase === "done" ? "done" : phase === "active" ? (i === 0 && current ? `${Math.round((pct / 100) * mb(current.size_bytes))} MB` : `${pct}%`) : "waiting";
+          return `<li class="sb-phase" data-state="${failed && phase === "active" ? "error" : phase}"><span class="sb-phase__dot" aria-hidden="true"></span>
             <span class="sb-phase__body"><span class="sb-phase__label">${label}</span><span class="sb-phase__track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></span>
-            <span class="sb-phase__status">${status}</span></li>`;
+            <span class="sb-phase__status">${shown}</span></li>`;
         }).join("")}</ol>
-        ${failed ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">The download stopped at ${Math.round(t * 0.38)} MB.</span><span class="sb-alert__text">Check your connection. I'll pick up from where it stopped, not from the start.</span><span><button class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span></span></div>`
+        ${failed ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">The catalogue could not be set up.</span><span class="sb-alert__text">${esc(status.error ?? "")} Check your connection and try again.</span><span><button class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span></span></div>`
           : done ? `<div class="sb-welcome__done" role="status"><span class="g-inline serif" style="font-size:1.125rem"><span class="sb-icon sb-icon--24 sb-icon--on-device"></span>All set. Everything you need is on this device.</span><a class="sb-btn sb-btn--primary sb-btn--lg" href="#/onboarding">Continue</a></div>`
           : `<p class="t-small t-faint" role="status">You can leave this tab open; it takes about a minute on a normal connection.</p>`}
       </section>
       <p class="t-small t-faint" style="text-align:center">Sottobanco works in Chrome.</p>`;
   };
-  const tick = () => {
-    t = Math.min(300, t + 2);
-    if (opts.fail && t >= 42 && !failed) { failed = true; clearInterval(timer); }
-    if (t >= 300) { clearInterval(timer); state.catalogueReady = true; }
-    render();
-  };
-  main.onclick = (e) => { if ((e.target as HTMLElement).closest("[data-action='retry']")) { failed = false; opts.fail = false; timer = window.setInterval(tick, 60); render(); } };
+  main.onclick = (e) => { if ((e.target as HTMLElement).closest("[data-action='retry']")) { void retryCatalogue(); render(); } };
+  const stop = onCatalogueChange(() => { if (catalogueStatus().ready) state.catalogueReady = true; render(); });
+  window.addEventListener("hashchange", stop, { once: true });
+  void startCatalogue();
   render();
-  if (t < 300) timer = window.setInterval(tick, 60); else state.catalogueReady = true;
-  window.addEventListener("hashchange", () => clearInterval(timer), { once: true });
 }

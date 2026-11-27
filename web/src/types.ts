@@ -1,10 +1,12 @@
 // Types matching the run JSON contract (prompt, section 8).
 
+export type RunResult = Run;
+
 export type GenreId =
   | "literary" | "crime" | "scifi" | "fantasy" | "romance" | "horror"
   | "historical" | "nonfiction" | "memoir" | "poetry" | "kids" | "other";
 
-export type Lang = "ita" | "eng";
+export type Lang = string;
 export type Algo = "pixie" | "tog";
 export type NodeKind = "book" | "author" | "subject" | "list";
 export type ClaimKind = "same_author" | "shared_subject" | "same_list" | "indirect";
@@ -12,8 +14,8 @@ export type ClaimKind = "same_author" | "shared_subject" | "same_list" | "indire
 export interface Book {
   id: string;            // es. "OL111W"
   title: string;
-  authors: string[];     // author ids
-  year: 2025 | 2026;
+  authors: string[];
+  year: number;
   languages: Lang[];
   genre: GenreId;
   blurb: string;
@@ -25,7 +27,7 @@ export interface Bridge { id: string; kind: Exclude<NodeKind, "book">; label: st
 
 export interface Seed { id: string; title: string; rank: number; w: number; }
 
-export interface Path { id: string; seed: string; nodes: string[]; }
+export interface Path { id: string; seed: string; nodes: string[]; weight: number; }
 
 export interface Claim {
   id: string; kind: ClaimKind; seed: string; via: string; path: string; hint: string;
@@ -42,6 +44,7 @@ export interface Recommendation {
   rank: number;
   book: Pick<Book, "id" | "title" | "languages" | "genre" | "blurb"> & { authors: string[] };
   score: number;
+  raw_score: number;
   seeds: { id: string; share: number }[];
   via: { id: string; type: Bridge["kind"]; label: string; count: number }[];
   paths: Path[];
@@ -55,12 +58,36 @@ export interface Run {
   run: {
     id: string; algo: Algo; graph_version: string;
     params: Record<string, number>;
+    started_at: string;
     duration_ms: number;
     llm: { used: boolean; model: string | null; calls: number };
   };
   profile: { seeds: Seed[]; languages: Lang[]; language_mode: "soft" | "hard"; genres: GenreId[] };
   recommendations: Recommendation[];
-  trace: { kind: "pixie"; steps_total: number; early_stopped: boolean } | { kind: "tog"; steps: ToGStep[] };
+  trace: { kind: "pixie"; steps_total: number; steps_per_seed: Record<string, number>; early_stopped: boolean } | { kind: "tog"; steps: ToGStep[] };
 }
 
 export type PrivacyState = "device" | "remote" | "local-llm";
+
+export interface SessionSeed { id: string; rank: number; w: number; }
+
+export interface SessionInput {
+  mode: "taste" | "seeds";
+  query?: string;
+  query_vector?: number[];
+  seeds: SessionSeed[];
+  languages: Lang[];
+  language_mode: "soft" | "hard";
+  genres: GenreId[];
+  exclude: string[];
+  intent: string;
+  graph_version: string;
+}
+
+export interface Candidate {
+  id: string;
+  score: number;
+  seedWeight: Record<string, number>;
+  via: Record<string, number>;
+  paths: Path[];
+}

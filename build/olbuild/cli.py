@@ -1,0 +1,82 @@
+import argparse
+import sys
+from pathlib import Path
+
+import orjson
+
+from olbuild.dumps import DumpStats, find_dump
+from olbuild.export import write_snapshot
+from olbuild.graph import build_graph
+from olbuild.parse import attach_editions, edition_to_work, parse_authors, parse_lists, parse_works
+from olbuild.perimeter import in_window, passes_quality
+
+LAST_YEAR = 2026
+DUMP_KINDS = ("works", "editions", "authors", "lists")
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="olbuild")
+    sub = parser.add_subparsers(dest="command", required=True)
+    build = sub.add_parser("build")
+    build.add_argument("--dumps", type=Path, required=True)
+    build.add_argument("--out", type=Path, required=True)
+    build.add_argument("--rl-out", type=Path, required=True)
+    build.add_argument("--stats-out", type=Path, default=Path("out/stats.json"))
+    build.add_argument("--node-limit", type=int, default=80000)
+    build.add_argument("--max-years", type=int, default=5)
+    build.add_argument("--size-limit", type=float, default=40)
+    build.add_argument("--reading-log", type=Path)
+    build.add_argument("--with-places", action="store_true")
+    return parser.parse_args(argv)
+
+
+def version_name(first_year: int) -> str:
+    return f"ol-{first_year}-{LAST_YEAR}-v1"
+
+
+def run_build(args: argparse.Namespace) -> int:
+    paths = {kind: find_dump(args.dumps, kind) for kind in DUMP_KINDS}
+    missing = [kind for kind, path in paths.items() if path is None]
+    if missing:
+        print(f"missing dumps in {args.dumps}: {', '.join(missing)}", file=sys.stderr)
+        return 2
+    stats = DumpStats()
+    first_year = LAST_YEAR - args.max_years + 1
+    works = {k: w for k, w in parse_works(paths["works"], stats).items() if passes_quality(w)}
+    attach_editions(paths["editions"], works, stats)
+    works = {k: w for k, w in works.items() if in_window(w, first_year, LAST_YEAR)}
+    lists, list_editions = parse_lists(paths["lists"], stats)
+    edition_works = edition_to_work(paths["editions"], list_editions, stats)
+    wanted_authors = {a for w in works.values() for a in w.author_keys}
+    author_names = parse_authors(paths["authors"], wanted_authors, stats)
+    graph = build_graph(works, author_names, lists, edition_works)
+    current = write_snapshot(graph, version_name(first_year), args.out)
+    args.stats_out.parent.mkdir(parents=True, exist_ok=True)
+    args.stats_out.write_bytes(
+        orjson.dumps(
+            {
+                "version": current["version"],
+                "window": [first_year, LAST_YEAR],
+                "works": current["works"],
+                "nodes": current["nodes"],
+                "edges": current["edges"],
+                "snapshot_bytes": current["size_bytes"],
+                "dump_rows": stats.rows,
+                "dump_rows_skipped": stats.skipped,
+                "dump_rows_skipped_by_file": stats.skipped_by_file,
+            },
+            option=orjson.OPT_INDENT_2,
+        )
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    if args.command == "build":
+        return run_build(args)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

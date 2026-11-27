@@ -17,3 +17,5 @@ export const GENRES: Record<GenreId, { label: string; cssVar: string }> = {
 };
 
 export const LANG_LABEL = { ita: "IT", eng: "EN" } as const;
+
+export const langLabel = (code: string): string => (LANG_LABEL as Record<string, string>)[code] ?? code.toUpperCase();

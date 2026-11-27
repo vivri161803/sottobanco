@@ -42,7 +42,7 @@ Accettazione:
   - MINORE: tsconfig.worker.json riformattato su più righe; `return` dentro `finally` nel worker di check (voluto, segnala "fail" se il rilascio dello store fallisce).
   - sha finale: a899d61
 
-## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [todo]
+## T1 · Tracer bullet: dai dump al primo consiglio di Pixie [in-corso]
 
 Tipo: tracer bullet
 Fonte: Architettura; Il grafo › Sorgente, Perimetro, Schema, Build e consegna; Fondamenta comuni › Interfaccia degli algoritmi, Post-filtro comune, Contratto di output; Pixie › Walk di un seed q; D2, D7, D11, D26, D27, D34
@@ -57,7 +57,8 @@ Accettazione:
 - T1-A3 — Dato il catalogo caricato, quando nell'onboarding si cerca una parola del titolo o dell'autore, allora compaiono i libri corrispondenti del catalogo, con titolo e autore, e si possono aggiungere alla libreria.
 - T1-A4 — Dati tre libri della libreria scelti come seed in "From my books", quando si lancia Pixie, allora la schermata del run mostra fino a 10 libri, nessuno dei quali è un seed, ognuno con titolo, autori e una spiegazione a template in inglese, senza nessuna richiesta di rete.
   Fuori scope: generi (tutti `other`), embedding, LDA, pruning e finestra variabile (lo schema dello snapshot è già completo, i campi derivati hanno valori neutri); pesi di lingua e genere, early stopping e soglia n_v di Pixie; cammini e affermazioni (la spiegazione usa la forma "Close to the books you chose, through X" di D20); libreria salvata (in T1 resta in memoria, la persistenza è T17); grafo sigma.js.
-  Registro: —
+  Registro:
+  - base: 4950495
 
 ## T2 · Verifica di Relate WASM (spike) [todo]
 

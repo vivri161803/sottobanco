@@ -1,17 +1,22 @@
 // Run and results: graph on the left (~55%), the ten books on the right, notebook under the graph for ToG.
 import { state } from "../app/state";
 import { bookById, authorName, SESSION_A } from "../data/mock";
-import { GENRES, LANG_LABEL } from "../data/genres";
+import { GENRES, langLabel } from "../data/genres";
 import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockRec } from "../data/session-a";
 import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
+import { getRun } from "../app/runController";
+import { bookView, getBooks } from "../core/labels";
+import type { Recommendation, RunResult } from "../types";
 
 type Tab = "pixie" | "tog";
 const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
 
-export function mountRun(main: HTMLElement, params: URLSearchParams) {
+export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: string) {
+  const result = runId ? getRun(runId) : undefined;
+  if (result) return mountRunResult(main, result);
   const algo = (params.get("algo") ?? "both") as "pixie" | "tog" | "both";
   const ui = { tab: (algo === "tog" || (algo === "both" && params.get("tab") === "tog") ? "tog" : "pixie") as Tab, sel: 1 as number | null, claim: "c1" as string | null, openStep: 2 };
   const recsFor = (t: Tab): MockRec[] => (t === "pixie" ? PIXIE_A : TOG_A);
@@ -90,7 +95,7 @@ export function mountRun(main: HTMLElement, params: URLSearchParams) {
       <span class="sb-rec__rank">${r.rank}</span>${coverHTML(b, "sm")}
       <button class="sb-rec__pick" data-pick="${r.rank}" aria-expanded="${isSel}">
         <span class="sb-rec__title">${esc(b.title)}</span>
-        <span class="sb-rec__meta">${esc(b.authors.map(authorName).join(", "))} · ${GENRES[b.genre].label} · ${b.languages.map((l) => LANG_LABEL[l]).join(" · ")}</span>
+        <span class="sb-rec__meta">${esc(b.authors.map(authorName).join(", "))} · ${GENRES[b.genre].label} · ${b.languages.map(langLabel).join(" · ")}</span>
         <span class="sb-score" style="--v:${r.score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(r.score)}</span></span>
       </button>
       <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, isSel ? ui.claim : null)}</p>
@@ -144,4 +149,68 @@ export function mountRun(main: HTMLElement, params: URLSearchParams) {
     main.querySelector<HTMLElement>(`[data-pick="${n}"]`)?.focus();
   };
   render();
+}
+
+const COUNT_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+const listPhrase = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+function mountRunResult(main: HTMLElement, result: RunResult) {
+  let selected: number | null = 1;
+  const date = result.run.started_at.slice(0, 10);
+  const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
+
+  const recHTML = (r: Recommendation) => {
+    const isSel = selected === r.rank;
+    const cover = { title: r.book.title, authors: r.book.authors, year: bookView(r.book.id).year, genre: r.book.genre };
+    const why = listPhrase(r.seeds.map((s) => `<em>${esc(seedTitle(s.id))}</em>`));
+    return `<li><article class="sb-rec" ${isSel ? 'aria-current="true"' : ""} data-rank="${r.rank}">
+      <span class="sb-rec__rank">${r.rank}</span>${coverHTML(cover, "sm")}
+      <button class="sb-rec__pick" data-pick="${r.rank}" aria-expanded="${isSel}">
+        <span class="sb-rec__title">${esc(r.book.title)}</span>
+        <span class="sb-rec__meta">${esc(r.book.authors.join(", "))} · ${GENRES[r.book.genre]?.label ?? GENRES.other.label}${r.book.languages.length ? ` · ${r.book.languages.map(langLabel).join(" · ")}` : ""}</span>
+        <span class="sb-score" style="--v:${r.score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(r.score)}</span></span>
+      </button>
+      <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, null)}</p>
+      ${isSel ? `<div class="sb-rec__more">
+        ${r.book.blurb ? `<p class="t-small t-muted">${esc(r.book.blurb)}</p>` : ""}
+        ${why ? `<span class="sb-rec__why">Because you picked ${why}</span>` : ""}
+        <div class="g-between" style="align-items:center"><span class="sb-badge sb-badge--template">from the graph · template</span></div>
+      </div>` : ""}
+    </article></li>`;
+  };
+
+  const techHTML = () => {
+    const trace = result.trace;
+    const steps = trace.kind === "pixie" ? `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}` : "";
+    const params = Object.entries(result.run.params).map(([k, v]) => `${k}=${v}`).join(" ");
+    const rows: [string, string][] = [["algo", result.run.algo], ["params", params], ["steps", steps], ["duration", `${Math.round(result.run.duration_ms)} ms`], ["LLM", "none"], ["catalogue", result.run.graph_version]];
+    return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
+  };
+
+  function render() {
+    const recs = result.recommendations;
+    main.className = "sb-main";
+    main.innerHTML = `
+      <header class="sb-run-head">
+        <div class="sb-run-head__top"><span class="sc sb-eyebrow">From my books · ${esc(date)}</span><span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span></div>
+        <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${result.profile.seeds.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-other)"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(s.title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
+      </header>
+      <div class="sb-run" style="grid-template-columns:1fr">
+        <section class="sb-run__list" aria-labelledby="list-h">
+          <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">Pixie · ${formatNum(result.run.duration_ms / 1000)} s · on this device</span></div>
+          <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
+          ${techHTML()}
+        </section>
+      </div>
+      <footer class="colophon"><span class="sc">Colophon</span><span>Everything above runs on this device — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span></span></footer>`;
+  }
+
+  main.onclick = (e) => {
+    const pick = (e.target as HTMLElement).closest<HTMLElement>("[data-pick]")?.dataset.pick;
+    if (pick) { const n = Number(pick); selected = selected === n ? null : n; render(); }
+  };
+  main.onkeydown = null;
+  render();
+  void getBooks(result.recommendations.map((r) => r.book.id)).then(render);
 }

@@ -1,0 +1,97 @@
+import type { GenreId, Recommendation, RunResult, SessionInput } from "../types";
+import type { GraphIndex } from "./graphIndex";
+import { bridgeType } from "./snapshot";
+import { postfilter } from "./postfilter";
+import { nearbyExplanation } from "./explainer";
+import { runPixie, type PixieParams } from "../algo/pixie";
+
+export interface PipelineBook {
+  id: string;
+  title: string;
+  authors: string[];
+  languages: string[];
+  genre: GenreId;
+  blurb: string;
+}
+
+export interface PipelineContext {
+  graphIndex: GraphIndex;
+  books: (keys: string[]) => PipelineBook[];
+  now?: () => number;
+}
+
+function viaEntries(via: Record<string, number>, graph: GraphIndex): Recommendation["via"] {
+  return Object.entries(via)
+    .flatMap(([id, count]) => {
+      const type = bridgeType(id);
+      return type ? [{ id, type, label: graph.label(graph.indexOf(id)), count }] : [];
+    })
+    .sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1));
+}
+
+function contributingSeeds(seedWeight: Record<string, number>, tau: number): Recommendation["seeds"] {
+  const total = Object.values(seedWeight).reduce((a, b) => a + b, 0);
+  if (total <= 0) return [];
+  const shares = Object.entries(seedWeight)
+    .map(([id, w]) => ({ id, share: w / total }))
+    .sort((a, b) => b.share - a.share);
+  const kept = shares.filter((s) => s.share >= tau);
+  return kept.length ? kept : shares.slice(0, 1);
+}
+
+export function runPipeline(
+  input: SessionInput,
+  algo: "pixie",
+  params: PixieParams,
+  runId: string,
+  ctx: PipelineContext,
+): RunResult {
+  const now = ctx.now ?? (() => Date.now());
+  const startedAt = now();
+  const { candidates, trace } = runPixie(input, { graphIndex: ctx.graphIndex }, params);
+  const ranked = postfilter(candidates, { exclude: input.exclude, k: params.k });
+  const books = new Map(ctx.books([...input.seeds.map((s) => s.id), ...ranked.map((c) => c.id)]).map((b) => [b.id, b]));
+
+  const recommendations: Recommendation[] = ranked.map((c, i) => {
+    const book = books.get(c.id);
+    const via = viaEntries(c.via, ctx.graphIndex);
+    return {
+      rank: i + 1,
+      book: {
+        id: c.id,
+        title: book?.title ?? ctx.graphIndex.label(ctx.graphIndex.indexOf(c.id)),
+        authors: book?.authors ?? [],
+        languages: book?.languages ?? [],
+        genre: book?.genre ?? "other",
+        blurb: book?.blurb ?? "",
+      },
+      score: c.score,
+      raw_score: c.raw_score,
+      seeds: contributingSeeds(c.seedWeight, params.tau),
+      via,
+      paths: [],
+      claims: [],
+      explanation: nearbyExplanation(via[0]?.label ?? "the catalogue"),
+    };
+  });
+
+  return {
+    run: {
+      id: runId,
+      algo,
+      graph_version: ctx.graphIndex.version,
+      params: { ...params },
+      started_at: new Date(startedAt).toISOString(),
+      duration_ms: Math.max(0, now() - startedAt),
+      llm: { used: false, model: null, calls: 0 },
+    },
+    profile: {
+      seeds: input.seeds.map((s) => ({ id: s.id, title: books.get(s.id)?.title ?? s.id, rank: s.rank, w: s.w })),
+      languages: input.languages,
+      language_mode: input.language_mode,
+      genres: input.genres,
+    },
+    recommendations,
+    trace,
+  };
+}

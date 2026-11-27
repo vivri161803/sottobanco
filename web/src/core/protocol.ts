@@ -1,0 +1,41 @@
+import type { RunResult, SessionInput } from "../types";
+import type { PixieParams } from "../algo/pixie";
+
+export interface Request<T extends string = string, P = unknown> {
+  id: number;
+  type: T;
+  payload: P;
+}
+
+export type Response<R = unknown> = { id: number; ok: true; result: R } | { id: number; ok: false; error: string };
+
+export interface WorkerEvent<T extends string = string, P = unknown> {
+  type: T;
+  payload: P;
+}
+
+export type ImportPhase = "download" | "import" | "index";
+
+export interface ImportProgress {
+  phase: ImportPhase;
+  done: number;
+  total: number;
+}
+
+export interface RelateRequests {
+  status: { payload: Record<string, never>; result: { version: string | null } };
+  import: { payload: { version: string; url: string }; result: { version: string } };
+  query: { payload: { cypher: string; params?: Record<string, unknown> }; result: Record<string, unknown>[] };
+  write: { payload: { cypher: string; params?: Record<string, unknown> }; result: Record<string, unknown>[] };
+  searchText: { payload: { text: string; k: number }; result: { key: string; score: number }[] };
+}
+
+export interface AlgoRequests {
+  init: { payload: { version: string; url: string }; result: { version: string; works: number } };
+  run: { payload: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }; result: RunResult };
+}
+
+export type RelateEvent = WorkerEvent<"importProgress", ImportProgress>;
+
+export const isResponse = (data: unknown): data is Response =>
+  typeof data === "object" && data !== null && "id" in data && "ok" in data;
