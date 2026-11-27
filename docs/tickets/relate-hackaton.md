@@ -444,6 +444,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation d14faf9e-e990-4102-9707-317c3839e590, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/algo/pixie.ts`, test congelati invariati, nessun commento, suite verde (vitest 81, build web ok, Python 132).
   - esecutore: agy (tentativi 1)
+  - review: correttezza con 1 IMPORTANTE (la walk di un seed senza vicini non termina); conformità OK. Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation d14faf9e-e990-4102-9707-317c3839e590, status SUCCESS, esito FATTO; verificato da me: una walk senza passi ferma il seed; test congelati invariati, suite verde.
 
 ## T16 · Preferenze di lingua e genere [todo]
 

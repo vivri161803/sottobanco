@@ -117,6 +117,7 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
     while (steps < budget && reached < params.n_p) {
       let current = start;
       const length = walkLength(rand, params.alpha);
+      const before = steps;
       for (let l = 0; l < length && steps < budget && reached < params.n_p; l++) {
         const bridges = graph.neighbors(current);
         if (bridges.length === 0) break;
@@ -134,6 +135,7 @@ export function runPixie(input: SessionInput, ctx: { graphIndex: GraphIndex }, p
         bridgeCounts.set(bridge, (bridgeCounts.get(bridge) ?? 0) + 1);
         current = next;
       }
+      if (steps === before) break;
     }
     if (steps < budget && reached >= params.n_p) earlyStopped = true;
     const seedVisits: Record<string, number> = {};
