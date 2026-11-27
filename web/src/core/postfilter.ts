@@ -1,18 +1,34 @@
 import type { Candidate } from "../types";
+import { mmr } from "./mmr";
 
 export interface PostfilterOptions {
   exclude: string[];
   k: number;
+  lambda?: number;
+  vectors?: (id: string) => ArrayLike<number> | undefined;
 }
 
 export type RankedCandidate = Candidate & { raw_score: number };
 
+const DEFAULT_LAMBDA = 0.7;
+
 export function postfilter(candidates: Candidate[], opts: PostfilterOptions): RankedCandidate[] {
+  const k = Math.max(0, opts.k);
+  if (k === 0) return [];
   const excluded = new Set(opts.exclude);
   const kept = candidates
     .filter((c) => !excluded.has(c.id))
-    .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .slice(0, Math.max(0, opts.k));
-  const max = kept.length ? kept[0].score : 0;
-  return kept.map((c) => ({ ...c, raw_score: c.score, score: max > 0 ? c.score / max : 0 }));
+    .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (kept.length === 0) return [];
+  const max = kept[0].score;
+  const normalize = (c: Candidate): RankedCandidate => ({
+    ...c,
+    raw_score: c.score,
+    score: max > 0 ? c.score / max : 0,
+  });
+  if (!opts.vectors) {
+    return kept.slice(0, k).map(normalize);
+  }
+  const pool = kept.slice(0, 3 * k).map(normalize);
+  return mmr(pool, opts.vectors, { k, lambda: opts.lambda ?? DEFAULT_LAMBDA });
 }

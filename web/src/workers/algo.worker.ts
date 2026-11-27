@@ -7,37 +7,59 @@ import { runPipeline, type PipelineBook } from "../core/pipeline";
 import type { PixieParams } from "../algo/pixie";
 import { loadSnapshot } from "./snapshotFile";
 
-const storage = opfsStorage();
-let loaded: { graphIndex: GraphIndex; url: string; books: Map<string, PipelineBook> | null } | null = null;
+interface SnapshotData {
+  books: Map<string, PipelineBook>;
+  vectors: Map<string, Int8Array>;
+}
 
-function booksFrom(snapshot: Snapshot): Map<string, PipelineBook> {
-  return new Map(snapshot.works.map((w) => [w.key, {
-    id: w.key, title: w.title, authors: w.authors, languages: w.languages, genre: w.genre as GenreId, blurb: w.blurb,
-  }]));
+const storage = opfsStorage();
+let loaded: { graphIndex: GraphIndex; url: string; data: SnapshotData | null } | null = null;
+
+function decodeEmb(emb: string): Int8Array | null {
+  if (!emb) return null;
+  const bin = atob(emb);
+  if (bin.length === 0) return null;
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Int8Array(bytes.buffer);
+}
+
+function dataFrom(snapshot: Snapshot): SnapshotData {
+  const books = new Map<string, PipelineBook>();
+  const vectors = new Map<string, Int8Array>();
+  for (const w of snapshot.works) {
+    books.set(w.key, {
+      id: w.key, title: w.title, authors: w.authors, languages: w.languages, genre: w.genre as GenreId, blurb: w.blurb,
+    });
+    const vec = decodeEmb(w.emb);
+    if (vec) vectors.set(w.key, vec);
+  }
+  return { books, vectors };
 }
 
 const handlers: Record<string, (payload: never) => Promise<unknown>> = {
   init: async ({ version, url }: { version: string; url: string }) => {
     if (loaded?.graphIndex.version !== version) {
-      let books: Map<string, PipelineBook> | null = null;
+      let data: SnapshotData | null = null;
       const graphIndex = await loadGraphIndex(storage, version, async () => {
         const snapshot = await loadSnapshot(version, url);
-        books = booksFrom(snapshot);
+        data = dataFrom(snapshot);
         return snapshot;
       });
-      loaded = { graphIndex, url, books };
+      loaded = { graphIndex, url, data };
     }
     return { version, works: loaded.graphIndex.workCount };
   },
   run: async ({ input, params, runId }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }) => {
     if (!loaded) throw new Error("catalogue not loaded");
-    if (!loaded.books) {
-      loaded.books = booksFrom(await loadSnapshot(loaded.graphIndex.version, loaded.url));
+    if (!loaded.data) {
+      loaded.data = dataFrom(await loadSnapshot(loaded.graphIndex.version, loaded.url));
     }
-    const { graphIndex, books } = loaded;
+    const { graphIndex, data } = loaded;
     return runPipeline(input, "pixie", params, runId, {
       graphIndex,
-      books: (keys) => keys.flatMap((k) => books.get(k) ?? []),
+      books: (keys) => keys.flatMap((k) => data.books.get(k) ?? []),
+      vectors: (id) => data.vectors.get(id),
       now: () => performance.now() + performance.timeOrigin,
     });
   },

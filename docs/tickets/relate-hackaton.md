@@ -484,7 +484,7 @@ Accettazione:
   Fuori scope: "mi piace" e "non mi piace" (T42); sessioni e run (T40).
   Registro: —
 
-## T18 · Risultati vari: post-filtro completo e diversità [todo]
+## T18 · Risultati vari: post-filtro completo e diversità [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Post-filtro comune, `mmr`; Parametri (λ, Candidati per mmr); D28 (mmr con insieme vuoto); casi di Test "`postfilter`" (meno di k, normalizzazione), "`mmr`"
@@ -499,7 +499,14 @@ Accettazione:
 - T18-A3 — Dato l'insieme scelto ancora vuoto, quando si sceglie il primo libro, allora è quello con lo score più alto.
 - T18-A4 — Dati meno di 10 libri rimasti dopo i filtri, quando si chiude il run, allora si mostrano quelli che ci sono, senza errori.
   Fuori scope: uso di `mmr` per i seed (T22) e per il pool di ToG (T37).
-  Registro: —
+  Registro:
+  - base: 8f1346b
+  - caratterizzazione: il comportamento del post-filtro e della pipeline che T18 non deve cambiare è fissato dai test congelati di T1 e T15 (`postfilter.test.ts`, `pipeline.test.ts`, `pixiePaper.test.ts`); nessun test in più.
+  - test congelati: e1cf25b — web/src/core/mmr.test.ts, postfilterRange.test.ts (interfacce: `mmr(candidates, vectorOf, {k, lambda})`; `postfilter` con `lambda` e `vectors` opzionali)
+  - Non coperto dai test automatici: i vettori che la pipeline passa al post-filtro (decodificati da `emb` dello snapshot nel worker); lo verifica il master leggendo il codice.
+  - agy: tentativo 1 avviato
+  - agy: conversation e0e20bf3-08a8-4aa5-9a86-4a3ff465dec2, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione, test congelati invariati, nessun commento, suite verde (vitest 93, build web ok). La pipeline passa a `postfilter` i vettori decodificati da `emb` nel worker; un libro senza vettore ha somiglianza 0.
+  - esecutore: agy (tentativi 1)
 
 ## T19 · Prove: cammini e affermazioni [todo]
 

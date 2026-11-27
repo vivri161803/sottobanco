@@ -17,6 +17,7 @@ export interface PipelineBook {
 export interface PipelineContext {
   graphIndex: GraphIndex;
   books: (keys: string[]) => PipelineBook[];
+  vectors?: (id: string) => ArrayLike<number> | undefined;
   now?: () => number;
 }
 
@@ -49,7 +50,12 @@ export function runPipeline(
   const now = ctx.now ?? (() => Date.now());
   const startedAt = now();
   const { candidates, trace } = runPixie(input, { graphIndex: ctx.graphIndex }, params);
-  const ranked = postfilter(candidates, { exclude: input.exclude, k: params.k });
+  const ranked = postfilter(candidates, {
+    exclude: input.exclude,
+    k: params.k,
+    lambda: params.lambda,
+    vectors: ctx.vectors,
+  });
   const books = new Map(ctx.books([...input.seeds.map((s) => s.id), ...ranked.map((c) => c.id)]).map((b) => [b.id, b]));
 
   const recommendations: Recommendation[] = ranked.map((c, i) => {
