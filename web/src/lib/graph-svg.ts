@@ -3,9 +3,14 @@
 // highlighting rules (which nodes/edges are lit, faded, chosen, pruned) stay the same.
 
 import type { MockRec } from "../data/session-a";
-import { bookById } from "../data/mock";
-import { bridgeKind, bridgeLabel, esc } from "./explain";
+import { AUTHORS, bookById, LISTS, SUBJECTS } from "../data/mock";
+import { bridgeKind, esc } from "./explain";
 import { C } from "./graph-style";
+
+function bridgeLabel(id: string): string {
+  const [kind, key] = id.split(":");
+  return (kind === "author" ? AUTHORS : kind === "list" ? LISTS : SUBJECTS)[key] ?? key;
+}
 
 type Pt = [number, number];
 const short = (t: string, k: number) => (t.length > k ? t.slice(0, k - 1) + "…" : t);

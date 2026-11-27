@@ -2,7 +2,7 @@ import type { GenreId, Recommendation, RunResult, SessionInput } from "../types"
 import type { GraphIndex } from "./graphIndex";
 import { bridgeType } from "./snapshot";
 import { postfilter } from "./postfilter";
-import { nearbyExplanation } from "./explainer";
+import { templateExplanation } from "./explainer";
 import { findEvidence } from "./evidence";
 import { runPixie, type PixieParams } from "../algo/pixie";
 
@@ -58,6 +58,12 @@ export function runPipeline(
     vectors: ctx.vectors,
   });
   const books = new Map(ctx.books([...input.seeds.map((s) => s.id), ...ranked.map((c) => c.id)]).map((b) => [b.id, b]));
+  const titleOf = (id: string) => {
+    const known = books.get(id)?.title;
+    if (known) return known;
+    const idx = ctx.graphIndex.indexOf(id);
+    return idx >= 0 ? ctx.graphIndex.label(idx) : id;
+  };
 
   const recommendations: Recommendation[] = ranked.map((c, i) => {
     const book = books.get(c.id);
@@ -84,7 +90,10 @@ export function runPipeline(
       via,
       paths: evidence.paths,
       claims: evidence.claims,
-      explanation: nearbyExplanation(via[0]?.label ?? "the catalogue"),
+      explanation: templateExplanation(
+        { seeds, via, claims: evidence.claims, paths: evidence.paths, tau: params.tau },
+        titleOf,
+      ),
     };
   });
 

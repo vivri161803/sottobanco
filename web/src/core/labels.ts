@@ -12,6 +12,7 @@ export interface BookView {
 }
 
 const books = new Map<string, BookView>();
+const bridges = new Map<string, string>();
 
 const BOOKS_QUERY =
   "UNWIND $keys AS k MATCH (w:Work {key: k}) RETURN w.key AS key, w.title AS title, w.authors AS authors, w.first_year AS first_year, w.genre AS genre, w.languages AS languages, w.blurb AS blurb";
@@ -38,6 +39,16 @@ export async function getBooks(keys: string[]): Promise<BookView[]> {
 
 export function bookView(key: string): BookView {
   return books.get(key) ?? { id: key, title: key, authors: [], year: 0, genre: "other", languages: [], blurb: "" };
+}
+
+export function cacheBridgeLabels(entries: Iterable<{ id: string; label: string }>): void {
+  for (const entry of entries) {
+    bridges.set(entry.id, entry.label);
+  }
+}
+
+export function bridgeLabel(key: string): string {
+  return bridges.get(key) ?? key;
 }
 
 export async function searchBooks(text: string, k = 8): Promise<BookView[]> {

@@ -561,6 +561,8 @@ Accettazione:
   - Non coperto dai test automatici: `bridgeLabel` riempita dai `via` del run, `templateExplanation` nella pipeline, cammini nella schermata del run; li verifica il master leggendo il codice.
   - agy: tentativo 1 avviato (con `oom_score_adj=1000`, per proteggere lo spike di T5 che gira in parallelo)
   - agy: conversation 6237a6ea-8d80-472a-8d94-4565e6d3f680, status SUCCESS, esito DEVIAZIONE (fondata: vedi D4); lavoro salvato in `.egm/relate-hackaton/agy/T20-r1.patch`.
+  - D4 accettata: test di T1 aggiornato in 5e14e36; ripristinato il lavoro di Antigravity, verificato da me: suite verde (vitest 104, build web ok, Python 132), test congelati invariati, nessun commento. `bridgeLabel` legge una cache riempita con `cacheBridgeLabels` dai `via` del run; la pipeline usa `templateExplanation`; `run.ts` mostra i cammini delle affermazioni con `claimHTML`. Le schermate ancora sui dati finti del prototipo passano da un piccolo adattatore (`mockClaimToPath` in `run.ts`, copia di `bridgeLabel` in `lib/graph-svg.ts`), che sparisce con T23 e T48.
+  - esecutore: agy (tentativi 1)
 
 ## T21 · Encoder delle query nel browser [todo]
 

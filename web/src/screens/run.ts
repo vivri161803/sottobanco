@@ -2,14 +2,15 @@
 import { state } from "../app/state";
 import { bookById, authorName, SESSION_A } from "../data/mock";
 import { GENRES, langLabel } from "../data/genres";
-import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockRec } from "../data/session-a";
+import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockClaim, type MockRec } from "../data/session-a";
 import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
 import { getRun } from "../app/runController";
-import { bookView, getBooks } from "../core/labels";
-import type { Recommendation, RunResult } from "../types";
+import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
+import { bridgeType } from "../core/snapshot";
+import type { Claim, Path, Recommendation, RunResult } from "../types";
 
 type Tab = "pixie" | "tog";
 const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
@@ -102,7 +103,10 @@ export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: str
       ${isSel ? `<div class="sb-rec__more">
         <p class="t-small t-muted">${esc(b.blurb)}</p>
         <span class="sb-rec__why">Because you picked ${why}</span>
-        ${r.claims.map((c) => claimHTML(c, r.book, ui.claim !== c.id)).join("")}
+        ${r.claims.map((c) => {
+          const [claim, path] = mockClaimToPath(c, r.book);
+          return claimHTML(claim, path, ui.claim !== c.id);
+        }).join("")}
         <div class="g-between" style="align-items:center">
           <span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span>
           <span class="sb-rec__actions">
@@ -155,15 +159,32 @@ const COUNT_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seve
 
 const listPhrase = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
+function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
+  const nodes = c.kind === "indirect" && c.through
+    ? [c.seed, `author:${bookById(c.through).authors[0]}`, c.through, c.via, bookId]
+    : [c.seed, c.via, bookId];
+  return [
+    { id: c.id, kind: c.kind, seed: c.seed, via: c.via, path: c.id, hint: c.hint },
+    { id: c.id, seed: c.seed, nodes, weight: 1 },
+  ];
+}
+
 function mountRunResult(main: HTMLElement, result: RunResult) {
   let selected: number | null = 1;
   const date = result.run.started_at.slice(0, 10);
   const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
+  cacheBridgeLabels(result.recommendations.flatMap((r) => r.via));
 
   const recHTML = (r: Recommendation) => {
     const isSel = selected === r.rank;
     const cover = { title: r.book.title, authors: r.book.authors, year: bookView(r.book.id).year, genre: r.book.genre };
     const why = listPhrase(r.seeds.map((s) => `<em>${esc(seedTitle(s.id))}</em>`));
+    const claimsMarkup = r.claims
+      .map((c) => {
+        const path = r.paths.find((p) => p.id === c.path);
+        return path ? claimHTML(c, path, false) : "";
+      })
+      .join("");
     return `<li><article class="sb-rec" ${isSel ? 'aria-current="true"' : ""} data-rank="${r.rank}">
       <span class="sb-rec__rank">${r.rank}</span>${coverHTML(cover, "sm")}
       <button class="sb-rec__pick" data-pick="${r.rank}" aria-expanded="${isSel}">
@@ -175,6 +196,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       ${isSel ? `<div class="sb-rec__more">
         ${r.book.blurb ? `<p class="t-small t-muted">${esc(r.book.blurb)}</p>` : ""}
         ${why ? `<span class="sb-rec__why">Because you picked ${why}</span>` : ""}
+        ${claimsMarkup}
         <div class="g-between" style="align-items:center"><span class="sb-badge sb-badge--template">from the graph · template</span></div>
       </div>` : ""}
     </article></li>`;
@@ -212,5 +234,10 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   };
   main.onkeydown = null;
   render();
-  void getBooks(result.recommendations.map((r) => r.book.id)).then(render);
+  const workKeys = [
+    ...result.profile.seeds.map((s) => s.id),
+    ...result.recommendations.map((r) => r.book.id),
+    ...result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes.filter((k) => !bridgeType(k)))),
+  ];
+  void getBooks(workKeys).then(render);
 }
