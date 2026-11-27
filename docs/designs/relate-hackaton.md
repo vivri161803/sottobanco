@@ -561,7 +561,7 @@ Cinque fasi in ordine di priorità: dati, Pixie con le fondamenta comuni, ToG, m
 
 **Calendario.** Fase 1: 27–30 novembre (spike il 27 e il 28). Fase 2: 1–4 dicembre. Fase 3: 5–7 dicembre. Fase 4: 8–9 dicembre. Fase 5: 10–11 dicembre. Sono sedici giorni contando il 26 e l'11.
 
-**Regola di taglio.** Se il tempo stringe si taglia in quest'ordine: memoria dell'agente e profilo (Fase 4), poi la valutazione di ToG (Fase 5). Le altre voci, compresa la valutazione di Pixie e della baseline, sono obbligatorie per la demo.
+**Regola di taglio.** Se il tempo stringe si taglia in quest'ordine: memoria dell'agente e profilo (Fase 4), poi la valutazione di ToG (Fase 5), che si taglia se la sua prima chiamata LLM non è partita entro il 10 dicembre alle 12:00. Le altre voci, compresa la valutazione di Pixie e della baseline, sono obbligatorie per la demo.
 
 **Lingua.** Tutto ciò che produce il codice è in inglese: UI, template, prompt, risposte dell'LLM, messaggi di errore, README (vincolo in Idea e confini).
 
@@ -588,9 +588,11 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `build/tests/test_dumps.py`, `test_parse.py`, `test_perimeter.py`, `test_window.py`, `test_genres.py`, `test_derive.py`, `test_prune.py`, `test_export.py`, `test_cli.py` | Crea | Test pytest della build (vedi Test) |
 | `build/tests/fixtures/works.txt.gz`, `editions.txt.gz`, `authors.txt.gz`, `lists.txt.gz`, `reading-log.txt.gz` | Crea | Pochi record per ogni dump, scritti a mano (D33) |
 | `web/` | Crea | Contenuto di `sottobanco-frontend/` dallo zip step3 |
-| `web/package.json`, `web/package-lock.json` | Modifica | Dipendenze di D3, script `test` (vitest) |
-| `web/vite.config.ts` | Modifica | `base: "/relate-hackaton/"` per GitHub Pages (`"/"` su Vercel), entry `index.html`, `gallery.html`, `eval.html`, `relate-check.html`, worker in formato `es`, file `.wasm` come asset, intestazioni COOP/COEP in sviluppo se D4 le richiede |
-| `web/tsconfig.json` | Modifica | `types: ["vite/client"]`; i worker dichiarano `/// <reference lib="webworker" />` in testa |
+| `web/package.json`, `web/package-lock.json` | Modifica | Dipendenze di D3; script `test` (vitest), `postinstall` (`node scripts/copy-ort.mjs`), `typecheck` e `build` di D37 |
+| `web/README.md` | Elimina | README del prototipo, superato dal `README.md` del repo |
+| `web/vite.config.ts` | Modifica | `base: process.env.VITE_BASE ?? "/relate-hackaton/"` (GitHub Pages; su Vercel `VITE_BASE=/`), entry `index.html`, `gallery.html`, `eval.html`, `relate-check.html`, worker in formato `es`, file `.wasm` come asset, intestazioni COOP/COEP in sviluppo se D4 le richiede |
+| `web/tsconfig.json` | Modifica | `types: ["vite/client"]`, `exclude: ["src/workers"]` (D37) |
+| `web/tsconfig.worker.json` | Crea | `lib: ["ES2022", "WebWorker"]`, `include: ["src/workers"]` (D37) |
 | `web/scripts/copy-ort.mjs` | Crea | Script `postinstall`: copia i file `.wasm` di `onnxruntime-web` in `web/public/ort/` (D25) |
 | `web/vitest.config.ts` | Crea | Ambiente `node`; i test sono `<modulo>.test.ts` accanto al modulo |
 | `web/vercel.json` | Crea solo se serve (D4) | Intestazioni COOP/COEP |
@@ -606,7 +608,10 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `web/src/core/postfilter.ts` | Crea | Esclusioni, filtro *hard*, top-k, normalizzazione |
 | `web/src/core/mmr.ts` | Crea | Selezione diversificata (seed per gusto, top-k, pool di ToG) |
 | `web/src/core/evidence.ts` | Crea | BFS bidirezionale, peso dei cammini, `claimsFromPath` (D21) |
-| `web/src/core/pathText.ts` | Crea | Cammino in linguaggio naturale, con le parole di `EDGE_WORDS` del prototipo |
+| `web/src/core/edgeWords.ts` | Crea | `EDGE_WORDS`, spostato da `lib/explain.ts`; modulo senza import, usato da worker e main thread (D30) |
+| `web/src/core/pathText.ts` | Crea | Cammino in linguaggio naturale, con `EDGE_WORDS` di `edgeWords.ts` |
+| `web/src/core/pipeline.ts` | Crea | Nel worker degli algoritmi: algoritmo, soglia di Pixie, post-filtro, prove, explainer, `RunResult` (D38) |
+| `web/src/app/runController.ts` | Crea | Nel main thread: `Session`, id dei run, messaggi `run`, eventi `viz`, `runWriter`, ripiego di ToG su Pixie (D38) |
 | `web/src/core/explainer.ts` | Crea | Template, explainer LLM, controllo delle citazioni (D20, D23) |
 | `web/src/core/llm.ts` | Crea | Client OpenAI-compatibile e adattatore WebLLM (D14, D15) |
 | `web/src/core/prompts.ts` | Crea | Testi dei prompt (D16) |
@@ -616,7 +621,7 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `web/src/core/userStore.ts` | Crea | Utente, libreria, profilo, feedback, sessioni, storico, esportazione (D13) |
 | `web/src/algo/pixie.ts` | Crea | Walk, multi-hit booster, `Candidate` (D28) |
 | `web/src/algo/tog.ts` | Crea | Beam search, chiamate, `Candidate` (D18) |
-| `web/src/eval/split.ts`, `metrics.ts`, `baseline.ts`, `runEval.ts` | Crea | Split delle liste, Recall@10 e hit rate@10 con intervallo di confidenza bootstrap, baseline senza grafo, esecuzione (D19) |
+| `web/src/eval/split.ts`, `metrics.ts`, `baseline.ts`, `runEval.ts` | Crea | Split delle liste; Recall@10, hit rate@10, intervallo di confidenza bootstrap e citazioni valide in `metrics.ts`; baseline senza grafo; esecuzione (D19) |
 | `web/eval.html` | Crea | Pagina di sviluppo che lancia la valutazione |
 | `web/relate-check.html`, `web/src/check/relateCheck.ts` | Crea (Fase 1) | Pagina di verifica su Relate WASM reale: statement di D10, `runWriter`, reimport e backup, cache di `graphIndex` in OPFS (vedi Test) |
 | `web/src/test/fixtureGraph.ts`, `fakeLlm.ts`, `fakeRelate.ts`, `memStorage.ts` | Crea | Infrastruttura dei test TypeScript (D33) |
@@ -625,21 +630,22 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `web/src/lib/graph-svg.ts` | Elimina | Sostituito da `web/src/lib/graph-sigma.ts` |
 | `web/src/lib/graph-sigma.ts` | Crea | Grafo sigma.js montato in `.sb-graph__canvas`; `nodeReducer` ed `edgeReducer` avvolgono `nodeLook()` ed `edgeLook()` di `graph-style.ts` (D31) |
 | `web/src/lib/graph-style.ts`, `weights.ts` | Invariati | Fondamenta del prototipo |
-| `web/src/lib/explain.ts` | Modifica | Esporta `EDGE_WORDS`; `MockClaim` diventa `Claim` di `types.ts`; etichette da `labels.ts` invece che da `data/mock` (D30) |
-| `web/src/lib/cover.ts` | Modifica | `authorName` da `labels.ts` invece che da `data/mock` (D30) |
-| `web/src/core/labels.ts` | Crea | Etichette di libri, autori e B nel main thread (D30) |
+| `web/src/lib/explain.ts` | Modifica | `claimPathHTML(claim, path)` e `claimHTML(claim, path, hidden)` su `Claim` e `Path` di `types.ts`; `EDGE_WORDS` da `core/edgeWords.ts`; titoli ed etichette da `labels.ts` (D30) |
+| `web/src/lib/cover.ts` | Modifica | Prende `BookView` di `labels.ts`; autore da `book.authors[0]` (nomi), senza `authorName` (D30) |
+| `web/src/core/labels.ts` | Crea | `BookView`, `getBooks`, `bookView`, `bridgeLabel` con cache nel main thread (D30) |
 | `web/src/app/main.ts` | Modifica | Avvio: `current.json`, import, lock, storage persistente (D27, D29) |
-| `web/src/app/shell.ts` | Modifica | Versione del catalogo da `CatalogVersion` invece di `ol-2025-2026-v1`; indicatore privacy dal provider di D14 |
-| `web/src/data/genres.ts` | Modifica | `LANG_LABEL` con le 5 lingue di D30 |
-| `web/src/screens/run.ts`, `compare.ts` | Modifica | Importano `graph-sigma.ts` invece di `graph-svg.ts`; dati reali |
+| `web/src/app/shell.ts` | Modifica | Versione del catalogo da `CatalogVersion` invece di `ol-2025-2026-v1`; indicatore privacy e nome `openai-compatible` → "Custom endpoint" (D35) |
+| `web/src/data/genres.ts` | Modifica | `LANGS` con le 5 lingue (codice e nome), `langLabel(code)` con ripiego sul codice maiuscolo (D30) |
+| `web/src/screens/run.ts`, `compare.ts` | Modifica | Montano il grafo con `mountGraph` di `graph-sigma.ts` invece di `graph-svg.ts` (D36); `Recommendation` di `types.ts` invece di `MockRec`; dati reali |
 | `web/src/screens/welcome.ts` | Modifica | Avanzamento reale; stato "already open" con il riquadro `sb-alert--error` esistente (D10); testo di presentazione del pitch (D30) |
-| `web/src/screens/counter.ts`, `onboarding.ts`, `library.ts`, `history.ts`, `profile.ts`, `settings.ts` | Modifica | Dati reali; versione del catalogo e testo "last two years" sostituiti (D30); per il resto markup, classi e ARIA restano quelli del prototipo |
-| `web/src/screens/states.ts`, `web/src/gallery.ts`, `web/gallery.html` | Modifica | Restano come pagine di sviluppo e importano i fixture spostati in `web/src/gallery/` (D30) |
-| `web/src/data/mock.ts`, `session-a.ts`, `history.ts` | Sposta in `web/src/gallery/` | Usati solo da galleria e `#/states`, in Fase 2 (D30) |
-| `web/src/app/state.ts` | Modifica | In Fase 2 smette di importare `SESSION_A` e `LIBRARY`; stato da `userStore` e da localStorage (D14); `seedsPerSession` da 5 a 3; `languagesStrict` corrisponde a `language_mode: "hard"`; `Provider` aggiunge `openai-compatible` |
+| `web/src/screens/counter.ts`, `onboarding.ts`, `library.ts`, `history.ts`, `profile.ts`, `settings.ts` | Modifica | Dati reali da `labels.ts` e `userStore`; testi del catalogo sostituiti (D30); `counter.ts` con la regola del consenso, `settings.ts` con il quarto provider (D35); per il resto markup, classi e ARIA restano quelli del prototipo |
+| `web/src/gallery.ts`, `web/gallery.html`, `web/src/screens/states.ts` | Invariati salvo gli import | Pagine di sviluppo; `gallery.ts` importa i fixture da `web/src/gallery/`; `states.ts` non importa dati (D30) |
+| `web/src/data/mock.ts`, `session-a.ts`, `history.ts` | Sposta in `web/src/gallery/` a fine Fase 4 | Restano in `data/` finché l'ultima schermata non passa ai dati reali (D30) |
+| `web/src/app/state.ts` | Modifica | In Fase 2 smette di importare `SESSION_A` e `LIBRARY`; stato da `userStore` e da localStorage (D14); `seedsPerSession` da 5 a 3; `languages` diventa una lista di codici ISO 639-2; `languagesStrict` corrisponde a `language_mode: "hard"`; `counter.mode` passa da `"mood" \| "mine"` a `"taste" \| "seeds"`; `Provider` aggiunge `openai-compatible` e `privacyState()` segue D35 |
 | `web/src/styles/base.css` | Modifica | Font in locale invece di Google Fonts |
+| `web/src/styles/app.css` | Modifica | Regola `sb-choice--4` (D35) |
 | `web/public/fonts/newsreader-roman.woff2`, `newsreader-italic.woff2`, `ibm-plex-sans-400.woff2`, `-500.woff2`, `-600.woff2`, `ibm-plex-mono-400.woff2`, `-500.woff2`, `OFL.txt` | Crea | I font importati oggi da Google Fonts in `base.css`, scaricati una volta (licenza SIL OFL) e dichiarati con `@font-face` |
-| `web/public/data/current.json` | Crea (dalla build) | `{"version": "<version>"}` (D27) |
+| `web/public/data/current.json` | Crea (dalla build) | `{"version", "built_at", "works", "nodes", "edges", "size_bytes"}` (D27, D30) |
 | `web/public/data/<version>/` | Crea (dalla build), nel repo | `snapshot.json.gz`, `eval.json.gz`, `eval-unpruned.json.gz`, `test_lists.json` (D2) |
 | `data/<version>.rl` | Crea (dalla build), nel repo | Store ispezionabile per i giudici (D17) |
 | `demo/sessions.json` | Crea (Fase 5) | Esportazione delle sessioni demo (D13, D17) |
@@ -649,13 +655,15 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 I file generati in `web/public/data/` e `data/` stanno nel repo: il deploy non può ricostruirli dai dump. `build/out/stats.json` resta fuori dal repo.
 
 **Comando della build**, dalla cartella `build/`:
-`uv run python -m olbuild.cli build --dumps dumps/ --out ../web/public/data --rl-out ../data --node-limit 80000 --max-years 5 [--reading-log dumps/ol_dump_reading-log.txt.gz] [--with-places]`
+`uv run python -m olbuild.cli build --dumps dumps/ --out ../web/public/data --rl-out ../data --stats-out out/stats.json --node-limit 80000 --max-years 5 --size-limit 40 [--reading-log dumps/ol_dump_reading-log.txt.gz] [--with-places]`
+
+`--size-limit` e `--stats-out` hanno questi valori anche come default in `cli.py`.
 
 ### Test
 
 Test della build con pytest (`cd build && uv run pytest`), test del browser con vitest (`cd web && npm test`).
 
-- **Unit test TypeScript.** Non usano Relate né la rete. Girano su un grafo fixture di una ventina di nodi (`fixtureGraph.ts`), con un client LLM finto che restituisce risposte registrate (`fakeLlm.ts`). C'è anche un `relateClient` finto (`fakeRelate.ts`) che risponde alle due query di ToG sul grafo fixture e registra statement e parametri delle scritture.
+- **Unit test TypeScript.** Non usano Relate né la rete. Girano su un grafo fixture di 24 nodi (`fixtureGraph.ts`, D33), con un client LLM finto che restituisce risposte registrate (`fakeLlm.ts`). C'è anche un `relateClient` finto (`fakeRelate.ts`) che risponde alle due query di ToG sul grafo fixture e registra statement e parametri delle scritture.
 - **Scritture e migrazioni.** I test unit verificano lo statement e i parametri generati. Il comportamento reale lo verifica `web/relate-check.html` su Relate WASM in Chrome: ogni caso mostra "pass" o "fail". La pagina si apre a mano alla fine della Fase 2 e della Fase 4 ed è nei criteri di uscita.
 
 | Area | Caso | Esito atteso |
@@ -671,17 +679,19 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | Lingue | Work senza lingua nelle edition | `languages = []` |
 | Genere | Subject senza corrispondenza | `genre = "other"` |
 | Genere | Subject "Science fiction" e "Space opera" | Entrambi `scifi`; work con 2 subject `scifi` e 1 `fantasy` → `scifi` |
-| Pruning | 10 Subject e List con almeno 2 libri e un autore con entropia massima | Cadono il Subject o la List con entropia più alta (10%, arrotondato per eccesso); l'autore resta |
+| Pruning | 10 Subject e List con almeno 2 libri e un autore con entropia massima (fixture di D33) | Cade ⌈10% di 10⌉ = 1 nodo, il Subject o la List con entropia più alta; l'autore resta |
 | Pruning | Varianti per la valutazione | `eval.json.gz` è la potatura del grafo senza liste di test; `eval-unpruned.json.gz` ha gli stessi libri di `eval.json.gz` o più, e tutti i B con almeno 2 libri |
 | Pruning | B rimasto con un solo libro dopo il taglio | Rimosso; la pulizia si ripete finché non cambia nulla |
 | Dump | Riga TSV con 4 colonne o JSON non valido | Riga saltata e contata in `stats.json`, nessun errore |
 | Generi | Etichetta "Magical realism" e parola chiave "magic" | Nessuna corrispondenza: le parole chiave valgono solo come parole intere, dopo la stessa normalizzazione |
 | Subject | Etichette "Space Opera" e "space opera" fuse | Chiave `subject:space_opera`, uguale tra due build |
 | Export | Snapshot della fixture | Valida contro `snapshot_schema.json`; `max_work_degree` uguale al grado massimo |
-| Export | Snapshot compresso oltre `--size-limit` | La build scende di un anno (D9) |
+| Export | Snapshot compresso oltre `--size-limit` | La build scende di un anno (D9); embedding, subject, generi e LDA non si ricalcolano (D39) |
+| Export | Meno di 60 liste idonee | `test_lists.json` con tutte le idonee, file di valutazione scritti, `"eval_quantitative": false` in `stats.json` (D39) |
+| Derive | Encoder finto di D39 | "Science fiction" e "Space opera" vanno a `scifi` senza scaricare modelli |
 | CLI | `build` sui fixture | Crea `snapshot.json.gz`, `eval.json.gz`, `eval-unpruned.json.gz`, `current.json`, `test_lists.json`; codice di uscita 0 |
 | Export | Lista di test con 7 libri, 2 dei quali tolti dal pruning del grafo di valutazione | Esclusa da `test_lists.json` (resta sotto 6); conteggio in `stats.json` |
-| Finestra | Fixture con 10 nodi per ogni anno dal 2021 al 2026, senza perdite nel pruning, `--node-limit 35 --max-years 5` | Candidata 2023–2026 (40 nodi ≤ 45,5); dopo il pruning 40 > 35, scende a 2024–2026 (30 nodi); versione `ol-2024-2026-v1`; il 2021 non entra mai |
+| Finestra | `window.py` con conteggi finti (D39): 10 nodi per ogni anno dal 2021 al 2026, uguali prima e dopo il pruning, `--node-limit 35 --max-years 5` | Candidata 2023–2026 (40 nodi ≤ 45,5); dopo il pruning 40 > 35, scende a 2024–2026 (30 nodi); versione `ol-2024-2026-v1`; il 2021 non entra mai |
 | `graphIndex` | Costruzione dalla fixture, scrittura e rilettura della cache su `memStorage.ts` | Array identici; con un nome di versione diverso la cache si ignora; su OPFS reale lo stesso caso gira in `relate-check.html` |
 | `session` | \|Q\| = 3 | Pesi 0,50 · 0,33 · 0,17 (somma 1), da `seedWeights(3)` |
 | `postfilter` | Libro in `exclude` | Assente dai risultati |
@@ -719,6 +729,14 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | ToG | Id sconosciuto nella risposta di una potatura | Scartato, nessun errore |
 | ToG | Cammino di un meta-hop con punteggi 0,5 e 0,5; cammino di due meta-hop con 0,5, 0,5, 0,5 e 0,5 | Punteggio 0,5 per entrambi (media geometrica, D18) |
 | `userStore` | Un "non mi piace" | Il work entra in `exclude` della sessione seguente |
+| `state` | Provider `openai-compatible` con `baseUrl` `https://api.example.com/v1`, poi `http://localhost:8080/v1` | `privacyState()` = `remote`, poi `local-llm` (D35) |
+| `counter` | Pixie con explainer LLM, provider `openrouter`, senza consenso | Il dialog si apre prima della chiamata; "Use Pixie only" lancia Pixie con il template (D35) |
+| `counter` | Consenso dato per `openrouter`, provider cambiato in `openai-compatible` remoto | Il dialog si riapre (D35) |
+| `explain` | `claimPathHTML` su un cammino Work–Subject–Work–List–Work | Cinque nodi in ordine, parole "has subject" e "in list" di `EDGE_WORDS` |
+| `labels` | `getBooks` con 3 chiavi, una già in cache | Una sola query per le 2 mancanti; `bookView` restituisce tutte e 3 |
+| `genres` | `langLabel("lat")` | `"LAT"` |
+| `runController` | Scelta "entrambi" | Pixie e poi ToG nella stessa `Session`; due `Run` scritti (D38) |
+| `pipeline` | Pixie sulla fixture | `RunResult` con `run.id` ricevuto dal main thread, `recommendations` dopo post-filtro ed explainer |
 | `userStore` | Un libro scelto all'onboarding e uno con "mi piace" | Entrambi in `exclude` della sessione seguente |
 | `eval/runEval` | Lista di test con un libro che è anche nella libreria dell'app | `exclude` contiene solo Q: il libro può essere un bersaglio colpito |
 | `relateClient` | Una scrittura in coda e poi una ricerca | La ricerca parte prima della scrittura |
@@ -733,7 +751,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | `eval/metrics` | 2 bersagli su 4 nei top-10 | Recall@10 = 0,5; hit rate su 3 liste con colpi in 2 = 0,67; medie per lista |
 | `eval/metrics` | Recall per lista tutti 0,5; poi metà 0 e metà 1 | Intervallo bootstrap \[0,5, 0,5\]; nel secondo caso contiene 0,5 e ha estremi diversi; stesso risultato con lo stesso seme |
 | `eval/baseline` | Q di 3 libri sulla fixture | I k libri più vicini al centroide, senza Q, dopo il post-filtro completo |
-| `eval/fidelity` | 4 frasi, 3 con un id valido | Citazioni valide = 0,75 |
+| `eval/metrics` | Fedeltà: 4 frasi, 3 con un id valido | Citazioni valide = 0,75 |
 | ToG | Errori con pool non vuoto | Pool chiuso con template; nessun run di Pixie in più |
 | ToG | Pool vuoto e nessun run di Pixie nella sessione | Il main thread lancia Pixie con lo stesso `SessionInput` e lo scrive come `Run` normale |
 | Nuova versione | Import interrotto durante il passo 4 di D24 (`relate-check.html`) | Al riavvio nessun arco utente duplicato (`MERGE`) |
@@ -755,12 +773,12 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 - [ ] Attributi derivati: lingue, normalizzazione dei subject e generi (D6), LDA a 50 topic (D8), embedding delle descrizioni (D5).
 - [ ] Pruning, `degree`, `CatalogVersion` e le tre varianti del grafo (D8); scelta della finestra (D9).
 - [ ] Export: snapshot della demo ed `eval.json.gz`, `eval-unpruned.json.gz` (D2), `test_lists.json`, `current.json`, file `.rl` del solo catalogo (D17).
-- **Uscita:** D3, D10, D17 e D27 sono aggiornate con nomi dei pacchetti, statement e risultato sull'isolamento cross-origin; `uv run pytest` passa; il comando della build produce `web/public/data/<version>/`, `web/public/data/current.json` e `data/<version>.rl`; `build/out/stats.json` riporta i nodi per tipo, la finestra scelta e le liste di test scartate.
+- **Uscita:** D3, D10, D17 e D27 sono aggiornate con nomi dei pacchetti, statement e risultato sull'isolamento cross-origin; `uv run pytest` passa; il comando della build produce `web/public/data/<version>/`, `web/public/data/current.json` e, se lo spike trova lo strumento nativo, `data/<version>.rl` (altrimenti il ripiego di D17); `build/out/stats.json` riporta i nodi per tipo, la finestra scelta e le liste di test scartate.
 
 **Fase 2 — Browser, fondamenta comuni e Pixie**
 
-- [ ] App: `npm run dev` funziona con i dati finti; font in locale.
-- [ ] Worker Relate con il nome dello store come parametro, su `opfs://books`: import dello snapshot con avanzamento e ripresa di un import interrotto, indici, lock tra schede per store (D10, D11, D24, D27).
+- [ ] App: `npm run dev` funziona con i dati finti; font in locale; `tsconfig.worker.json` e script `typecheck` (D37).
+- [ ] Worker Relate con il nome dello store come parametro, su `opfs://books`: import dello snapshot con avanzamento e ripartenza da zero di un import interrotto (D24), indici, lock tra schede per store (D10, D11, D24, D27).
 - [ ] `graphIndex` con cache in OPFS per versione (D12); misurare memoria e tempo di costruzione per le soglie di D9.
 - [ ] `session`, `postfilter`, `mmr`, `evidence` con `claimsFromPath`, `pathText`, explainer a template, contratto del run (D26).
 - [ ] `encoder` nel worker degli algoritmi, scaricato al primo uso della modalità per gusto (D5, D25).
@@ -768,33 +786,34 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 - [ ] Onboarding e due modalità: per gusto (encoder, indice vettoriale, `mmr`) e dai miei libri (ricerca, libreria, scelta di Q); lingue e generi.
 - [ ] Pixie nel worker algoritmi (D28).
 - [ ] `vizEvents` e sigma.js: visite animate e cammini accesi (D22).
-- [ ] Valutazione di Pixie e della baseline sul grafo di valutazione: `web/eval.html`, split da `test_lists.json`, Recall@10 e hit rate@10 con intervallo di confidenza, Pixie con e senza taglio degli hub (D19). Serve anche a tarare N e α (β non agisce: la valutazione è senza preferenze).
+- [ ] Valutazione di Pixie e della baseline sul grafo di valutazione: `web/eval.html`, split da `test_lists.json`, Recall@10 e hit rate@10 con intervallo di confidenza, Pixie con e senza taglio degli hub (D19). Serve anche a tarare N e α (β non agisce: la valutazione è senza preferenze di lingua e genere, D19).
+- [ ] `labels.ts`, lingue come codici e schermate `counter`, `onboarding`, `library`, `run` sui dati reali; `pipeline.ts` e `runController.ts` (D30, D38).
 - [ ] Verifica: tutto il percorso Pixie funziona senza chiave.
-- **Uscita:** `npm test` passa; `relate-check.html` dà "pass" sui casi di import, schede e statement di D10. Dopo il primo avvio e una query per gusto, con la rete staccata e senza ricaricare la pagina, un run Pixie in entrambe le modalità produce 10 raccomandazioni con spiegazione a template. La pagina di valutazione dà i numeri di Pixie e della baseline.
+- **Uscita:** `npm test` e `npm run build` passano; `relate-check.html` dà "pass" sui casi di import, schede e statement di D10. Dopo il primo avvio e una query per gusto eseguita online (modello in cache, D25), con la rete staccata e senza ricaricare la pagina, un run Pixie in entrambe le modalità produce 10 raccomandazioni con spiegazione a template. La pagina di valutazione dà i numeri di Pixie e della baseline.
 
 **Fase 3 — LLM e ToG**
 
 - [ ] Client `llm`: provider OpenRouter, Ollama, URL OpenAI-compatibile e WebLLM; chiave dell'utente, errori e tentativi, controllo degli id (D14, D15).
-- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.llmConsented`, salvato come in D14). Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
+- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.llmConsented`, salvato come in D14), con la regola di D35. Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
 - [ ] Prompt (D16) ed explainer LLM con controllo delle citazioni (D23); scelta del modello OpenRouter con il criterio di D14.
 - [ ] Loop ToG: scelta dei seed se \|Q\| > N, ponti, pre-filtro per coseno con M = 10, potature, ranking finale con citazioni (D18); dopo gli errori il pool si chiude con il template, e solo a pool vuoto si mostra Pixie (D15).
 - [ ] UI: frontiera, rami potati e query eseguite, passo per passo, nel pannello `sb-step` già presente in `run.ts`.
-- **Uscita:** `npm test` passa con il client finto; un run ToG reale su OpenRouter con i default fa al massimo 5 chiamate senza errori, e ogni spiegazione passa i controlli o mostra il template.
+- **Uscita:** `npm test` e `npm run build` passano con il client finto; un run ToG reale su OpenRouter con i default fa al massimo 5 chiamate senza errori, e ogni spiegazione passa i controlli o mostra il template.
 
 **Fase 4 — Memoria e confronto**
 
 - [ ] `runWriter`: un solo statement per run, con i cammini salvati sul `Rec` (D13).
 - [ ] Nuova versione del catalogo: cancellazione e reimport, con il sottografo utente ricollegato per chiave (D13, D24).
 - [ ] "Mi piace" e "non mi piace" (D13).
-- [ ] Storico e vista di confronto Pixie/ToG sugli stessi Q (D13).
+- [ ] Storico e vista di confronto Pixie/ToG sugli stessi Q (D13); schermate `compare`, `history`, `profile` sui dati reali; a fine fase i dati finti vanno in `web/src/gallery/` (D30).
 - [ ] "Dimentica tutto" ed "Esporta" (D13, D17).
 - [ ] Profilo e memoria dell'agente (D13, D18). Sono le prime voci da tagliare (Regola di taglio).
-- **Uscita:** dopo un ricaricamento della pagina, lo storico mostra i run e la vista di confronto li legge da Relate; "Dimentica tutto" lascia solo il catalogo; `relate-check.html` dà "pass" sui casi di `runWriter` e reimport.
+- **Uscita:** `npm run build` passa e nessun file fuori da `gallery.ts` importa i dati finti; dopo un ricaricamento della pagina, lo storico mostra i run e la vista di confronto li legge da Relate; "Dimentica tutto" lascia solo il catalogo; `relate-check.html` dà "pass" sui casi di `runWriter` e reimport.
 
 **Fase 5 — Consegna**
 
 - [ ] File `.rl` con sessioni demo (D17).
-- [ ] Valutazione di ToG sulle prime 50 liste di `test_lists.json`, con `eval.json.gz` importato in `opfs://books-eval`, con le stesse metriche di Pixie e la fedeltà dell'LLM; tabella dei tre metodi sulle stesse 50 liste (D19). È la seconda voce della Regola di taglio: si taglia se non è iniziata il 10 dicembre alle 12:00.
+- [ ] Valutazione di ToG sulle prime 50 liste di `test_lists.json`, con `eval.json.gz` importato in `opfs://books-eval`, con le stesse metriche di Pixie e la fedeltà dell'LLM; tabella dei tre metodi sulle stesse 50 liste (D19). È la seconda voce della Regola di taglio.
 - [ ] README in inglese: storage, modello del grafo, setup, dove stanno i dati, "Privacy e modalità locale" (con `OLLAMA_ORIGINS` per Ollama in locale e il download del modello di embedding, D25), solo Chrome, dimensione misurata dello snapshot, lavoro futuro (similarità tra grafi e le varianti scartate), risultati della valutazione.
 - [ ] Repo pubblico con i topic, deploy (D4), video demo di 1–2 minuti, invio su Devpost.
 - **Uscita:** l'app pubblicata si apre su Chrome da un profilo pulito; il `.rl` contiene catalogo e sessioni demo.
@@ -807,7 +826,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | --- | --- | --- |
 | Le opere recenti hanno descrizioni e subject scarsi | Grafo povero, raccomandazioni deboli | Finestra variabile fino a 5 anni; spike il 27–28 novembre; regola in D9 |
 | Relate WASM potrebbe non accettare `UNWIND`, `type(r)`, relazioni con `\|` o `IN` su un parametro (non ancora verificato) | Le query di ToG non girano | Verifica nello spike; ripieghi in D10 |
-| Il grafo potato è più grande del previsto | CSR pesante, primo avvio lento | Finestra più stretta, poi ripiego sul vicinato a 2 meta-hop dai seed; ridimensionare N, n\_p, n\_v (D9) |
+| Il grafo potato è più grande del previsto | CSR pesante, primo avvio lento | Finestra più stretta e N, n\_p, n\_v ridimensionati (D9); il vicinato a 2 meta-hop dai seed non è nella v1, e oltre i limiti decide l'autore (ultimo ripiego di D9) |
 | Chiave API in un'app statica | Costi o abuso della chiave | Chiave dell'utente (BYOK) salvata solo nel browser (D14) |
 | Nella demo l'LLM gira in cloud | Le funzioni con LLM mandano dati fuori dal dispositivo | Il testo di presentazione lo dice (Idea e confini); avviso in UI e nel README; Pixie con template resta locale; modalità locale documentata |
 | La documentazione di Relate WASM indica solo Chrome; il progetto non prova altri browser | Demo non apribile ovunque | Dichiararlo nel README e nel video; il prototipo mostra già la schermata "unsupported browser" (`isSupportedBrowser()`) |
@@ -870,7 +889,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 ### Decisioni implementative
 
 - **D1: Il frontend è il prototipo dello zip step3, scompattato in `web/`.**
-  Perché: schermate, stili e contratto (`types.ts`) esistono già e combaciano con `RunResult`; `docs/ui/sottobanco-frontend-zips.md` dice di estenderli, non di riscriverli.
+  Perché: schermate, stili e contratto (`types.ts`) esistono già e sono vicini a `RunResult` (le modifiche sono in D26); `docs/ui/sottobanco-frontend-zips.md` dice di estenderli, non di riscriverli.
   Alternativa scartata: partire da un nuovo progetto Vite, che rifarebbe lavoro già fatto.
   Difficile da cambiare: no
 
@@ -879,7 +898,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   - **Formato:** `{"version", "built_at", "max_work_degree", "embedding": {"model", "dim", "prefix_query", "prefix_passage"}, "works": [{"key", "title", "first_year", "languages", "genre", "blurb", "authors", "emb"}], "authors": [{"key", "label", "degree"}], "subjects": [{"key", "label", "degree", "kind"}], "lists": [{"key", "label", "degree"}], "edges": {"WRITTEN_BY": [[work_key, b_key], ...], "HAS_SUBJECT": [...], "IN_LIST": [...]}}`. Gli archi usano le chiavi, non indici. `kind` c'è solo se la build aggiunge luoghi ed epoche (`--with-places`, D9) e vale `subject`, `place` o `time`; senza, i Subject non hanno `kind`, come nella sezione Schema del Grafo. `languages` è un array di codici ISO 639-2 (`eng`, `ita`…). Lo schema completo sta in `build/olbuild/snapshot_schema.json`.
   - **Embedding:** `emb` è il vettore normalizzato, moltiplicato per 127, arrotondato a int8 e codificato in base64. Non c'è un file separato: oltre il budget la build stringe la finestra.
   - **Senza topic:** i vettori LDA restano nella build e non entrano nello snapshot né nello store.
-  - **Varianti per la valutazione:** `eval.json.gz` (grafo di valutazione: senza le liste di test, potato) ed `eval-unpruned.json.gz` (senza le liste di test e senza il taglio degli hub) hanno lo stesso formato dello snapshot ma senza `emb`: gli embedding si prendono dallo snapshot della demo per chiave, perché i loro libri sono un sottoinsieme di quelli della demo. Li legge solo `web/eval.html`. `CatalogVersion.version` di `eval.json.gz` è `<version>-eval`.
+  - **Varianti per la valutazione:** `eval.json.gz` (grafo di valutazione: senza le liste di test, potato) ed `eval-unpruned.json.gz` (senza le liste di test e senza il taglio degli hub) hanno lo stesso formato dello snapshot, `emb` compreso: un libro tenuto in vita solo da un subject tagliato nella demo può esserci nel grafo senza taglio e mancare dallo snapshot della demo. Li legge solo `web/eval.html` e non contano nel budget del primo avvio. `CatalogVersion.version` di `eval.json.gz` è `<version>-eval`.
   - **Liste di test:** `test_lists.json` sta a fianco: `{"seed": 42, "lists": [{"key", "label", "works": [...]}]}`. La build mescola l'ordine delle liste e quello dei libri dentro ogni lista con il seme 42.
   Perché: un file solo è il formato più semplice da produrre in Python e da importare nel worker.
   Alternativa scartata: CSR binaria precalcolata offline, o embedding in un file a parte, che aggiungono un secondo formato da tenere allineato.
@@ -928,7 +947,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
     | `other` | Ripiego, senza descrizione | — |
 
   - **Normalizzazione dei subject:** minuscole, senza accenti né punteggiatura, spazi compressi. Poi si fondono le etichette con coseno ≥ 0,95 tra i loro embedding (prefisso `query: `), con union-find, quindi in modo transitivo. La `label` è l'etichetta più frequente, a parità la prima in ordine alfabetico.
-  - **Chiave:** `subject:` più l'etichetta scelta, normalizzata, con gli spazi sostituiti da `_` (es. `subject:space_opera`); la regola è deterministica, così le chiavi restano uguali tra le build.
+  - **Chiave:** `subject:` più l'etichetta scelta, normalizzata, con gli spazi sostituiti da `_` (es. `subject:space_opera`); la regola è deterministica, così due build sugli stessi dump e la stessa finestra danno le stesse chiavi. Tra versioni diverse la chiave di un subject può cambiare (cambiano le etichette più frequenti o i gruppi fusi): gli archi utente verso quel B non si ricreano, come per un B uscito dal catalogo (D24), e `Rec.paths` resta com'era.
   - **Subject → genere:** prima le parole chiave, normalizzate come le etichette e confrontate come parole o frasi intere; se una parola chiave compare nell'etichetta, il subject va a quel genere, e a parità vince il genere che viene prima nella tabella. Altrimenti va al genere con coseno più alto tra l'etichetta e la descrizione (prefisso `query: ` per entrambe), se è ≥ 0,80.
   - **Genere del work:** il più frequente tra i suoi subject; a parità, il primo nella tabella; senza subject con genere, `other`.
   - **Verifica:** le soglie si controllano a mano su 50 subject nello spike.
@@ -944,7 +963,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 
 - **D8: LDA e pruning.**
   `CountVectorizer(stop_words="english", min_df=5, max_df=0.5, max_features=50000)` su descrizione e subject; `LatentDirichletAllocation(n_components=50, learning_method="online", random_state=42)`. Ordine della build: perimetro → attributi derivati (LDA ed embedding non leggono le liste) → per ogni variante del grafo: pulizia dei B con un solo libro → rimozione degli hub per entropia (solo Subject e List, a pari entropia per chiave) → pulizia ripetuta finché non cambia nulla → gradi → export. Le varianti sono tre: demo (tutte le liste), valutazione (senza le liste di test) e valutazione senza taglio (senza le liste di test, salta la rimozione degli hub). Ogni variante ha il suo `max_work_degree`. Nessun taglio degli archi per similarità.
-  Perché: scikit-learn è già tra le dipendenze; l'ordine segue il paper e tiene le liste di test fuori da ogni statistica dei grafi di valutazione. Il pruning costa poco rispetto a LDA ed embedding, che si calcolano una volta sola.
+  Perché: scikit-learn è già tra le dipendenze; l'ordine segue il paper e tiene le liste di test fuori da ogni statistica dei grafi di valutazione. Il pruning dovrebbe costare poco rispetto a LDA ed embedding, che si calcolano una volta sola (stima).
   Alternativa scartata: pulizia in un solo passaggio, che può lasciare B con un solo libro.
   Difficile da cambiare: no
 
@@ -953,9 +972,11 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   - **Reading log:** se già la finestra di 2 anni supera il limite, si rilancia la build con `--reading-log`; `parse.py` tiene i work che compaiono almeno una volta nel dump (campo `work.key` delle righe). Lo spike conferma che il dump esiste; se non c'è, si abbassa `--max-years`.
   - **Luoghi ed epoche:** se la mediana dei subject per libro dopo il pruning è sotto 4, `--with-places` aggiunge come Subject i campi `subject_places` (`kind: place`) e `subject_times` (`kind: time`) dei work.
   - **Budget del primo avvio:** snapshot compresso entro 40 MB (`--size-limit 40`, il budget del progetto; 100 MB è il limite per file di GitHub); se lo supera, la build scende di un anno. Import e indici entro 90 secondi, misurati a mano in Fase 2 sul portatile dell'autore, con modello, CPU e RAM scritti nel README; se non basta si rilancia la build con `--max-years` più basso. Il budget limita anche il numero di archi.
+  - **ToG in valutazione:** sulle prime min(50, numero di liste di test) liste.
+  - **File `.rl`:** se supera 100 MB, il limite per file di GitHub, l'export lo comprime con gzip e il README spiega come aprirlo; se anche compresso supera il limite, la build scende di un anno.
   - **Ultimo ripiego:** se anche la finestra di 2 anni con il reading log supera i limiti, la build si ferma con un errore che riporta i conteggi, e la scelta passa all'autore.
-  - **Pixie:** n\_p = max(50, 2% dei work), n\_v = 4: questo valore sostituisce il 2.000 iniziale dei Parametri. N si dimezza se un run supera 2 secondi, finché non scende sotto. Il ripiego sul vicinato a 2 meta-hop non si implementa in anticipo: se in Fase 2 `graphIndex` supera 100 MB in memoria o 10 secondi di costruzione, prima si rilancia la build con una finestra più stretta.
-  - **Liste di test:** 200 se le liste idonee sono almeno 400, altrimenti la metà delle idonee; sotto 60 idonee la valutazione resta solo qualitativa. Il seme è 42. Dopo il pruning, `export.py` toglie dalle liste di test i libri che non sono più nel grafo di valutazione, scarta le liste rimaste sotto 6 libri e scrive in `build/out/stats.json` quante ne ha scartate e quante liste di test hanno nel grafo di valutazione una lista con Jaccard > 0,5 sui libri (liste quasi uguali, che rendono il compito più facile): così Pixie, ToG e la baseline hanno gli stessi bersagli raggiungibili.
+  - **Pixie:** n\_p = max(50, 2% dei work), n\_v = 4, come nei Parametri. N si dimezza se un run supera 2 secondi, finché non scende sotto. Il ripiego sul vicinato a 2 meta-hop non si implementa in anticipo: se in Fase 2 `graphIndex` supera 100 MB in memoria o 10 secondi di costruzione, prima si rilancia la build con una finestra più stretta.
+  - **Liste di test:** 200 se le liste idonee sono almeno 400, altrimenti la metà delle idonee; sotto 60 idonee la valutazione resta solo qualitativa. Il seme è 42. Dopo il pruning, `export.py` toglie dalle liste di test i libri che non sono più nel grafo di valutazione, scarta le liste rimaste sotto 6 libri e scrive in `build/out/stats.json` quante ne ha scartate e quante liste di test hanno un'altra lista del grafo di valutazione con Jaccard > 0,5 sui libri (liste quasi uguali, che rendono il compito più facile; si riportano soltanto, senza toglierle): così Pixie, ToG e la baseline hanno gli stessi bersagli raggiungibili.
   Perché: applica la finestra variabile del Perimetro con un criterio misurabile e non toglie al grafo di valutazione più di metà delle liste utili; il limite di nodi e il budget si misurano sul grafo della demo, quello distribuito.
   Alternativa scartata: rifare la build completa per tutte e quattro le finestre, che costa quattro volte LDA ed embedding.
   Difficile da cambiare: no
@@ -969,7 +990,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 - **D11: Worker e messaggi.**
   - **Forma:** ogni richiesta è `{id, type, payload}` e ogni risposta `{id, ok, result | error}`; gli eventi sono `{type, payload}` senza risposta.
   - **Worker Relate:** `import` (`{version, url}`: il worker scarica e decomprime da sé, D27), `query` e `write` (`{cypher, params}`), `searchText` (`{text, k}`), `searchVector` (`{vector, k}`), `status`, `forget`. Eventi `importProgress` (`{phase, done, total}`).
-  - **Worker degli algoritmi:** `init` (`{version}`), `encode` (`{text}` → `{vector}`), `pickSeeds` (`{candidates, vector, k}` → chiavi scelte con `mmr`), `run` (`{input, algo, params}` → run), `neighborhood` (`{seeds, extra, limit}` → `{nodes: [{key, type, label, x, y}], edges}`, per il grafo di sigma.js, D22), `cancel` (`{runId}`).
+  - **Worker degli algoritmi:** `init` (`{version}`), `encode` (`{text}` → `{vector}`), `pickSeeds` (`{candidates, vector, k}` → chiavi scelte con `mmr`), `run` (`{input, algo, params, runId}` → run, D38), `neighborhood` (`{seeds, extra, limit}` → `{nodes: [{key, type, label, x, y}], edges}`, per il grafo di sigma.js, D22), `cancel` (`{runId}`).
   - **Query dal worker degli algoritmi:** il worker manda l'evento `relateQuery` (`{reqId, cypher, params}`); il main thread lo inoltra a `relateClient` e risponde con il messaggio `relateResult` (`{reqId, ok, rows | error}`).
   - **Eventi `viz`:** `visit` (`{keys, edges}`, al massimo 200 per frame), `frontier` (`{hop, keys}`), `prune` (`{hop, bridges, books}`), `done` (`{runId}`). Pixie li manda durante il run; il main thread tiene quelli di Pixie in memoria per il replay di 3–5 secondi (D22).
   - **Coda nel main thread:** tre classi di priorità verso il worker Relate: richieste della UI, poi query degli algoritmi, poi scritture.
@@ -995,7 +1016,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
     4. con un secondo `UNWIND` su `rec.evidence` crea gli archi `EVIDENCE {path, order}` verso i nodi trovati per `key` e label (dal prefisso). `rec.evidence` lo prepara `runWriter` da `paths[].nodes`: una riga per nodo, con l'id del cammino e la posizione nel cammino.
     `params`, `claims`, `paths` del `Rec` e `Step.cypher/chosen/pruned` si salvano come stringhe JSON. `Rec.explanation` è il testo; `cited` e `fallback` vanno in `Rec.explanation_meta`, stringa JSON. Un run di ToG con `recommendations: []` si scrive lo stesso, senza `Rec`.
   - **Letture.**
-    - Storico: `MATCH (:User {id: "me"})-[:HAD]->(s:Session)-[:RAN]->(r:Run) RETURN s.id, s.at, s.mode, s.query, r.id, r.algo ORDER BY s.at DESC LIMIT 50`.
+    - Storico: `MATCH (:User {id: "me"})-[:HAD]->(s:Session)-[:RAN]->(r:Run) RETURN s.id, s.at, s.mode, s.query, r.id, r.algo ORDER BY s.at DESC LIMIT 50`; poi, per le sessioni restituite, `UNWIND $sids AS sid MATCH (s:Session {id: sid})-[sb:SEEDED_BY]->(w:Work) RETURN sid, w.key, sb.rank` per le copertine dei seed e `UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: "like"}]-(:User) RETURN sid, count(f)` per il numero di "mi piace".
     - Confronto: `MATCH (s:Session {id: $sid})-[:RAN]->(r:Run)-[:PRODUCED]->(x:Rec) RETURN r.algo, x.work_key, x.rank, x.claims`; libri comuni ed esclusivi si calcolano in JS.
     - Profilo: i B degli `EVIDENCE` dei `Rec` con `like`, contati per label, senza quelli in `hidden`. Nasconderli non cambia gli algoritmi.
   - **Esporta** (tipo `ExportV1` in `types.ts`): `{"format": "sottobanco-export-v1", "graph_version", "user": {languages, language_mode, genres, hidden}, "library": [{work_key, source, at}], "sessions": [{id, at, mode, query, "seeds": [{work_key, rank, w}], "runs": [{id, algo, graph_version, params, at, duration_ms, "steps": [{i, cypher, chosen, pruned}], "recs": [{id, rank, score, work_key, title, explanation, explanation_source, claims, paths}]}]}], "feedback": [{rec_id, value, at}]}`. Lo usano il backup di D24, `make_rl.py` (D17) e l'utente.
@@ -1041,9 +1062,9 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D19: La valutazione gira nel browser, in `web/eval.html`.**
-  La pagina usa il worker degli algoritmi e lo stesso codice della demo. Lo split prende come Q i primi min(⌊n/2⌋, \|Q\|) libri della lista, nell'ordine di `test_lists.json`, e il resto come bersagli. Recall@10 e hit rate@10 sono medie per lista. `exclude` è solo Q.
+  La pagina usa il worker degli algoritmi e lo stesso codice della demo. Lo split prende come Q i primi min(⌊n/2⌋, \|Q\|) libri della lista, nell'ordine di `test_lists.json`, e il resto come bersagli. Recall@10 e hit rate@10 sono medie per lista. `exclude` è solo Q; `languages` e `genres` sono vuoti, quindi i pesi di lingua e genere valgono 1. Se `stats.json` ha `"eval_quantitative": false`, la pagina lo mostra sopra la tabella.
   - **Grafi:** `graphIndex` si costruisce da `eval.json.gz`, con gli embedding presi dallo snapshot della demo (D2); un secondo `graphIndex` da `eval-unpruned.json.gz` serve a Pixie senza taglio. Per ToG la pagina apre un proprio worker Relate su `opfs://books-eval` e vi importa `eval.json.gz` con lo stesso codice di D27 (senza indice vettoriale), se `CatalogVersion` non è già `<version>-eval`. La cache di D12 usa lo stesso nome di versione.
-  - **Liste:** Pixie e baseline girano su tutte le liste di `test_lists.json`; ToG sulle prime 50 in ordine di file (già mescolate dal seme). La tabella principale riporta i tre metodi sulle stesse 50 liste; una seconda riga riporta Pixie e baseline su tutte.
+  - **Liste:** Pixie e baseline girano su tutte le liste di `test_lists.json`; ToG sulle prime min(50, n) in ordine di file (già mescolate dal seme). La tabella principale riporta i tre metodi sulle stesse liste di ToG; una seconda riga riporta Pixie e baseline su tutte.
   - **Intervallo di confidenza:** bootstrap percentile al 95% sulle liste, 2.000 ricampionamenti con mulberry32 e seme 42, gli stessi indici per tutti i metodi; si riporta come \[basso, alto\] accanto a ogni media.
   - **Baseline** (`web/src/eval/baseline.ts`): coseno con il centroide di Q su tutti i libri di `graphIndex`, toglie Q e applica il post-filtro completo, `mmr` compreso.
   - **Uscita:** il risultato si scarica come `eval-results.json` e la pagina mostra una tabella markdown da incollare nel README. Stima per ToG su 50 liste: circa 250 chiamate da 3.000–6.000 token, da confrontare con il prezzo del modello scelto in D14 prima di lanciarla. Le chiavi di `params` di ToG sono `N`, `D`, `M`, `temp_prune`, `temp_rank`, `k`, `tau`, `lambda`.
@@ -1076,7 +1097,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D23: Spiegazioni LLM a lotti, con id unici e controllati per libro.**
-  - **Risposta:** Pixie usa la stessa forma del ranking finale di ToG: `{"rec": [{"id": "OL…W", "text": "…", "cited": ["r3c1"]}]}`. Un libro che manca dalla risposta prende il template.
+  - **Risposta:** è la forma a lotti dell'output per libro di Spiegazione (`text` e `cited` per ogni libro, più il suo `id`). Pixie usa la stessa forma del ranking finale di ToG: `{"rec": [{"id": "OL…W", "text": "…", "cited": ["r3c1"]}]}`. Un libro che manca dalla risposta prende il template.
   - **Id:** prima di una chiamata con più libri, `explainer` e ToG rinominano le affermazioni con il rango del libro (`r3c1`) e le riportano ai nomi locali dopo la risposta.
   - **Controllo:** un id citato vale solo se appartiene alle affermazioni di quel libro; altrimenti il libro prende il template.
   - **Frasi:** si separano con l'espressione `(?<=[.!?])\s+`, dopo aver tolto i richiami `[...]` dal confine; ogni frase deve citare almeno un id.
@@ -1085,7 +1106,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D24: Reimport del catalogo con backup del sottografo utente.**
-  1. Se `user-backup.json` esiste già (import precedente interrotto), lo tiene così com'è e non lo rigenera. Altrimenti lo scrive in OPFS nel formato `ExportV1` (D13), con le chiavi dei `Work` di `CANDIDATE` e `SEEDED_BY`.
+  1. Se `user-backup.json` esiste già (import precedente interrotto) e si legge come JSON con `format` uguale a `sottobanco-export-v1`, lo tiene così com'è e non lo rigenera. Altrimenti lo scrive in OPFS nel formato `ExportV1` (D13), con le chiavi dei `Work` di `CANDIDATE` e `SEEDED_BY`: prima in `user-backup.tmp.json`, poi lo rinomina, così un backup scritto a metà non viene mai usato.
   2. Cancella prima `CatalogVersion`, poi tutti gli altri nodi con label del catalogo, a lotti. I nodi utente (`User`, `Session`, `Run`, `Rec`, `Step`) restano.
   3. Importa lo snapshot: quello in OPFS (`snapshot-<version>.json.gz`) se c'è, altrimenti lo scarica.
   4. Ricrea solo gli archi utente verso il catalogo, con `MERGE` (sugli estremi, più `path` e `order` per `EVIDENCE`): `CANDIDATE` e `SEEDED_BY` dal backup, `OF` da `Rec.work_key`, `EVIDENCE` da `Rec.paths`.
@@ -1106,9 +1127,10 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   - `run.started_at`;
   - `Path.weight`;
   - `Recommendation.raw_score`.
-  Cambiano due tipi:
+  Cambiano tre tipi:
   - `Lang` diventa `string` (codici ISO 639-2);
-  - `Book.year` diventa `number`.
+  - `Book.year` diventa `number`;
+  - `Book.authors` contiene nomi, non id (D34).
   `Explanation` resta com'è, con `source: "llm" | "template"` e `fallback?`; i ripieghi di D15 e D20 usano `source: "template"`. L'avviso "ToG found no books on this graph; showing Pixie instead." lo decide la UI quando un run di ToG ha `recommendations: []`: non serve un campo in più.
   Perché: il prototipo dice di aggiornare `types.ts` per primo quando il contratto cambia; così combacia con l'esempio di `RunResult`.
   Alternativa scartata: un campo `warning` nel run, che allargherebbe il contratto per un solo caso.
@@ -1143,19 +1165,22 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D30: Il prototipo senza dati finti.**
-  - **Etichette:** `web/src/core/labels.ts` tiene nel main thread le etichette di libri, autori e B. Si riempie dai `RunResult` (`book`, `via`) e dalle risposte di `neighborhood`; per una chiave mancante chiede `MATCH (n:<Label> {key: $k}) RETURN n.label` al worker Relate.
-  - **`explain.ts`:** `bridgeLabel()`, `bookById` e `MockClaim` passano a `labels.ts` e a `Claim` di `types.ts`; `EDGE_WORDS` si esporta e `pathText.ts` lo importa.
-  - **`cover.ts`:** prende `authorName` da `labels.ts`.
-  - **Dati finti:** `data/mock.ts`, `session-a.ts` e `history.ts` vanno in `web/src/gallery/` in Fase 2; li usano solo `gallery.ts` e `screens/states.ts`, che restano pagine di sviluppo.
-  - **Testi:** il catalogo `ol-2025-2026-v1` scritto in `shell.ts`, `welcome.ts`, `library.ts`, `history.ts`, `profile.ts`, `compare.ts` e `states.ts` diventa la versione reale. "Last two years" in `welcome.ts` e `onboarding.ts` diventa "recent years", e il testo di presentazione di `welcome.ts` diventa il pitch di Idea e confini.
-  - **Lingue:** onboarding e profilo offrono `eng`, `ita`, `fre`, `ger`, `spa` (`LANG_LABEL` in `data/genres.ts`).
+  - **Chi importa i dati finti oggi:** `data/mock.ts`, `session-a.ts` e `history.ts` sono importati da `app/state.ts`, `lib/cover.ts`, `lib/explain.ts`, `lib/graph-svg.ts`, `gallery.ts` e dalle schermate `run`, `compare`, `counter`, `library`, `onboarding`, `history` e `profile`. `screens/states.ts` non importa dati.
+  - **Quando si spostano:** restano in `web/src/data/` finché l'ultimo di questi file non passa ai dati reali. `state.ts`, `cover.ts`, `explain.ts`, `counter`, `onboarding`, `library` e `run` passano in Fase 2; `compare`, `history` e `profile` in Fase 4. A fine Fase 4 i tre file vanno in `web/src/gallery/` e li importa solo `gallery.ts`; `graph-svg.ts` si cancella quando `run` e `compare` usano `graph-sigma.ts`. Ogni fase esce con `npm run build` verde (D37).
+  - **Libri ed etichette:** il modello dei libri nel main thread è in D34.
+  - **`explain.ts`:** `claimPathHTML(claim: Claim, path: Path)` scrive `path.nodes` in ordine: i `Work` con `bookView(key).title`, i B con `bridgeLabel(key)`, e tra due nodi la parola di `EDGE_WORDS` per il tipo del B (dal prefisso della chiave), la prima verso il B e la seconda dal B. `claimHTML(claim: Claim, path: Path, hidden: boolean)` la usa. `run.ts` trova il cammino con `rec.paths.find((p) => p.id === claim.path)`. `EDGE_WORDS` va in `web/src/core/edgeWords.ts`, un modulo senza import: `pathText.ts` lo usa nel worker senza tirarsi dietro `labels.ts`. I fixture della galleria si convertono a `Claim` e `Path`.
+  - **`cover.ts`:** riceve un `BookView` (D34) e prende l'autore da `book.authors[0]`, che è un nome.
+  - **Testi del catalogo:** tutte le occorrenze trovate da `grep -rn "ol-2025-2026-v1\|41,206\|38 MB\|68,930\|312,447\|last two years" web/src web/index.html` fuori da `gallery.ts`, `gallery.html` e `states.ts` diventano valori reali: versione da `CatalogVersion`, numeri da `current.json` (D27). "Last two years" diventa "recent years", e il testo di presentazione di `welcome.ts` diventa il pitch di Idea e confini.
+  - **Impostazioni, catalogo:** "Check for updates" rilegge `current.json`; se la versione è diversa, il pulsante diventa "Update to <versione>" e lancia il flusso di D27 e D24.
+  - **Lingue:** `data/genres.ts` esporta `LANGS = [{code: "eng", name: "English"}, {code: "ita", name: "Italian"}, {code: "fre", name: "French"}, {code: "ger", name: "German"}, {code: "spa", name: "Spanish"}]` e `langLabel(code)`, che restituisce la sigla delle 5 lingue o il codice in maiuscolo. `state.languages` contiene codici; i chip di `onboarding.ts` e `profile.ts` si generano da `LANGS`; `run.ts` usa `langLabel` al posto di `LANG_LABEL[l]`.
+  - **Modalità:** `state.counter.mode` passa da `"mood" | "mine"` a `"taste" | "seeds"`, gli stessi valori di `SessionInput.mode`.
   - **Impostazioni:** \|Q\| resta modificabile da 3 a 10, come nel prototipo.
-  Perché: `cover.ts` ed `explain.ts` importano oggi da `data/mock`; senza queste modifiche la build si romperebbe quando i dati finti spariscono.
-  Alternativa scartata: cancellare galleria e `#/states`, che servono a controllare il design system.
+  Perché: dodici file importano oggi i dati finti; spostarli prima che l'ultimo passi ai dati reali romperebbe `tsc --noEmit` per due fasi.
+  Alternativa scartata: cancellare galleria e `#/states`, che servono a controllare il design system; sostituire i dati finti con stub vuoti, che nasconderebbero le schermate non ancora collegate.
   Difficile da cambiare: no
 
 - **D31: Stile del grafo in sigma.js.**
-  `graph-sigma.ts` scrive `nodeReducer` ed `edgeReducer` chiamando `nodeLook()` ed `edgeLook()` di `graph-style.ts`. Lo stato di ogni nodo (`NodeState`) viene dagli eventi `viz` e dalla raccomandazione selezionata. Forme: anello con `@sigma/node-border`; quadrato e cerchio tratteggiato come varianti di `node-border` (bordo spesso, riempimento trasparente), senza programmi WebGL nuovi. Gli archi tratteggiati di `edgeLook()` (`dashed`, `compareDash`) diventano archi più sottili e chiari, con lo stesso colore.
+  `graph-sigma.ts` scrive `nodeReducer` ed `edgeReducer` chiamando `nodeLook()` ed `edgeLook()` di `graph-style.ts`. Lo stato di ogni nodo (`NodeState`) viene dagli eventi `viz` e dalla raccomandazione selezionata. Forme: anello con `@sigma/node-border`; il quadrato e il cerchio tratteggiato del prototipo diventano cerchi con bordo spesso e riempimento trasparente (`node-border`), senza tratteggio e senza programmi WebGL nuovi. Gli archi tratteggiati di `edgeLook()` (`dashed`, `compareDash`) diventano archi più sottili e chiari, con lo stesso colore.
   Perché: riusa le regole del prototipo senza scrivere programmi WebGL.
   Alternativa scartata: programmi su misura per quadrato, tratteggio e archi tratteggiati, che costano giorni.
   Difficile da cambiare: no
@@ -1175,8 +1200,57 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
     - `bigFixture(n)` genera due subject con n libri ciascuno, per il limite di D21.
   - **`fakeLlm.ts`:** sceglie la risposta registrata in `web/src/test/llm/` dal tipo di chiamata. Ogni caso di test può sostituirla, o imporre un errore (rete, 429, 503, timeout).
   - **`fakeRelate.ts`:** risponde alla ricerca dei ponti e dei libri sul grafo fixture, e registra statement e parametri delle scritture.
-  - **Fixture di pytest:** uno per dump, con i casi della tabella Test: date in più formati, edition del 2019 e del 2025, work con edition del 2025 e `first_publish_date` 1998, lista con seed edition e subject, righe malformate, 10 work per anno dal 2021 al 2026.
+  - **Fixture di pytest:** uno per dump, con i casi della tabella Test: date in più formati, edition del 2019 e del 2025, work con edition del 2025 e `first_publish_date` 1998, lista con seed edition e subject, righe malformate, una lista con 7 libri nella finestra e una con 6, 10 Subject e List con almeno 2 libri e topic scelti a mano per il caso del pruning. Il test della finestra non usa i dump: passa conteggi finti a `window.py` (D39).
   Perché: la tabella Test dipende da queste proprietà, quindi vanno fissate prima di scrivere i test.
   Alternativa scartata: fixture generati a caso, che renderebbero i test instabili.
   Difficile da cambiare: no
 
+- **D34: Libri nel main thread.**
+  - **Tipo:** `BookView = {id, title, authors: string[], year, genre, languages, blurb}`, con `authors` sempre nomi (come `Work.authors` e `RunResult.book.authors`) e `year` uguale a `first_year`. In `types.ts`, `Book.authors` diventa una lista di nomi e `Book.year` un `number` (D26).
+  - **`labels.ts`:** `getBooks(keys): Promise<BookView[]>` legge dalla cache e chiede le chiavi mancanti con una sola query al worker Relate: `UNWIND $keys AS k MATCH (w:Work {key: k}) RETURN w.key, w.title, w.authors, w.first_year, w.genre, w.languages, w.blurb`. `bookView(key)` è sincrono e legge solo la cache. `bridgeLabel(key)` legge una seconda cache, riempita da `RunResult.via`, dalle risposte di `neighborhood` e, per le chiavi mancanti, da una query per label (`UNWIND $keys AS k MATCH (n:Author {key: k}) RETURN n.key, n.label`, e così per `Subject` e `List`).
+  - **Schermate:** prima di ogni `render()` la schermata chiama `await getBooks(...)` sulle chiavi che mostrerà (libreria, seed, raccomandazioni, cammini); `render()` resta sincrono e usa `bookView`. Una chiave che manca anche dopo la query si mostra con la chiave stessa.
+  - **Ricerca dell'onboarding:** input → attesa di 200 ms senza battute → `searchText` → `getBooks` → `render()`.
+  Perché: le schermate del prototipo leggono i libri in modo sincrono (`bookById`); una cache riempita prima del render cambia poco codice e tiene una query per schermata.
+  Alternativa scartata: un messaggio al worker degli algoritmi per leggere `graphIndex`, che non contiene `blurb`.
+  Difficile da cambiare: no
+
+- **D35: Provider e consenso.**
+  - **`privacyState()`:** `openrouter` → `remote`; `openai-compatible` → `remote`, salvo `baseUrl` con host `localhost`, `127.0.0.1` o `[::1]`, che dà `local-llm`; `ollama` e `webllm` → `local-llm`; `none` → `device`.
+  - **Consenso:** il dialog di `counter.ts` si apre prima di ogni run che farà chiamate LLM (ToG, o Pixie con explainer LLM, cioè con un provider diverso da `none`) se `privacyState()` è `remote` e `sottobanco.consent` manca o ha un `provider` diverso da quello attuale. "Use Pixie only" lancia Pixie con il template, senza chiamate.
+  - **Nomi:** in `shell.ts` `openai-compatible` si chiama "Custom endpoint". In `settings.ts` `PROVIDERS` ha una quarta riga per `openai-compatible` (campi URL, modello e chiave); la griglia usa `sb-choice--4`, una nuova regola in `app.css` accanto a `sb-choice--3`, con lo stesso ripiego a una colonna su schermo stretto.
+  Perché: nel prototipo il dialog si apre solo per ToG con OpenRouter, mentre il documento manda dati anche con l'explainer di Pixie e con un endpoint compatibile remoto.
+  Alternativa scartata: un consenso per ogni chiamata, troppo invadente nella demo.
+  Difficile da cambiare: sì (dati personali)
+
+- **D36: Interfaccia di `graph-sigma.ts`.**
+  - **Funzione:** `mountGraph(el: HTMLElement, opts: {mode: "run" | "compare"}) → {update(state: GraphState), destroy()}`. `GraphState` contiene nodi (`key`, tipo, posizione, `NodeState`), archi e, in modalità `compare`, l'algoritmo di ogni nodo e arco (`pixie`, `tog` o `both`).
+  - **Ciclo di vita:** il grafo graphology resta nella chiusura della schermata. Dopo ogni `render()`, che riscrive il markup, la schermata chiama `destroy()` sul vecchio montaggio, poi `mountGraph` sul nuovo `.sb-graph__canvas` e `update` con lo stato corrente; il layout non si ricalcola.
+  - **Zoom:** i tre pulsanti di `.sb-graph__zoom` chiamano `camera.animatedZoom()`, `camera.animatedUnzoom()` e `camera.animatedReset()`.
+  - **Confronto:** `compare.ts` passa l'unione dei vicinati dei due run; gli archi di ToG usano `compareDash` di `edgeLook()`, reso come in D31.
+  Perché: le schermate del prototipo riscrivono tutto il markup a ogni interazione; montare di nuovo sigma sullo stesso grafo è il cambiamento più piccolo.
+  Alternativa scartata: riscrivere `run.ts` e `compare.ts` per aggiornare il DOM a pezzi.
+  Difficile da cambiare: no
+
+- **D37: TypeScript dei worker e controlli di build.**
+  `web/tsconfig.json` resta per il main thread, con `exclude: ["src/workers"]`. `web/tsconfig.worker.json` estende le stesse opzioni con `lib: ["ES2022", "WebWorker"]` e `include: ["src/workers"]`; `tsc` controlla anche i moduli importati dai worker (`core/` e `algo/` senza DOM). Script: `typecheck` = `tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json`; `build` = `npm run typecheck && vite build`. Un modulo usato dai worker non può importare da `app/`, `screens/`, `lib/` né `labels.ts`, `relateClient.ts`, `userStore.ts`.
+  Perché: le librerie DOM e WebWorker nello stesso programma danno dichiarazioni globali in conflitto.
+  Alternativa scartata: `/// <reference lib="webworker" />` nei file dei worker, che mescola le due librerie nello stesso programma.
+  Difficile da cambiare: no
+
+- **D38: Orchestrazione di un run.**
+  - **`pipeline.ts` (worker degli algoritmi):** `runPipeline(input, algo, params, runId, ctx) → RunResult`. Chiama `pixie.run` o `tog.run`, applica la soglia n\_v di Pixie, il post-filtro, `evidence` (Pixie), l'explainer (template o LLM) e assembla il `RunResult`. Risponde al messaggio `run` di D11.
+  - **`runController.ts` (main thread):** `startSession(input) → sessionId` scrive `Session` e `SEEDED_BY` (D13); `runAlgo(sessionId, algo)` calcola `Run.id` (D13), manda `run`, inoltra gli eventi `viz` al grafo di D36, tiene in memoria quelli di Pixie per il replay (D22) e passa il `RunResult` a `runWriter`. Gestisce il ripiego di D15: ToG con `recommendations: []` e nessun run di Pixie nella sessione → `runAlgo(sessionId, "pixie")`.
+  - **Scelta "entrambi":** prima Pixie, poi ToG, nella stessa `Session`.
+  Perché: il piano assegnava al "main thread" id, scrittura e ripiego senza un file che li contenesse.
+  Alternativa scartata: orchestrazione nel worker degli algoritmi, che non può scrivere in Relate (Architettura).
+  Difficile da cambiare: no
+
+- **D39: Build per finestre e test della build.**
+  - **Calcolo una volta sola:** embedding, normalizzazione e fusione dei subject, generi e LDA si calcolano sulla finestra candidata.
+  - **Quando la finestra scende di un anno:** si filtrano i work per `first_year`, si ricostruiscono gli archi verso i B, si riscelgono le liste di test con seme 42 sul nuovo perimetro, si ricalcolano i vettori di topic dei B come medie dei loro libri, poi pruning delle tre varianti, gradi ed export.
+  - **Poche liste:** sotto 60 liste idonee la build scrive comunque `test_lists.json` con tutte le idonee e i file di valutazione, e mette `"eval_quantitative": false` in `stats.json`.
+  - **`window.py`:** riceve due funzioni, `count(first_year)` (nodi dopo il perimetro) e `pruned_count(first_year)` (nodi dopo il pruning), così il test usa conteggi finti.
+  - **`derive.py`:** riceve l'encoder come funzione `encode(texts, prefix) -> ndarray` e i parametri di `CountVectorizer`. I test usano un encoder finto (vettori da hash del testo, più vettori fissi che mandano "science fiction" e "space opera" a `scifi`) e `min_df=1, max_df=1.0`. Un test con il modello vero è marcato `@pytest.mark.slow` e non gira di default.
+  Perché: rifare embedding e LDA a ogni anno costerebbe ore; i test non devono scaricare modelli né dipendere dalla quantità di testo.
+  Alternativa scartata: fixture abbastanza grandi per LDA e il modello vero nei test, lenti e dipendenti dalla rete.
+  Difficile da cambiare: no
