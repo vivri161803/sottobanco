@@ -245,7 +245,7 @@ Accettazione:
   - sha finale: 761cfdd
   - MINORE: `except ValueError` in `work_topics` è ampio, e anche parametri incoerenti (`max_df` sotto `min_df` su un corpus piccolo) diventano "LDA found no terms", con l'errore originale in coda; nessun test copre l'uscita con errore; con `vectorizer_params=None` valgono i parametri dei test, con un dizionario parziale si parte da quelli di produzione; `graph.all_author_names or graph.author_names` è un ripiego per i grafi costruiti a mano nei test; anche la prima pulizia toglie i work senza archi (stesso risultato del design).
 
-## T8 · Liste di test e grafi di valutazione [in-corso]
+## T8 · Liste di test e grafi di valutazione [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo (tre varianti), Perimetro (punto 4); Valutazione (punto 1); D2 (Varianti, Liste di test), D8, D9 (Liste di test), D39 (Poche liste); casi di Test "Perimetro" (liste di test), "Pruning" (varianti), "Export" (lista da 7, meno di 60 liste)
@@ -270,6 +270,9 @@ Accettazione:
   - `eval-unpruned.json.gz` ha anche lui la versione `<version>-eval`: lo schema dello snapshot accetta solo `<version>` o `<version>-eval`, e il design non dà un nome diverso.
   - Le liste quasi uguali si confrontano con le liste del grafo di valutazione già potato. In stats.json anche `test_lists_eligible` e `test_lists`.
   - review: correttezza con 2 IMPORTANTI (Jaccard contro tutte le liste con copie degli insiemi, e ricerca lineare dei duplicati in `list_members`: costo quadratico sui dump reali); conformità OK. Corretti in fix(T8): indice libro → liste e unione calcolata come somma meno intersezione; `list_members` con dizionari ordinati, calcolato una volta sola; `without_lists` non copia gli archi che non cambia. Prova sintetica (100k libri, 270k liste, 2 M archi): scelta 1,5 s, controllo delle liste 2 s, picco 764 MB.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: e4bda0e
+  - MINORE: a livello di build i test di T8-A3 controllano solo che i conteggi in stats.json siano interi (lo scarto della lista da 7 è verificato su `finalize_test_lists`); `eval-unpruned.json.gz` ha la stessa versione `-eval` di `eval.json.gz`.
 
 ## T9 · Finestra variabile e limiti di dimensione [todo]
 
