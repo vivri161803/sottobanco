@@ -189,7 +189,8 @@ Accettazione:
   - verifica: correttezza con 1 IMPORTANTE (la regola scartava cognomi veri come "William H. Press"); corretto: Press, Publisher, Center, Centre, Institut valgono come ente solo senza un'iniziale puntata nel nome. D7 aggiornato.
   - verifica di conformità: 1 IMPORTANTE (D7 diceva che il nome dell'ente resta nella scheda del libro, il codice lo toglieva); corretto nel codice: `parse_authors` raccoglie i nomi degli enti a parte e `build_graph` li mette in `all_author_names` (campo `authors` dei libri), senza nodo autore; test `test_t5_a3_publisher_name_stays_on_the_book`. Le due righe del Registro di T20 finite nel commit 6a08b4a appartengono a T20.
   - verifica della correttezza: OK. MINORE: una persona con cognome Press, Center o Centre senza iniziale puntata ("William Press") viene ancora scartata come ente.
-  - sha finale: vedi il commit fix(T5) successivo a e3b1b4f
+  - verifica di conformità del fix: OK.
+  - sha finale: 06efd8e
 
 ## T6 · Embedding dei libri nella build [fatto]
 
