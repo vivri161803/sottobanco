@@ -1077,6 +1077,9 @@ Accettazione:
   - caratterizzazione: worker degli algoritmi (messaggi `run`, `neighborhood`, `tasteSeeds`), `runController` e prompt dell'explainer sono fissati dai test esistenti (`pipeline.test.ts`, `prompts.test.ts`, `explainerLlm.test.ts`); il modulo `tog.ts` è nuovo; nessun test in più.
   - test congelati: d5f8a13 — web/src/algo/tog.test.ts, web/src/core/algoQuery.test.ts (interfacce: `runTog(input, ctx)` con `ToGContext {graphIndex, query, llm, vectors?, emit?}` che restituisce il pool di `Candidate` senza la chiamata finale di T37; `createWorkerQuery`, `forwardRelateQuery` per l'inoltro `relateQuery`/`relateResult` con priorità `algo`). Il cablaggio in `algo.worker.ts` e `runController.ts` non ha test (serve un Worker reale).
   - agy: tentativo 1 avviato
+  - agy: conversation ebb329f9-4ce3-43cb-b043-260ef66c0179, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione (`algo/tog.ts`, `core/algoQuery.ts` nuovi; `prompts.ts`, `protocol.ts`, `explainer.ts` per l'opzione `temperature` di `ExplainerClient`, `algo.worker.ts`, `runController.ts`), test congelati invariati, nessun commento, suite verde (vitest 393, build web ok, pytest 146).
+  - esecutore: agy (tentativi 1)
+  - Scelte: punteggio provvisorio del cammino = prodotto dei punteggi grezzi (T36 lo sostituisce); i prompt di ToG (`togSeedsMessages`, `togBridgesMessages`, `togBooksMessages`) hanno lo stesso schema di D16; eventi `frontier` e `prune` emessi con `ctx.emit` e tipi aggiunti in `AlgoEvent`, senza consumatore per ora (T38).
 
 ## T36 · ToG: punteggi confrontabili tra cammini [todo]
 
