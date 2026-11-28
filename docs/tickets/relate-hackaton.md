@@ -872,7 +872,7 @@ Accettazione:
   - Proposta del master per A3: tenere `N` = 100.000 e `α` = 0,5 (stanno larghi nel budget di tempo e Pixie supera già la baseline fuori dagli intervalli); se l'autore vuole, si prova `N` 200.000 o `α` 0,3 dalla pagina di valutazione.
   - In attesa dell'autore: A1 sul suo portatile (tempo di import, modello, CPU e RAM per il README) e la scelta di N e α per A3, da scrivere nei Parametri del design doc.
 
-## T29 · Client LLM e impostazioni dei provider [todo]
+## T29 · Client LLM e impostazioni dei provider [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura › Sicurezza; Fondamenta › Moduli (`llm`); D14, D35 (Nomi); Piano › Fase 3 (Client `llm`)
@@ -887,7 +887,9 @@ Accettazione:
 - T29-A3 — Dato Ollama senza URL, quando si prova la connessione, allora la richiesta va a `http://localhost:11434/v1` in formato JSON e la UI dice se ha funzionato.
 - T29-A4 — Data una risposta che contiene id non presenti tra i candidati inviati, quando il client la restituisce, allora quegli id sono scartati.
   Fuori scope: tentativi ed errori (T30); WebLLM (T31); consenso (T32).
-  Registro: —
+  Registro:
+  - base: 221dca1
+  - caratterizzazione: `llm.ts` non esiste; Impostazioni e barra laterale sono DOM senza test in Node e T29 ne cambia proprio provider e campi; `persistenceText` e lo stato del catalogo restano fissati dai test di T12 e T25. Nessun test in più.
 
 ## T30 · Errori e nuovi tentativi del client LLM [todo]
 
