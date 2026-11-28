@@ -55,7 +55,7 @@ export function mountWelcome(main: HTMLElement) {
             <span class="sb-phase__status">${shown}</span></li>`;
         }).join("")}</ol>
         ${alert ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">${esc(alert.title)}</span>${alert.text ? `<span class="sb-alert__text">${esc(alert.text)}</span>` : ""}${alert.retry ? `<span><button class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span>` : ""}</span></div>`
-          : done ? `<div class="sb-welcome__done" role="status"><span class="g-inline serif" style="font-size:1.125rem"><span class="sb-icon sb-icon--24 sb-icon--on-device"></span>All set. Everything you need is on this device.</span><a class="sb-btn sb-btn--primary sb-btn--lg" href="#/onboarding">Continue</a></div>`
+          : done ? `<div class="sb-welcome__done" role="status"><span class="g-inline serif" style="font-size:1.125rem"><span class="sb-icon sb-icon--24 sb-icon--on-device"></span>All set. Everything you need is on this device.</span><a class="sb-btn sb-btn--primary sb-btn--lg" href="${state.onboarded ? "#/new" : "#/onboarding"}">Continue</a></div>`
           : `<p class="t-small t-faint" role="status">You can leave this tab open; it takes about a minute on a normal connection.</p>`}
       </section>
       <p class="t-small t-faint" style="text-align:center">Sottobanco works in Chrome.</p>`;

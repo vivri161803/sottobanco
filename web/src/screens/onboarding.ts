@@ -1,5 +1,6 @@
 // Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
 import { state, type Provider } from "../app/state";
+import { addToLibrary, removeFromLibrary, saveProfile } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
@@ -71,11 +72,15 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; return render(); }
     const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
     const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { choice = llm; return render(); }
-    if (t.closest("[data-action='finish']")) {
-      state.provider = choice; state.onboarded = true;
-      state.library = [...picked];
-      location.hash = "#/new";
-    }
+    if (t.closest("[data-action='finish']")) void finish();
+  };
+  const finish = async () => {
+    state.provider = choice;
+    await saveProfile();
+    for (const key of state.library.filter((k) => !picked.includes(k))) await removeFromLibrary(key);
+    for (const key of picked) await addToLibrary(key, "onboarding");
+    state.onboarded = true;
+    location.hash = "#/new";
   };
   const renderKeepingFocus = () => {
     const input = main.querySelector<HTMLInputElement>("#onb-q");

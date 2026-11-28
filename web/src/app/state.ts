@@ -1,6 +1,7 @@
 // In-memory app state for the prototype. In the real app this lives in IndexedDB/OPFS (runWriter, library).
 import type { GenreId, PrivacyState } from "../types";
 import { SESSION_A, LIBRARY } from "../data/mock";
+import type { LibrarySource } from "../core/userStore";
 
 export type AlgoChoice = "pixie" | "tog" | "both";
 export type Provider = "openrouter" | "ollama" | "webllm" | "none";
@@ -23,6 +24,7 @@ export const state = {
   },
   pool: [...LIBRARY.pool],
   library: [] as string[],
+  librarySource: {} as Record<string, LibrarySource>,
   liked: new Set<string>(LIBRARY.liked),
   excluded: new Set<string>(LIBRARY.excluded),
   removedProfile: new Set<string>(),

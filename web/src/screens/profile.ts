@@ -1,5 +1,6 @@
 // Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
 import { state } from "../app/state";
+import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
@@ -37,8 +38,8 @@ export function mountProfile(main: HTMLElement) {
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     const item = t.closest<HTMLElement>("[data-forget-item]")?.dataset.forgetItem; if (item) { state.removedProfile.add(item); return render(); }
-    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
-    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
+    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; void saveProfile(); return render(); }
+    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; void saveProfile(); return render(); }
     if (t.closest("[data-action='export']")) {
       const data = { library: state.pool, liked: [...state.liked], excluded: [...state.excluded], languages: state.languages, genres: state.genres };
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = "sottobanco-my-data.json"; a.click(); return;
@@ -50,6 +51,6 @@ export function mountProfile(main: HTMLElement) {
     }
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "forget-confirm") main.querySelector<HTMLButtonElement>("[data-forget-confirm]")!.disabled = t.value.trim().toLowerCase() !== "forget"; };
-  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; } };
+  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; void saveProfile(); } };
   render();
 }

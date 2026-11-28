@@ -3,7 +3,8 @@
 // #/library, #/history, #/profile, #/settings, #/states (with the shell).
 import { shellHTML, type NavKey } from "./shell";
 import { state } from "./state";
-import { startCatalogue } from "./catalogue";
+import { catalogueStatus, startCatalogue } from "./catalogue";
+import { loadUser } from "./userState";
 import { mountWelcome, mountUnsupported, isSupportedBrowser } from "../screens/welcome";
 import { mountOnboarding } from "../screens/onboarding";
 import { mountCounter } from "../screens/counter";
@@ -56,5 +57,13 @@ function route() {
 }
 
 window.addEventListener("hashchange", route);
-if (isSupportedBrowser()) void startCatalogue();
+async function start() {
+  await startCatalogue();
+  if (!catalogueStatus().ready) return;
+  await loadUser();
+  if (state.onboarded && ["", "#/welcome", "#/onboarding"].includes(location.hash.split("?")[0])) location.replace("#/new");
+  else route();
+}
+
+if (isSupportedBrowser()) void start();
 route();

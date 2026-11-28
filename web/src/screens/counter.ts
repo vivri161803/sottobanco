@@ -1,7 +1,9 @@
 // New session — "the counter": by mood or from my books, then pick an algorithm.
 import { state, hasLLM, type AlgoChoice } from "../app/state";
 import { bookById, authorName } from "../data/mock";
-import { bookView, getBooks } from "../core/labels";
+import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
+import { addToLibrary, userStore } from "../app/userState";
+import { debounce } from "../lib/debounce";
 import { buildSessionInput } from "../core/session";
 import { startPixie } from "../app/runController";
 import { catalogueStatus } from "../app/catalogue";
@@ -25,6 +27,9 @@ export function mountCounter(main: HTMLElement) {
   const seeds = () => (s.mode === "mood" ? s.moodSeeds : s.mineSeeds);
   let running = false;
   let runError: string | null = null;
+  let poolQuery = "";
+  let found: BookView[] = [];
+  let searchSeq = 0;
   s.mineSeeds = s.mineSeeds.filter((id) => state.library.includes(id));
   if (!s.mineSeeds.length) s.mineSeeds = state.library.slice(0, 3);
 
@@ -78,13 +83,19 @@ export function mountCounter(main: HTMLElement) {
   }
 
   function mineHTML(list: string[], w: number[]) {
-    const pool = state.library.filter((id) => !list.includes(id));
+    const q = poolQuery.trim().toLowerCase();
+    const pool = state.library.filter((id) => !list.includes(id)).filter((id) => {
+      const b = bookView(id); return !q || b.title.toLowerCase().includes(q) || b.authors.some((a) => a.toLowerCase().includes(q));
+    });
+    const extra = found.filter((b) => !state.library.includes(b.id));
     return `<section class="sb-mine">
       <div class="g-col">
         <h2 class="t-h3" style="font-size:1.5rem">Your library</h2>
-        <div class="sb-field"><label class="sb-field__label" for="pool-q">Search your library or the catalogue</label><input id="pool-q" class="sb-input" placeholder="Title or author"></div>
+        <div class="sb-field"><label class="sb-field__label" for="pool-q">Search your library or the catalogue</label><input id="pool-q" class="sb-input" placeholder="Title or author" value="${esc(poolQuery)}" autocomplete="off"></div>
         <ul class="sb-pool">${pool.map((id) => `<li>${coverHTML(bookView(id), "sm")}<span><span class="serif" style="font-weight:500">${esc(bookView(id).title)}</span><br><span class="t-micro t-muted">${esc(libraryAuthors(id))}</span></span>
           <button class="sb-btn sb-btn--sm sb-btn--quiet" data-use="${id}" ${list.length >= MAX_SEEDS ? "disabled" : ""}><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>Use</button></li>`).join("")}</ul>
+        ${extra.length ? `<h3 class="t-small t-muted">From the catalogue</h3><ul class="sb-pool" aria-label="From the catalogue">${extra.map((b) => `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.join(", "))}</span></span>
+          <button class="sb-btn sb-btn--sm sb-btn--quiet" data-add="${esc(b.id)}" aria-label="Add ${esc(b.title)} to your library"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>Add</button></li>`).join("")}</ul>` : ""}
       </div>
       <div class="g-col">
         <div class="g-between"><h2 class="t-h3" style="font-size:1.5rem">Starting books, in order</h2><span class="t-small t-faint">${list.length} of 3–10 · drag or use arrow keys</span></div>
@@ -118,7 +129,7 @@ export function mountCounter(main: HTMLElement) {
     try {
       const input = buildSessionInput({
         mode: "seeds", seeds: s.mineSeeds, languages: [], language_mode: state.languagesStrict ? "hard" : "soft",
-        genres: [], exclude: state.library, graph_version: catalogueStatus().version ?? "",
+        genres: [], exclude: await userStore().exclusions(), graph_version: catalogueStatus().version ?? "",
         titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
       });
       const started = startPixie(input);
@@ -140,6 +151,8 @@ export function mountCounter(main: HTMLElement) {
     if (algo && algo.getAttribute("aria-disabled") !== "true") { s.algo = algo.dataset.algo as AlgoChoice; return render(); }
     const rm = t.closest<HTMLElement>("[data-remove]")?.dataset.remove;
     if (rm) { if (s.mode === "mood") s.moodSeeds = s.moodSeeds.filter((x) => x !== rm); else s.mineSeeds = s.mineSeeds.filter((x) => x !== rm); return render(); }
+    const add = t.closest<HTMLElement>("[data-add]")?.dataset.add;
+    if (add) { void addToLibrary(add, "search").then(renderKeepingFocus); return; }
     const use = t.closest<HTMLElement>("[data-use]")?.dataset.use;
     if (use && s.mineSeeds.length < MAX_SEEDS) { s.mineSeeds = [...s.mineSeeds, use]; return render(); }
     if (t.closest("[data-action='reset']")) { s.moodSeeds = ["OL1013W", "OL1001W", "OL1004W", "OL1024W", "OL1009W"]; return render(); }
@@ -155,7 +168,27 @@ export function mountCounter(main: HTMLElement) {
       } else go();
     }
   };
-  main.oninput = (e) => { const t = e.target as HTMLElement; if (t.id === "mood") s.phrase = (t as HTMLTextAreaElement).value; };
+  const renderKeepingFocus = () => {
+    const input = main.querySelector<HTMLInputElement>("#pool-q");
+    const focused = input !== null && document.activeElement === input;
+    const pos = input?.selectionStart ?? null;
+    render();
+    const el = main.querySelector<HTMLInputElement>("#pool-q");
+    if (el && focused) { el.focus(); el.setSelectionRange(pos, pos); }
+  };
+  const searchCatalogue = async () => {
+    const seq = ++searchSeq;
+    const results = poolQuery.trim() ? await searchBooks(poolQuery, 6).catch(() => []) : [];
+    if (seq !== searchSeq) return;
+    found = results;
+    renderKeepingFocus();
+  };
+  const scheduleSearch = debounce(() => { void searchCatalogue(); }, 200);
+  main.oninput = (e) => {
+    const t = e.target as HTMLElement;
+    if (t.id === "mood") s.phrase = (t as HTMLTextAreaElement).value;
+    if (t.id === "pool-q") { poolQuery = (t as HTMLInputElement).value; renderKeepingFocus(); scheduleSearch(); }
+  };
   main.onkeydown = (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>("[data-move]")?.dataset.move;
     if (!id || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
