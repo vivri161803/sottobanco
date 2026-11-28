@@ -1000,6 +1000,8 @@ Accettazione:
   Registro:
   - base: 8733f63
   - caratterizzazione: la spiegazione a template, la pipeline di Pixie e `explanationHTML` sono fissati dai test di T1, T19, T20 (`web/src/core/explainer.test.ts`, `pipeline.test.ts`, `evidence.test.ts`); nessun test in più.
+  - test congelati: cf85409 — web/src/core/prompts.test.ts, web/src/core/explainerLlm.test.ts, web/src/lib/explainHtml.test.ts (interfacce: `pixieExplainerMessages`, `ExplainerBook`, `explainWithLlm`, `ExplainerClient`; `explanationHTML` per A3, già verde: non regressione)
+  - agy: tentativo 1 avviato
 
 ## T34 · Controllo delle citazioni [todo]
 
