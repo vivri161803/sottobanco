@@ -57,7 +57,7 @@ def _fill(conn, snapshot: dict) -> None:
             )
     conn.execute("CREATE FULLTEXT INDEX work_text IF NOT EXISTS FOR (w:Work) ON EACH [w.title, w.authors]")
     conn.execute(
-        "CREATE VECTOR INDEX work_embedding IF NOT EXISTS FOR (w:Work) ON (w.embedding) "
+        "CREATE VECTOR INDEX work_emb IF NOT EXISTS FOR (w:Work) ON (w.embedding) "
         f"OPTIONS {{indexConfig: {{`vector.dimensions`: {dim}, `vector.similarity_function`: 'cosine'}}}}"
     )
     conn.execute(
