@@ -1110,7 +1110,7 @@ Accettazione:
   - sha finale: 381deea
   - MINORE: `BeamPath.score` del beam iniziale vale 1 ma non entra più nel calcolo (serve solo a ordinare).
 
-## T37 · ToG: chiusura del run e ripieghi [in-corso]
+## T37 · ToG: chiusura del run e ripieghi [fatto]
 
 Tipo: fetta verticale
 Fonte: Agente ToG › Algoritmo (Uscita); Post-filtro comune (punto 4 per ToG); Spiegazione (ToG nella chiamata finale); D15, D18 (meno di k id), D23, D26, D38 (ripiego); casi di Test "ToG" (modalità hard, pool vuoto, ranking fallito, errori con pool, pool vuoto senza Pixie)
@@ -1138,6 +1138,9 @@ Accettazione:
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
   - agy: status SUCCESS, esito FATTO; verificato da me: nessun commit di Antigravity, solo `tog.ts`, `pipeline.ts`, `runController.ts`, `run.ts`, `algo.worker.ts`, test congelati invariati, nessun commento, suite verde (vitest 433, build web ok, pytest 146).
   - fix(T37): il ripiego su Pixie è isolato (se fallisce, il run di ToG resta e la UI mostra lo stato vuoto); `runTog` segnala gli errori dell'LLM con `onLlmError` e il worker chiude con `llmFailed: true`: niente chiamata finale, pool in ordine di punteggio con il template e `fallback: true` (D15); la barra di replay compare solo per un run di Pixie.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: 05a4963
+  - MINORE: `run.params` di ToG ha solo `k`, `lambda`, `tau`, mentre D19 elenca anche `N`, `D`, `M`, `temp_prune`, `temp_rank`; il Pixie di ripiego parte con l'explainer a template anche se c'è un endpoint LLM; la chiave dei run per ingresso in `runController` non include l'intento; con il ripiego su Pixie i chip dei seed e "Technical details" descrivono il run di ToG; il cablaggio worker (`onLlmError` → `llmFailed`), `startTog` e l'avviso in `run.ts` non hanno test (serve un Worker o un DOM).
 
 ## T38 · ToG passo per passo nella UI [todo]
 
