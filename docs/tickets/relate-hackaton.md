@@ -248,7 +248,6 @@ Accettazione:
   - esecutore: agy (tentativi 1)
   - review: correttezza con 1 IMPORTANTE (`CountVectorizer` senza vocabolario fa fallire la build con un traceback); conformità OK. Giro di fix affidato ad Antigravity: errore esplicito, niente ripiego.
   - agy: tentativo 2 avviato (rilievi della review)
-  - agy: conversation 655eb81d-bec2-4d2c-8602-0f8e66a82e34, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `tog.ts`, `runBoth.ts`, `core/togSteps.ts`, `run.ts`, `togNotebook.ts`; `runTog` emette sempre `prune` (anche vuoto) prima di uscire da un hop aperto, il passo aperto è marcato `pending` e a fine run non resta "In progress…"; ToG parte anche se Pixie fallisce; durante il run il grafo ricarica il vicinato quando un passo porta nodi mancanti. Test congelati invariati, nessun commento, suite verde (vitest 454, build ok, pytest 146).
   - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `cli.py` e `derive.py` toccati, test congelati invariati.
   - verifica del fix: OK da entrambi i revisori.
   - sha finale: 761cfdd
@@ -1143,7 +1142,7 @@ Accettazione:
   - sha finale: 05a4963
   - MINORE: `run.params` di ToG ha solo `k`, `lambda`, `tau`, mentre D19 elenca anche `N`, `D`, `M`, `temp_prune`, `temp_rank`; il Pixie di ripiego parte con l'explainer a template anche se c'è un endpoint LLM; la chiave dei run per ingresso in `runController` non include l'intento; con il ripiego su Pixie i chip dei seed e "Technical details" descrivono il run di ToG; il cablaggio worker (`onLlmError` → `llmFailed`), `startTog` e l'avviso in `run.ts` non hanno test (serve un Worker o un DOM).
 
-## T38 · ToG passo per passo nella UI [in-corso]
+## T38 · ToG passo per passo nella UI [fatto]
 
 Tipo: fetta verticale
 Fonte: Problema (rami potati in UI); Visualizzazione (frontiera e potature); Query Cypher (mostrate accanto al passo); D11 (eventi), D38 (Scelta "entrambi"); caso di Test "`runController`"; Piano › Fase 3 (UI)
@@ -1170,6 +1169,10 @@ Accettazione:
   - esecutore: agy (tentativi 1)
   - review: correttezza con 2 IMPORTANTE (grafo incompleto durante il run ToG; con "entrambi" ToG non parte se Pixie fallisce); conformità con 2 IMPORTANTE (passo lasciato aperto quando ToG esce prima di `prune`; stesso rilievo su "entrambi"). Giro di fix affidato ad Antigravity.
   - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation 655eb81d-bec2-4d2c-8602-0f8e66a82e34, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `tog.ts`, `runBoth.ts`, `core/togSteps.ts`, `run.ts`, `togNotebook.ts`; `runTog` emette sempre `prune` (anche vuoto) prima di uscire da un hop aperto, il passo aperto è marcato `pending` e a fine run non resta "In progress…"; ToG parte anche se Pixie fallisce; durante il run il grafo ricarica il vicinato quando un passo porta nodi mancanti. Test congelati invariati, nessun commento, suite verde (vitest 454, build ok, pytest 146).
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale: 811c919
+  - MINORE: se `graphNeighborhood` fallisce durante il run, i nodi restano segnati come richiesti e non si riprovano (grafo incompleto solo in caso di errore); le query `relateQuery` sono attribuite al run tramite il valore globale `activeTogRunId` (con un solo run alla volta va bene; se il run fallisce senza `done` l'id resta fino al `frontier` successivo); `startBoth` usa due mappe globali dei partner mai svuotate e dopo un reload la scheda "Both" sparisce (da considerare in T40); gli eventi `frontier`/`prune` portano `runId` e `prune` anche `pruned`, in più rispetto alla forma di D11 (da riportare nel design doc); le correzioni del giro di fix non hanno test di regressione nuovi.
 
 ## T39 · Prova reale di ToG su OpenRouter [todo]
 
