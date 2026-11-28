@@ -340,7 +340,7 @@ Accettazione:
   - In attesa (T10-A3, manuale): dopo la prima build reale (spike di T5) l'autore guarda la mediana dei subject per libro dopo il pruning e decide se rilanciare con `--with-places` (D9: sotto 4).
   - T10-A3 (decisione dell'autore, 2026-11-27): dopo il pruning la mediana dei subject per libro è 3 (media 4,3), sotto 4: la build del catalogo si lancia con `--with-places`. Annotato in D9.
 
-## T11 · File `.rl` del catalogo per i giudici [todo]
+## T11 · File `.rl` del catalogo per i giudici [in-corso]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso); Build e consegna (Export); Rischi (`.rl` oltre 100 MB); D9 (File `.rl`), D17
@@ -354,7 +354,10 @@ Accettazione:
 - T11-A2 — Dato un `.rl` oltre 100 MB, quando la build lo scrive, allora lo comprime; se anche compresso supera il limite, la build scende di un anno.
 - T11-A3 — Dato che lo strumento nativo non esiste, quando si lancia la build, allora non c'è nessun `.rl`, la build non fallisce e le statistiche lo segnalano.
   Fuori scope: sessioni demo nel `.rl` (T49).
-  Registro: —
+  Registro:
+  - base: e8831c9
+  - caratterizzazione: il comportamento della build che T11 non deve cambiare (snapshot, file di valutazione, statistiche) è fissato dai test congelati di T1, T3–T10; nessun test in più.
+  - Prova dello strumento nativo (2026-11-28): `relate-db` esiste su PyPI (1.3.0 e 1.4.0); in un ambiente isolato `relate.connect("<file>.rl")` crea il file, scrive nodi, archi e `vector(..., INT8)` e lo rilegge con `read_only=True`. La build usa `relate-db==1.3.0`, la stessa versione del motore WASM del browser.
 
 ## T12 · Avvio robusto: schede, import interrotto, rete assente [todo]
 

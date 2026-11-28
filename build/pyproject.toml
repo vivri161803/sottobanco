@@ -9,6 +9,7 @@ dependencies = [
     "scikit-learn",
     "sentence-transformers",
     "torch",
+    "relate-db==1.3.0",
 ]
 
 [dependency-groups]
