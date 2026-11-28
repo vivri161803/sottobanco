@@ -963,6 +963,8 @@ Accettazione:
   - Decisione dell'autore (2026-11-28): per A3 si prepara una pagina di sviluppo `web/webllm-check.html` che prova i modelli dal più piccolo con il prompt vero dell'explainer (T33) su 20 casi del catalogo reale e si ferma al primo con almeno 19 risposte JSON valide; l'implementazione la fa Antigravity (`Esecutore: agy` per questa parte), il master controlla. La prova la lancia l'autore nel suo Chrome con WebGPU.
   - test congelati (pagina di prova): 5464325 — web/src/check/webllmCheck.test.ts (interfacce: `WEBLLM_CANDIDATES`, `CHECK_RUNS`, `CHECK_THRESHOLD`, `checkPrompts`, `isValidExplainerReply`, `checkModel`, `pickModel`)
   - agy: tentativo 1 avviato (pagina di prova)
+  - agy: conversation efd19712-5836-48fc-a090-94d1592d0d15, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/check/webllmCheck.ts`, `webllmCheckPage.ts`, `web/webllm-check.html`, `web/vite.config.ts` e l'estrazione di `buildExplainerView` in `explainer.ts` (stesso comportamento), test congelato invariato, nessun commento, suite verde (vitest 363, build web ok). In Chromium headless prepara 20 casi da 10 libri e la tabella dei 5 modelli; difetto: "WebGPU: Available" anche senza un adapter GPU, e il pulsante tenta tutti i download.
+  - agy: tentativo 2 avviato (correzione: controllo dell'adapter)
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
