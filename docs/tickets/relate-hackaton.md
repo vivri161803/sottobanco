@@ -496,7 +496,7 @@ Accettazione:
   Fuori scope: uso di lingue e generi in ToG (T35).
   Registro: —
 
-## T17 · Libreria e profilo salvati in Relate [todo]
+## T17 · Libreria e profilo salvati in Relate [in-corso]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (schema, Ciclo dei seed punto 1); Fondamenta › Ingresso (`exclude`); D13 (Schema, Valori, Esclusioni); caso di Test "`userStore`" (onboarding e mi piace, parte onboarding)
@@ -510,7 +510,9 @@ Accettazione:
 - T17-A2 — Date lingue, modalità della lingua e generi scelti, quando si ricarica la pagina, allora sono ancora quelli scelti.
 - T17-A3 — Dato un libro della libreria non scelto come seed, quando si lancia una sessione, allora quel libro non compare tra le raccomandazioni.
   Fuori scope: "mi piace" e "non mi piace" (T42); sessioni e run (T40).
-  Registro: —
+  Registro:
+  - base: c5d0519
+  - caratterizzazione: l'esclusione della libreria in memoria (`exclude: state.library` in `counter.ts`) e `buildSessionInput` sono fissati dai test congelati di T1 (`web/src/core/session.test.ts`, `pipeline.test.ts`); le schermate sono DOM senza test in Node, e T17 cambia proprio quello che mostrano (libreria reale con origine). Nessun test in più.
 
 ## T18 · Risultati vari: post-filtro completo e diversità [fatto]
 
