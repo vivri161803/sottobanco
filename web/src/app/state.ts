@@ -82,6 +82,7 @@ export function switchProvider(current: LlmSettings, next: Provider, defaultMode
   if (current.provider !== "none") saved[current.provider] = { baseUrl: current.baseUrl, model: current.model, apiKey: current.apiKey };
   if (next === "none") return { ...current, provider: "none", saved };
   const back = saved[next];
+  delete saved[next];
   if (back) return { provider: next, ...back, saved };
   return { provider: next, baseUrl: "", model: defaultModel(next), apiKey: "", saved };
 }

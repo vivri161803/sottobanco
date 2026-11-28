@@ -903,6 +903,7 @@ Accettazione:
   - verifica dei punti aperti: OK (revisore di correttezza).
   - sha finale: dba771b
   - Decisione dell'autore (2026-11-28) sul limite accettato: risolverlo con campi appositi. `sottobanco.llm` ora ha `saved` con `{baseUrl, model, apiKey}` per ogni provider usato; `switchProvider` legge e scrive lì (la memoria di sessione non serve più), quindi spegnere e riaccendere il modello, anche dopo un ricaricamento, e il giro tra provider ritrovano i valori di ciascuno; "Forget everything" cancella tutto il record. D14 aggiornato. I test di `web/src/app/switchProvider.test.ts` (scritti nel fix di T29) adattati alla nuova firma, con due casi nuovi sul ricaricamento.
+  - Verifica della decisione: OK (revisore di correttezza); corretto anche il suo MINORE: tornando a un provider i suoi campi escono da `saved`, così una chiave cancellata dal campo attivo non resta salvata (test aggiunto).
   - MINORE: nessun test verifica che il dialogo "Forget everything" di `profile.ts` chiami `forgetLlmSettings`; una stringa libera che inizia con `subject:` o `author:` e non è tra i candidati viene scartata come id; la sezione privacy si aggiorna al `change` dell'URL, non a ogni battuta.
 
 ## T30 · Errori e nuovi tentativi del client LLM [fatto]

@@ -49,4 +49,10 @@ describe("switching provider", () => {
     forgetLlmSettings({ removeItem: () => {} });
     expect(fields(switchProvider(state.llm, "openrouter", model))).toEqual({ provider: "openrouter", baseUrl: "", model: "default-openrouter", apiKey: "" });
   });
+
+  it("T29-A2 the active provider's key lives only in the active fields", () => {
+    const back = switchProvider(switchProvider(openrouter, "ollama", model), "openrouter", model);
+    expect(back.saved?.openrouter).toBeUndefined();
+    expect(back.saved?.ollama).toBeDefined();
+  });
 });
