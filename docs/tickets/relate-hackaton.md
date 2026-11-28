@@ -966,6 +966,8 @@ Accettazione:
   - agy: tentativo 1 avviato (pagina di prova)
   - agy: conversation efd19712-5836-48fc-a090-94d1592d0d15, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/check/webllmCheck.ts`, `webllmCheckPage.ts`, `web/webllm-check.html`, `web/vite.config.ts` e l'estrazione di `buildExplainerView` in `explainer.ts` (stesso comportamento), test congelato invariato, nessun commento, suite verde (vitest 363, build web ok). In Chromium headless prepara 20 casi da 10 libri e la tabella dei 5 modelli; difetto: "WebGPU: Available" anche senza un adapter GPU, e il pulsante tenta tutti i download.
   - agy: tentativo 2 avviato (correzione: controllo dell'adapter)
+  - agy: conversation efd19712-5836-48fc-a090-94d1592d0d15, status SUCCESS, esito FATTO; verificato da me: nessun commit di Antigravity, solo `webllmCheckPage.ts` e `webllm-check.html`, suite verde (vitest 363, build web ok); in Chromium headless ora "WebGPU: No adapter", pulsante disabilitato, nessuna richiesta esterna.
+  - esecutore (pagina di prova): agy (tentativi 2)
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 

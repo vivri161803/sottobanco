@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sottobanco — WebLLM model check</title>
+  <link rel="icon" href="/src/assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/icons.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/app.css">
+</head>
+<body>
+  <main class="sb-main sb-main--narrow">
+    <header class="sb-screen-head">
+      <p class="sc sb-eyebrow">Development check</p>
+      <h1 class="t-h1">WebLLM JSON reliability check</h1>
+      <p class="t-small t-muted">Tests candidate WebLLM models from smallest to largest on real Pixie explainer prompts and stops at the first model with at least 19 valid JSON replies out of 20.</p>
+    </header>
+
+    <dl class="sb-facts">
+      <div><dt>Catalogue</dt><dd id="fact-version" class="t-mono">—</dd></div>
+      <div><dt>Prompt sets</dt><dd id="fact-cases" class="t-mono">—</dd></div>
+      <div><dt>Threshold</dt><dd id="fact-threshold" class="t-mono">—</dd></div>
+      <div><dt>WebGPU</dt><dd id="fact-gpu" class="t-mono">—</dd></div>
+    </dl>
+
+    <section class="g-section" aria-label="Controls">
+      <div class="g-wrap">
+        <button id="run-check" type="button" class="sb-btn sb-btn--primary" disabled>Run the check</button>
+        <button id="copy-result" type="button" class="sb-btn" disabled>Copy result</button>
+      </div>
+      <p id="check-status" class="t-small t-muted" role="status">Loading catalogue snapshot...</p>
+      <div id="check-progress" class="sb-replay" style="--p:0" hidden>
+        <span class="sc">Progress</span>
+        <span id="check-progress-track" class="sb-replay__track" role="progressbar" aria-label="Model check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="sb-replay__fill"></span></span>
+        <span id="check-progress-count" class="sb-replay__time">0%</span>
+      </div>
+      <div id="gpu-alert" class="sb-alert sb-alert--error" role="alert" hidden>
+        <span class="sc sb-alert__tag">WebGPU</span>
+        <span class="sb-alert__body"><span id="gpu-alert-text" class="sb-alert__text"></span></span>
+      </div>
+      <div id="error-alert" class="sb-alert sb-alert--error" role="alert" hidden>
+        <span class="sc sb-alert__tag">Error</span>
+        <span class="sb-alert__body"><span id="error-alert-text" class="sb-alert__text"></span></span>
+      </div>
+      <div id="verdict-box" class="sb-alert" role="status" hidden>
+        <span class="sc sb-alert__tag">Verdict</span>
+        <span class="sb-alert__body"><span id="verdict-text" class="sb-alert__text"></span></span>
+      </div>
+    </section>
+
+    <section class="g-section" aria-labelledby="h-models">
+      <h2 id="h-models" class="t-h2">Models</h2>
+      <div style="overflow-x:auto">
+        <table class="sb-table">
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Valid / 20</th>
+              <th scope="col">Mean time</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="models-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="g-section" aria-labelledby="h-cases">
+      <h2 id="h-cases" class="t-h2">Prepared cases</h2>
+      <p id="cases-summary" class="t-small t-muted">Waiting for snapshot...</p>
+    </section>
+
+    <section id="summary-section" class="g-section" aria-labelledby="h-summary" hidden>
+      <h2 id="h-summary" class="t-h2">Text summary</h2>
+      <div class="sb-cypher">
+        <pre id="summary-output" class="t-mono"></pre>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/check/webllmCheckPage.ts"></script>
+</body>
+</html>

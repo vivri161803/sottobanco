@@ -82,9 +82,14 @@ function answersOf(reply: unknown): Map<string, LlmAnswer> {
   return out;
 }
 
-export async function explainWithLlm(result: RunResult, client: ExplainerClient, model: string): Promise<RunResult> {
+export interface ExplainerView {
+  books: ExplainerBook[];
+  localOf: Map<string, { book: string; local: string }>;
+  candidates: string[];
+}
+
+export function buildExplainerView(result: RunResult): ExplainerView {
   const sent = result.recommendations.filter((rec) => rec.claims.length > 0);
-  if (sent.length === 0) return result;
   const seedTitles = new Map(result.profile.seeds.map((seed) => [seed.id, seed.title]));
   const localOf = new Map<string, { book: string; local: string }>();
   const books: ExplainerBook[] = sent.map((rec) => ({
@@ -100,6 +105,12 @@ export async function explainWithLlm(result: RunResult, client: ExplainerClient,
     }),
   }));
   const candidates = [...books.map((book) => book.id), ...localOf.keys()];
+  return { books, localOf, candidates };
+}
+
+export async function explainWithLlm(result: RunResult, client: ExplainerClient, model: string): Promise<RunResult> {
+  const { books, localOf, candidates } = buildExplainerView(result);
+  if (books.length === 0) return result;
   let answers: Map<string, LlmAnswer>;
   try {
     answers = answersOf(await client.chatJson(pixieExplainerMessages(books), { candidates }));
