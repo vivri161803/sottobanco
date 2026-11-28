@@ -1456,3 +1456,10 @@ La realtà: `algo.worker.ts` tiene un solo `graphIndex` ed è legato a OPFS e al
 Proposta: D19 descrive il worker dedicato e l'origine degli embedding; la decodifica degli embedding resta copiata in due worker (MINORE).
 Impatto: T27, T50 (ToG in valutazione).
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D19 aggiornato nel design doc. Segnalata dalla review di conformità.
+
+### D12 · T29 · Il test della media query guarda il CSS fuori dalle media query   [accettata]
+Il design dice: D35: `sb-choice--4` ha lo stesso ripiego a una colonna di `sb-choice--3` su schermo stretto.
+La realtà: nel test congelato `web/src/screens/settingsProviders.test.ts` `css.split("@media")` restituisce per primo il CSS prima di ogni media query, che contiene già `.sb-choice--3` e `1fr` (in `minmax(0, 1fr)`): il test controlla quel pezzo invece della media query e non può passare.
+Proposta: cercare, tra i pezzi dopo il primo, la media query in cui `.sb-choice--3` passa a `grid-template-columns: 1fr`, e lì controllare `.sb-choice--4` (anche un pezzo successivo a una media query contiene le regole di base fino alla media query seguente); il resto del test non cambia.
+Impatto: T29.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia.
