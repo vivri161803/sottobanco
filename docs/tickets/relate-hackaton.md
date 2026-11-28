@@ -960,7 +960,7 @@ Accettazione:
   - verifica del fix: OK da entrambi i revisori.
   - sha finale (parte automatica): af764a1
   - MINORE: con un solo motore per la pagina, chiedere un altro modello (es. "Test connection") mentre un run sta generando scarica il motore in uso e il run fallisce con un errore poco chiaro; dopo il timeout la `create` bloccata resta pendente e il nuovo tentativo conta su `interruptGenerate`; con WebLLM ogni errore che non è JSON diventa "WebLLM could not start in this browser"; nessun avanzamento del download del modello in UI; un vecchio id di modello WebLLM salvato non viene migrato.
-  - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (es. `SmolLM2-135M`, `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B`, tutti `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
+  - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (`SmolLM2-135M` in `q0f16`, poi `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B` in `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
   - Decisione dell'autore (2026-11-28): per A3 si prepara una pagina di sviluppo `web/webllm-check.html` che prova i modelli dal più piccolo con il prompt vero dell'explainer (T33) su 20 casi del catalogo reale e si ferma al primo con almeno 19 risposte JSON valide; l'implementazione la fa Antigravity (`Esecutore: agy` per questa parte), il master controlla. La prova la lancia l'autore nel suo Chrome con WebGPU.
   - test congelati (pagina di prova): 5464325 — web/src/check/webllmCheck.test.ts (interfacce: `WEBLLM_CANDIDATES`, `CHECK_RUNS`, `CHECK_THRESHOLD`, `checkPrompts`, `isValidExplainerReply`, `checkModel`, `pickModel`)
   - agy: tentativo 1 avviato (pagina di prova)
@@ -968,6 +968,8 @@ Accettazione:
   - agy: tentativo 2 avviato (correzione: controllo dell'adapter)
   - agy: conversation efd19712-5836-48fc-a090-94d1592d0d15, status SUCCESS, esito FATTO; verificato da me: nessun commit di Antigravity, solo `webllmCheckPage.ts` e `webllm-check.html`, suite verde (vitest 363, build web ok); in Chromium headless ora "WebGPU: No adapter", pulsante disabilitato, nessuna richiesta esterna.
   - esecutore (pagina di prova): agy (tentativi 2)
+  - review (pagina di prova): conformità OK (solo MINORE); correttezza con 1 IMPORTANTE (`checkModel` senza timeout per richiesta né `interruptGenerate`: una generazione che non finisce blocca la prova, e una risposta oltre 30 s conta come valida mentre nell'app scade).
+  - agy: tentativo 3 avviato (giro di fix, `AGY_CONV`)
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
