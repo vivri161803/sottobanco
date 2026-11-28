@@ -46,6 +46,7 @@ export interface ToGContext {
   llm: ExplainerClient;
   vectors?: (id: string) => ArrayLike<number> | undefined;
   emit?: (event: unknown) => void;
+  onLlmError?: (error: unknown) => void;
 }
 
 interface BeamPath {
@@ -287,7 +288,8 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
     let reply: unknown;
     try {
       reply = await ctx.llm.chatJson(messages, { candidates: seedIds, temperature: PRUNE_TEMPERATURE });
-    } catch {
+    } catch (error) {
+      ctx.onLlmError?.(error);
       return [];
     }
     startingSeeds = parseSeedChoice(reply, seedIds, BEAM_WIDTH);
@@ -359,7 +361,8 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
         candidates: [...bridgeIds, ...frontier],
         temperature: PRUNE_TEMPERATURE,
       });
-    } catch {
+    } catch (error) {
+      ctx.onLlmError?.(error);
       break;
     }
     const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, bridgeIds.length, BEAM_WIDTH);
@@ -438,7 +441,8 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
         candidates: candidateBookIds,
         temperature: PRUNE_TEMPERATURE,
       });
-    } catch {
+    } catch (error) {
+      ctx.onLlmError?.(error);
       break;
     }
     const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet, candidateBookIds.length);

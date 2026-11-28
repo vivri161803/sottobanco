@@ -40,6 +40,7 @@ export interface TogCloseContext extends PipelineContext {
   steps?: ToGStep[];
   memory?: string;
   startedAt?: number;
+  llmFailed?: boolean;
 }
 
 function viaEntries(via: Record<string, number>, graph: GraphIndex): Recommendation["via"] {
@@ -187,9 +188,6 @@ export async function closeTogRun(
     score: maxScore > 0 ? c.score / maxScore : 0,
   }));
 
-  const shortlist = mmr(normalized, ctx.vectors ?? (() => undefined), { k: 2 * k, lambda: params.lambda });
-  books.load([...seedIds, ...shortlist.map((c) => c.id), ...normalized.slice(0, k).map((c) => c.id)]);
-
   const makeRec = (c: RankedCandidate, rank: number): Recommendation => {
     const via = viaEntries(c.via, ctx.graphIndex);
     const seeds = contributingSeeds(c.seedWeight, params.tau);
@@ -210,17 +208,25 @@ export async function closeTogRun(
     };
   };
 
-  const shortlistRecs = shortlist.map((c, i) => makeRec(c, i + 1));
-  const shortlistById = new Map(shortlistRecs.map((r) => [r.book.id, r]));
-  const seedTitles = new Map(input.seeds.map((s) => [s.id, books.titleOf(s.id)]));
-  const { books: promptBooks, localOf, candidates } = buildExplainerViewFor(shortlistRecs, seedTitles);
-  const messages = togRankingMessages({ intent: input.intent, books: promptBooks, k, memory: ctx.memory });
-
   const asFallback = (rec: Recommendation, rank: number): Recommendation => ({
     ...rec,
     rank,
     explanation: { ...rec.explanation, fallback: true },
   });
+
+  if (ctx.llmFailed) {
+    books.load([...seedIds, ...normalized.slice(0, k).map((c) => c.id)]);
+    return finish(normalized.slice(0, k).map((c, i) => asFallback(makeRec(c, i + 1), i + 1)));
+  }
+
+  const shortlist = mmr(normalized, ctx.vectors ?? (() => undefined), { k: 2 * k, lambda: params.lambda });
+  books.load([...seedIds, ...shortlist.map((c) => c.id), ...normalized.slice(0, k).map((c) => c.id)]);
+
+  const shortlistRecs = shortlist.map((c, i) => makeRec(c, i + 1));
+  const shortlistById = new Map(shortlistRecs.map((r) => [r.book.id, r]));
+  const seedTitles = new Map(input.seeds.map((s) => [s.id, books.titleOf(s.id)]));
+  const { books: promptBooks, localOf, candidates } = buildExplainerViewFor(shortlistRecs, seedTitles);
+  const messages = togRankingMessages({ intent: input.intent, books: promptBooks, k, memory: ctx.memory });
 
   let reply: unknown;
   let failed = false;

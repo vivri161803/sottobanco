@@ -289,7 +289,7 @@ function mountRunResult(
   };
 
   const replayBarHTML = () => {
-    if (batches.length === 0) return "";
+    if (shown.run.algo !== "pixie" || shown.trace.kind !== "pixie" || batches.length === 0) return "";
     const duration = replayDuration();
     const totalSec = duration / 1000;
     const progress = phase === "playing" ? replayProgress : 1;
@@ -298,7 +298,7 @@ function mountRunResult(
     const btn = phase === "playing"
       ? `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="skip-replay">Skip</button>`
       : `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="replay"><span class="sb-icon sb-icon--replay"></span>Replay</button>`;
-    const steps = shown.trace.kind === "pixie" ? shown.trace.steps_total : 0;
+    const steps = shown.trace.steps_total;
     return `
       <div class="sb-replay" style="--p:${progress}">
         <span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>

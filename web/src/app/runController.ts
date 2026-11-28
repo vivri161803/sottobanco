@@ -115,13 +115,16 @@ export function startTog(input: SessionInput): PendingRun {
     .then(() => algoClient().request("run", { input, algo: "tog", params: TOG_DEFAULTS, runId: id, llm: state.llm }))
     .then(async (run) => {
       recordRun(input, run);
-      const fallback = await pixieForEmptyTog(
-        run,
-        input,
-        runsByInput.get(inputKey(input)) ?? [],
-        (sameInput) => startPixie(sameInput).result,
-      );
-      if (fallback) fallbackPixieByRun.set(run.run.id, fallback);
+      try {
+        const fallback = await pixieForEmptyTog(
+          run,
+          input,
+          runsByInput.get(inputKey(input)) ?? [],
+          (sameInput) => startPixie(sameInput).result,
+        );
+        if (fallback) fallbackPixieByRun.set(run.run.id, fallback);
+      } catch {
+      }
       return run;
     })
     .finally(() => pending.delete(id));

@@ -93,11 +93,15 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       }
       const startedAt = now();
       const client = createLlmClient(llm, (url, init) => fetch(url, init));
+      let llmFailed = false;
       const pool = await runTog(input, {
         graphIndex,
         query: relate.query,
         llm: client,
         vectors,
+        onLlmError: () => {
+          llmFailed = true;
+        },
       });
       const result = await closeTogRun(input, pool, params, runId, {
         graphIndex,
@@ -107,6 +111,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
         startedAt,
         llm: client,
         model: llm.model,
+        llmFailed,
       });
       self.postMessage({ type: "done", payload: { runId } });
       return result;
