@@ -60,7 +60,7 @@ const pixieRun = (id: string): RunResult =>
 
 function withTenRecs(base: RunResult, id: string): RunResult {
   const template = base.recommendations[0];
-  const workKeys = snap.works.map((w) => w.key).filter((k) => !SEEDS.includes(k)).slice(0, 10);
+  const workKeys = snap.works.map((w) => w.key).slice(0, 10);
   const recommendations: Recommendation[] = workKeys.map((key, i) => ({
     ...template,
     rank: i + 1,
