@@ -39,6 +39,7 @@ export interface ToGContext {
 interface BeamPath {
   seed: string;
   nodes: string[];
+  scores: number[];
   score: number;
 }
 
@@ -118,6 +119,30 @@ function positiveNumber(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+export function rescaleScores(scores: ReadonlyMap<string, number>, sent: number): Map<string, number> {
+  const out = new Map<string, number>();
+  const count = Number.isFinite(sent) && sent > 0 ? sent : 0;
+  let sum = 0;
+  for (const v of scores.values()) {
+    if (Number.isFinite(v) && v > 0) sum += v;
+  }
+  for (const [k, v] of scores) {
+    const clean = Number.isFinite(v) && v > 0 ? v : 0;
+    out.set(k, sum > 0 && count > 0 ? (clean / sum) * count : 0);
+  }
+  return out;
+}
+
+export function pathScore(rescaled: readonly number[]): number {
+  if (rescaled.length === 0) return 0;
+  let logSum = 0;
+  for (const s of rescaled) {
+    if (!Number.isFinite(s) || s <= 0) return 0;
+    logSum += Math.log(s);
+  }
+  return Math.exp(logSum / rescaled.length);
+}
+
 function parseSeedChoice(reply: unknown, validSeeds: readonly string[], count: number): string[] {
   const allowed = new Set(validSeeds);
   const raw = (reply as { seeds?: unknown } | null)?.seeds;
@@ -137,6 +162,7 @@ function parseBridgeChoice(
   reply: unknown,
   validPairs: Map<string, Set<string>>,
   usedBridges: ReadonlySet<string>,
+  sent: number,
   beamWidth: number,
 ): ChosenBridge[] {
   const raw = (reply as { bridges?: unknown } | null)?.bridges;
@@ -156,7 +182,16 @@ function parseBridgeChoice(
       bestByBridge.set(rec.id, { from: rec.from, id: rec.id, score });
     }
   }
-  return [...bestByBridge.values()]
+  const rawScores = new Map<string, number>();
+  for (const [id, br] of bestByBridge) rawScores.set(id, br.score);
+  const rescaled = rescaleScores(rawScores, sent);
+  const chosen: ChosenBridge[] = [];
+  for (const [id, br] of bestByBridge) {
+    const score = rescaled.get(id) ?? 0;
+    if (score <= 0) continue;
+    chosen.push({ from: br.from, id: br.id, score });
+  }
+  return chosen
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, beamWidth);
 }
@@ -164,10 +199,11 @@ function parseBridgeChoice(
 function parseBookChoice(
   reply: unknown,
   validBooks: ReadonlySet<string>,
+  sent: number,
 ): { scores: Map<string, number>; sufficient: boolean } {
   const obj = (reply ?? {}) as { books?: unknown; sufficient?: unknown };
   const sufficient = obj.sufficient === true;
-  const scores = new Map<string, number>();
+  const rawScores = new Map<string, number>();
   if (Array.isArray(obj.books)) {
     for (const item of obj.books) {
       if (typeof item !== "object" || item === null) continue;
@@ -175,11 +211,11 @@ function parseBookChoice(
       if (typeof rec.id !== "string" || !validBooks.has(rec.id)) continue;
       const score = positiveNumber(rec.score);
       if (score <= 0) continue;
-      const prev = scores.get(rec.id) ?? 0;
-      if (score > prev) scores.set(rec.id, score);
+      const prev = rawScores.get(rec.id) ?? 0;
+      if (score > prev) rawScores.set(rec.id, score);
     }
   }
-  return { scores, sufficient };
+  return { scores: rescaleScores(rawScores, sent), sufficient };
 }
 
 function compareBeamPaths(a: BeamPath, b: BeamPath): number {
@@ -192,7 +228,7 @@ function compareBeamPaths(a: BeamPath, b: BeamPath): number {
 function toCandidates(pool: Map<string, BeamPath[]>): Candidate[] {
   const out: Candidate[] = [];
   for (const [id, rawPaths] of pool) {
-    const sorted = [...rawPaths].sort(compareBeamPaths);
+    const sorted = [...rawPaths].filter((p) => p.score > 0).sort(compareBeamPaths);
     const seenNodes = new Set<string>();
     const paths: Path[] = [];
     for (const p of sorted) {
@@ -242,7 +278,7 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
     startingSeeds = seedIds;
   }
 
-  let beams: BeamPath[] = startingSeeds.map((seed) => ({ seed, nodes: [seed], score: 1 }));
+  let beams: BeamPath[] = startingSeeds.map((seed) => ({ seed, nodes: [seed], scores: [], score: 1 }));
   const pool = new Map<string, BeamPath[]>();
 
   for (let hop = 1; hop <= MAX_DEPTH; hop++) {
@@ -304,7 +340,7 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       candidates: [...bridgeIds, ...frontier],
       temperature: PRUNE_TEMPERATURE,
     });
-    const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, BEAM_WIDTH);
+    const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, bridgeIds.length, BEAM_WIDTH);
     if (chosenBridges.length === 0) break;
 
     for (const br of chosenBridges) usedBridges.add(br.id);
@@ -344,7 +380,12 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
         from: br.from,
         bridge: br.id,
         text: pathText(
-          { id: `br${i + 1}`, seed: beam.seed, nodes: [...beam.nodes, br.id], weight: beam.score * br.score },
+          {
+            id: `br${i + 1}`,
+            seed: beam.seed,
+            nodes: [...beam.nodes, br.id],
+            weight: pathScore([...beam.scores, br.score]),
+          },
           ctx.graphIndex,
         ),
       });
@@ -373,16 +414,19 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       candidates: candidateBookIds,
       temperature: PRUNE_TEMPERATURE,
     });
-    const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet);
+    const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet, candidateBookIds.length);
 
     const nextPaths: BeamPath[] = [];
     for (const entry of expanded) {
-      const bScore = bookScores.get(entry.book.id);
-      if (!bScore) continue;
+      const bScore = bookScores.get(entry.book.id) ?? 0;
+      const scores = [...entry.beam.scores, entry.bridge.score, bScore];
+      const score = pathScore(scores);
+      if (score <= 0) continue;
       const path: BeamPath = {
         seed: entry.beam.seed,
         nodes: [...entry.beam.nodes, entry.bridge.id, entry.book.id],
-        score: entry.beam.score * entry.bridge.score * bScore,
+        scores,
+        score,
       };
       nextPaths.push(path);
       const list = pool.get(entry.book.id);
