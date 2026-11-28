@@ -655,7 +655,7 @@ Accettazione:
   - sha finale: cb5a333
   - MINORE: se mancano i file del runtime attesi, `copy-ort.mjs` non copia nulla e non dà errore; il nome del runtime è scritto sia in `encoder.ts` sia in `copy-ort.mjs`; `encode` converte il vettore in `number[]` invece di trasferirlo; copia doppia del `.wasm` in `dist/assets/`.
 
-## T22 · Modalità per gusto [in-corso]
+## T22 · Modalità per gusto [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Idea e confini › Problema; Fondamenta comuni › Due modalità di ingresso; Parametri (Candidati semantici); D10 (ripiego indice vettoriale), D30 (Modalità); Piano › Fase 2 (Uscita)
@@ -683,6 +683,10 @@ Accettazione:
   - review: correttezza con 1 IMPORTANTE (frase cambiata dopo la ricerca: `query` nuova con vettore e seed vecchi); conformità con 3 IMPORTANTE (lo stesso; nessun messaggio quando i seed trovati sono meno di 3; D11 descriveva `pickSeeds`, vedi D9, corretto da me nel design doc).
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
   - agy: conversation 0c4b6524-11b6-4ac8-98c9-1c25e8f32736, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `counter.ts` e `state.ts`, nessun commento, test congelati invariati, suite verde (vitest 230, build web ok).
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale (parte automatica): 178a6a8
+  - MINORE: `findTasteSeeds` passa al ripiego per qualsiasi errore di `searchVector`, non solo per l'indice mancante; con "ToG" o "Both" in modalità per gusto parte solo Pixie (ToG è T35); il ripiego usa i vettori dello snapshot nel worker, non `graphIndex`; un errore di ricerca arrivato dopo un cambio di frase si mostra lo stesso; nessun test DOM per "meno di 3 seed" e per l'azzeramento dei seed.
+  - In attesa (manuale): T22-A4 (rete staccata dopo il primo avvio, run Pixie in entrambe le modalità) e T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10). Servono lo snapshot reale (build di T11 in corso) e, per T21-A4, il giudizio dell'autore.
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
