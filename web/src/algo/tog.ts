@@ -28,6 +28,18 @@ const BRIDGE_CYPHER: Record<BridgeType, { label: string; rel: string }> = {
   list: { label: "List", rel: "IN_LIST" },
 };
 
+export interface TogParams {
+  k: number;
+  lambda: number;
+  tau: number;
+}
+
+export const TOG_DEFAULTS: TogParams = {
+  k: 10,
+  lambda: 0.7,
+  tau: 0.15,
+};
+
 export interface ToGContext {
   graphIndex: GraphIndex;
   query: (cypher: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
@@ -272,7 +284,12 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       seeds: seedIds.map((id) => ({ id, title: labelOf(ctx.graphIndex, id) })),
       count: BEAM_WIDTH,
     });
-    const reply = await ctx.llm.chatJson(messages, { candidates: seedIds, temperature: PRUNE_TEMPERATURE });
+    let reply: unknown;
+    try {
+      reply = await ctx.llm.chatJson(messages, { candidates: seedIds, temperature: PRUNE_TEMPERATURE });
+    } catch {
+      return [];
+    }
     startingSeeds = parseSeedChoice(reply, seedIds, BEAM_WIDTH);
   } else {
     startingSeeds = seedIds;
@@ -336,10 +353,15 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       bridges: bridgeOptions,
       beamWidth: BEAM_WIDTH,
     });
-    const bridgeReply = await ctx.llm.chatJson(bridgeMessages, {
-      candidates: [...bridgeIds, ...frontier],
-      temperature: PRUNE_TEMPERATURE,
-    });
+    let bridgeReply: unknown;
+    try {
+      bridgeReply = await ctx.llm.chatJson(bridgeMessages, {
+        candidates: [...bridgeIds, ...frontier],
+        temperature: PRUNE_TEMPERATURE,
+      });
+    } catch {
+      break;
+    }
     const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, bridgeIds.length, BEAM_WIDTH);
     if (chosenBridges.length === 0) break;
 
@@ -410,10 +432,15 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       books: bookOptions,
       beamWidth: BEAM_WIDTH,
     });
-    const bookReply = await ctx.llm.chatJson(bookMessages, {
-      candidates: candidateBookIds,
-      temperature: PRUNE_TEMPERATURE,
-    });
+    let bookReply: unknown;
+    try {
+      bookReply = await ctx.llm.chatJson(bookMessages, {
+        candidates: candidateBookIds,
+        temperature: PRUNE_TEMPERATURE,
+      });
+    } catch {
+      break;
+    }
     const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet, candidateBookIds.length);
 
     const nextPaths: BeamPath[] = [];

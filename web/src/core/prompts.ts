@@ -73,6 +73,13 @@ export interface TogBooksPromptArgs {
   beamWidth: number;
 }
 
+export interface TogRankingPromptArgs {
+  intent: string;
+  books: ExplainerBook[];
+  k: number;
+  memory?: string;
+}
+
 export function togSeedsMessages(args: TogSeedsPromptArgs): LlmMessage[] {
   const system = [
     "You are a bookseller starting a search across a book graph.",
@@ -149,14 +156,8 @@ export function togBooksMessages(args: TogBooksPromptArgs): LlmMessage[] {
   ];
 }
 
-export function pixieExplainerMessages(books: ExplainerBook[]): LlmMessage[] {
-  const system = [
-    "You are a bookseller explaining why each recommended book fits the reader.",
-    "For every book in the data block write one or two short sentences, using only the claims listed for that book.",
-    ...COMMON_RULES,
-    'Schema: {"rec": [{"id": "<book id>", "text": "<one or two sentences>", "cited": ["<claim id>", "..."]}]}',
-  ].join("\n");
-  const data = books.map((book) => ({
+function formatExplainerBooks(books: ExplainerBook[]) {
+  return books.map((book) => ({
     id: book.id,
     title: cut(book.title, LABEL_LIMIT),
     authors: book.authors.map((name) => cut(name, LABEL_LIMIT)),
@@ -164,7 +165,37 @@ export function pixieExplainerMessages(books: ExplainerBook[]): LlmMessage[] {
     seeds: book.seeds.map((seed) => ({ title: cut(seed.title, LABEL_LIMIT), share: Math.round(seed.share * 100) / 100 })),
     claims: book.claims.map((claim) => ({ id: claim.id, hint: cut(claim.hint, LABEL_LIMIT) })),
   }));
-  const user = `Explain these recommendations.\n<data>\n${JSON.stringify({ books: data }, null, 1)}\n</data>`;
+}
+
+export function togRankingMessages(args: TogRankingPromptArgs): LlmMessage[] {
+  const system = [
+    "You are a bookseller choosing and explaining the final recommendations from a book graph.",
+    `Choose up to ${args.k} distinct books that best fit the reader's intent, ordered from best to worst.`,
+    "For each chosen book write one or two short sentences, using only the claims listed for that book.",
+    BASE_RULES[0],
+    BASE_RULES[1],
+    COMMON_RULES[2],
+    BASE_RULES[2],
+    BASE_RULES[3],
+    'Schema: {"rec": [{"id": "<book id>", "text": "<one or two sentences>", "cited": ["<claim id>", "..."]}]}',
+  ].join("\n");
+  const parts = [`Reader intent: ${args.intent}`];
+  if (args.memory) parts.push(`Reader memory: ${args.memory}`);
+  parts.push("<data>", JSON.stringify({ books: formatExplainerBooks(args.books) }, null, 1), "</data>");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: parts.join("\n") },
+  ];
+}
+
+export function pixieExplainerMessages(books: ExplainerBook[]): LlmMessage[] {
+  const system = [
+    "You are a bookseller explaining why each recommended book fits the reader.",
+    "For every book in the data block write one or two short sentences, using only the claims listed for that book.",
+    ...COMMON_RULES,
+    'Schema: {"rec": [{"id": "<book id>", "text": "<one or two sentences>", "cited": ["<claim id>", "..."]}]}',
+  ].join("\n");
+  const user = `Explain these recommendations.\n<data>\n${JSON.stringify({ books: formatExplainerBooks(books) }, null, 1)}\n</data>`;
   return [
     { role: "system", content: system },
     { role: "user", content: user },

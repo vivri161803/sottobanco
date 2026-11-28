@@ -8,7 +8,8 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getPendingRun, getRun, getRunVisits, graphNeighborhood, type PendingRun } from "../app/runController";
+import { getFallbackPixie, getPendingRun, getRun, getRunVisits, graphNeighborhood, type PendingRun } from "../app/runController";
+import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
 import { buildGraphState } from "../lib/graph-state";
 import { replayDuration } from "../lib/graph-style";
@@ -214,7 +215,10 @@ function mountRunResult(
     return;
   }
   const result = initial!;
-  let selected: number | null = 1;
+  const fallbackPixie = result.run.algo === "tog" ? getFallbackPixie(result.run.id) : undefined;
+  const notice = togFallbackNotice(result, fallbackPixie);
+  const shown = notice && fallbackPixie ? fallbackPixie : result;
+  let selected: number | null = shown.recommendations.length > 0 ? 1 : null;
   let claim: string | null = null;
   let phase: ReplayPhase = "idle";
   let replayProgress = 1;
@@ -223,10 +227,10 @@ function mountRunResult(
   let holdTimer: number | null = null;
   let replayToken = 0;
   const date = result.run.started_at.slice(0, 10);
-  const seedTitle = (id: string) => result.profile.seeds.find((s) => s.id === id)?.title ?? id;
-  cacheBridgeLabels(result.recommendations.flatMap((r) => r.via));
-  const seedIds = result.profile.seeds.map((s) => s.id);
-  const batches = getRunVisits(result.run.id);
+  const seedTitle = (id: string) => shown.profile.seeds.find((s) => s.id === id)?.title ?? id;
+  cacheBridgeLabels(shown.recommendations.flatMap((r) => r.via));
+  const seedIds = shown.profile.seeds.map((s) => s.id);
+  const batches = shown.run.algo === "pixie" ? getRunVisits(shown.run.id) : [];
   const visitCounts = new Map<string, number>();
   for (const b of batches) {
     for (const k of b.keys) {
@@ -238,8 +242,8 @@ function mountRunResult(
     .filter(([k]) => !seedSet.has(k))
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
     .map(([k]) => k);
-  const pathNodes = result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
-  const recBooks = result.recommendations.map((r) => r.book.id);
+  const pathNodes = shown.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
+  const recBooks = shown.recommendations.map((r) => r.book.id);
   const pathBooks = pathNodes.filter((k) => !bridgeType(k));
   const extra = [...new Set([...recBooks, ...pathBooks, ...visitedBooks])];
   const topBooks = [...new Set([...recBooks, ...visitedBooks.slice(0, 20)])];
@@ -280,7 +284,7 @@ function mountRunResult(
     if (phase !== "idle" && currentHeat) {
       return { seeds: seedIds, rec: null, claim: null, replay: currentHeat };
     }
-    const rec = result.recommendations.find((r) => r.rank === selected) ?? null;
+    const rec = shown.recommendations.find((r) => r.rank === selected) ?? null;
     return { seeds: seedIds, rec, claim: rec ? claim : null };
   };
 
@@ -294,7 +298,7 @@ function mountRunResult(
     const btn = phase === "playing"
       ? `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="skip-replay">Skip</button>`
       : `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="replay"><span class="sb-icon sb-icon--replay"></span>Replay</button>`;
-    const steps = result.trace.kind === "pixie" ? result.trace.steps_total : 0;
+    const steps = shown.trace.kind === "pixie" ? shown.trace.steps_total : 0;
     return `
       <div class="sb-replay" style="--p:${progress}">
         <span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>
@@ -302,7 +306,7 @@ function mountRunResult(
         <span class="sb-replay__time">${timeText}</span>
         ${btn}
       </div>
-      <p class="t-micro t-faint">The walk took ${formatNum(result.run.duration_ms / 1000)} s over ${steps.toLocaleString("en")} steps; it's replayed slowly so you can watch the nodes warm up from your books.</p>`;
+      <p class="t-micro t-faint">The walk took ${formatNum(shown.run.duration_ms / 1000)} s over ${steps.toLocaleString("en")} steps; it's replayed slowly so you can watch the nodes warm up from your books.</p>`;
   };
 
   const updateReplayBar = (progress: number, durationMs: number) => {
@@ -349,29 +353,48 @@ function mountRunResult(
 
   const techHTML = () => {
     const trace = result.trace;
-    const steps = trace.kind === "pixie" ? `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}` : "";
+    const steps = trace.kind === "pixie"
+      ? `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}`
+      : String(trace.steps.length);
     const params = Object.entries(result.run.params).map(([k, v]) => `${k}=${v}`).join(" ");
-    const rows: [string, string][] = [["algo", result.run.algo], ["params", params], ["steps", steps], ["duration", `${Math.round(result.run.duration_ms)} ms`], ["LLM", "none"], ["catalogue", result.run.graph_version]];
+    const llmCalls = `${result.run.llm.calls} ${result.run.llm.calls === 1 ? "call" : "calls"}`;
+    const llmText = result.run.algo === "tog"
+      ? `${llmCalls}${result.run.llm.model ? ` · ${result.run.llm.model}` : ""}`
+      : result.run.llm.used
+        ? `${llmCalls} · notes only`
+        : "none";
+    const rows: [string, string][] = [["algo", result.run.algo], ["params", params], ["steps", steps], ["duration", `${Math.round(result.run.duration_ms)} ms`], ["LLM", llmText], ["catalogue", result.run.graph_version]];
     return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
   };
 
   function render() {
-    const recs = result.recommendations;
+    const recs = shown.recommendations;
+    const isTog = result.run.algo === "tog";
+    const badge = isTog
+      ? `<span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span>`
+      : `<span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span>`;
+    const listMeta = shown.run.algo === "tog"
+      ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
+      : `Pixie · ${formatNum(shown.run.duration_ms / 1000)} s · on this device`;
+    const colophon = result.run.llm.used || isTog
+      ? `Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`
+      : `Everything above runs on this device — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`;
     main.className = "sb-main";
     main.innerHTML = `
       <header class="sb-run-head">
-        <div class="sb-run-head__top"><span class="sc sb-eyebrow">From my books · ${esc(date)}</span><span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span></div>
+        <div class="sb-run-head__top"><span class="sc sb-eyebrow">From my books · ${esc(date)}</span>${badge}</div>
         <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${result.profile.seeds.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-other)"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(s.title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
       </header>
       <div class="sb-run">
         ${graphPanelHTML(replayBarHTML())}
         <section class="sb-run__list" aria-labelledby="list-h">
-          <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">Pixie · ${formatNum(result.run.duration_ms / 1000)} s · on this device</span></div>
+          ${notice ? `<div class="sb-alert" role="status"><span class="sc sb-alert__tag">Fallback</span><span class="sb-alert__body"><span class="sb-alert__title">${esc(notice)}</span></span></div>` : ""}
+          <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">${listMeta}</span></div>
           <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
           ${techHTML()}
         </section>
       </div>
-      <footer class="colophon"><span class="sc">Colophon</span><span>Everything above runs on this device — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span></span></footer>`;
+      <footer class="colophon"><span class="sc">Colophon</span><span>${colophon}</span></footer>`;
   }
 
   const paint = () => {

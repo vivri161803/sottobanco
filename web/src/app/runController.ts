@@ -5,15 +5,40 @@ import { WorkerClient } from "../core/workerClient";
 import { relateClient } from "../core/relateClient";
 import { forwardRelateQuery } from "../core/algoQuery";
 import { PIXIE_DEFAULTS } from "../algo/pixie";
+import { TOG_DEFAULTS } from "../algo/tog";
 import { catalogueStatus, dataUrl } from "./catalogue";
 import { MAX_GRAPH_BOOKS } from "../core/neighborhood";
 import type { VizVisit } from "../core/vizEvents";
+import { pixieForEmptyTog } from "./togSession";
 
 let algo: WorkerClient<AlgoRequests> | null = null;
 let initialized: string | null = null;
 const runs = new Map<string, RunResult>();
+const runsByInput = new Map<string, RunResult[]>();
+const fallbackPixieByRun = new Map<string, RunResult>();
 const visitsByRun = new Map<string, VizVisit[]>();
 let runCounter = 0;
+
+function inputKey(input: SessionInput): string {
+  return JSON.stringify({
+    mode: input.mode,
+    query: input.query ?? "",
+    seeds: input.seeds,
+    languages: input.languages,
+    language_mode: input.language_mode,
+    genres: input.genres,
+    exclude: input.exclude,
+    graph_version: input.graph_version,
+  });
+}
+
+function recordRun(input: SessionInput, run: RunResult): void {
+  runs.set(run.run.id, run);
+  const key = inputKey(input);
+  const list = runsByInput.get(key);
+  if (list) list.push(run);
+  else runsByInput.set(key, [run]);
+}
 
 function algoClient(): WorkerClient<AlgoRequests> {
   if (!algo) {
@@ -48,6 +73,7 @@ type Neighborhood = AlgoRequests["neighborhood"]["result"];
 
 export interface PendingRun {
   id: string;
+  algo: "pixie" | "tog";
   input: SessionInput;
   graph: Promise<Neighborhood>;
   result: Promise<RunResult>;
@@ -68,11 +94,38 @@ export function startPixie(input: SessionInput, explainer: "template" | "llm" = 
     .catch(() => undefined)
     .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id, llm: explainer === "llm" ? state.llm : null }))
     .then((run) => {
-      runs.set(run.run.id, run);
+      recordRun(input, run);
       return run;
     })
     .finally(() => pending.delete(id));
-  const entry = { id, input, graph, result, explainer };
+  const entry: PendingRun = { id, algo: "pixie", input, graph, result, explainer };
+  pending.set(id, entry);
+  return entry;
+}
+
+export function startTog(input: SessionInput): PendingRun {
+  const version = catalogueStatus().version;
+  if (!version) throw new Error("The catalogue is not ready yet.");
+  const id = nextRunId();
+  const seeds = input.seeds.map((s) => s.id);
+  const ready = ensureInit(version);
+  const graph = ready.then(() => algoClient().request("neighborhood", { seeds, extra: [], limit: MAX_GRAPH_BOOKS }));
+  const result = graph
+    .catch(() => undefined)
+    .then(() => algoClient().request("run", { input, algo: "tog", params: TOG_DEFAULTS, runId: id, llm: state.llm }))
+    .then(async (run) => {
+      recordRun(input, run);
+      const fallback = await pixieForEmptyTog(
+        run,
+        input,
+        runsByInput.get(inputKey(input)) ?? [],
+        (sameInput) => startPixie(sameInput).result,
+      );
+      if (fallback) fallbackPixieByRun.set(run.run.id, fallback);
+      return run;
+    })
+    .finally(() => pending.delete(id));
+  const entry: PendingRun = { id, algo: "tog", input, graph, result, explainer: "llm" };
   pending.set(id, entry);
   return entry;
 }
@@ -92,5 +145,6 @@ export async function graphNeighborhood(seeds: string[], extra: string[], bridge
 }
 
 export const getRun = (id: string): RunResult | undefined => runs.get(id);
+export const getFallbackPixie = (id: string): RunResult | undefined => fallbackPixieByRun.get(id);
 export const getRunVisits = (id: string): VizVisit[] => visitsByRun.get(id) ?? [];
 export const getPendingRun = (id: string): PendingRun | undefined => pending.get(id);

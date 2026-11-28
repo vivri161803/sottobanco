@@ -64,7 +64,7 @@ export interface ExplainerClient {
   readonly calls: number;
 }
 
-interface LlmAnswer {
+export interface LlmAnswer {
   id: string;
   text: string;
   cited: unknown;
@@ -74,15 +74,21 @@ const BRACKET = /\[([^\]]*)\]/g;
 const BOUNDARY_REFS = /([.!?])((?:\s*\[[^\]]*\])+)/g;
 const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
 
-function answersOf(reply: unknown): Map<string, LlmAnswer> {
-  const out = new Map<string, LlmAnswer>();
+export function parseRecAnswers(reply: unknown): LlmAnswer[] {
+  const out: LlmAnswer[] = [];
   const list = (reply as { rec?: unknown } | null)?.rec;
   if (!Array.isArray(list)) return out;
   for (const item of list) {
     const { id, text, cited } = (item ?? {}) as { id?: unknown; text?: unknown; cited?: unknown };
     if (typeof id !== "string" || typeof text !== "string") continue;
-    out.set(id, { id, text, cited });
+    out.push({ id, text, cited });
   }
+  return out;
+}
+
+function answersOf(reply: unknown): Map<string, LlmAnswer> {
+  const out = new Map<string, LlmAnswer>();
+  for (const answer of parseRecAnswers(reply)) out.set(answer.id, answer);
   return out;
 }
 
@@ -95,7 +101,7 @@ function localIdOf(
   return hit && hit.book === bookId ? hit.local : null;
 }
 
-function checkAndRewrite(
+export function checkAndRewrite(
   answer: LlmAnswer,
   bookId: string,
   localOf: Map<string, { book: string; local: string }>,
@@ -135,11 +141,12 @@ export interface ExplainerView {
   candidates: string[];
 }
 
-export function buildExplainerView(result: RunResult): ExplainerView {
-  const sent = result.recommendations.filter((rec) => rec.claims.length > 0);
-  const seedTitles = new Map(result.profile.seeds.map((seed) => [seed.id, seed.title]));
+export function buildExplainerViewFor(
+  recommendations: readonly Recommendation[],
+  seedTitles: ReadonlyMap<string, string>,
+): ExplainerView {
   const localOf = new Map<string, { book: string; local: string }>();
-  const books: ExplainerBook[] = sent.map((rec) => ({
+  const books: ExplainerBook[] = recommendations.map((rec) => ({
     id: rec.book.id,
     title: rec.book.title,
     authors: rec.book.authors,
@@ -153,6 +160,12 @@ export function buildExplainerView(result: RunResult): ExplainerView {
   }));
   const candidates = [...books.map((book) => book.id), ...localOf.keys()];
   return { books, localOf, candidates };
+}
+
+export function buildExplainerView(result: RunResult): ExplainerView {
+  const sent = result.recommendations.filter((rec) => rec.claims.length > 0);
+  const seedTitles = new Map(result.profile.seeds.map((seed) => [seed.id, seed.title]));
+  return buildExplainerViewFor(sent, seedTitles);
 }
 
 const withFallback = (rec: Recommendation): Recommendation => ({

@@ -1,6 +1,7 @@
 import type { NeighborhoodEdge, NeighborhoodNode } from "./neighborhood";
 import type { RunResult, SessionInput } from "../types";
 import type { PixieParams } from "../algo/pixie";
+import type { TogParams } from "../algo/tog";
 import type { LlmSettings } from "./llm";
 
 export interface Request<T extends string = string, P = unknown> {
@@ -33,6 +34,10 @@ export interface RelateRequests {
   searchVector: { payload: { vector: number[]; k: number }; result: { key: string; score: number }[] };
 }
 
+export type AlgoRunPayload =
+  | { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string; llm?: LlmSettings | null }
+  | { input: SessionInput; algo: "tog"; params: TogParams; runId: string; llm?: LlmSettings | null };
+
 export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };
   encode: { payload: { text: string }; result: { vector: number[] } };
@@ -44,7 +49,7 @@ export interface AlgoRequests {
     payload: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] };
     result: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
   };
-  run: { payload: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string; llm?: LlmSettings | null }; result: RunResult };
+  run: { payload: AlgoRunPayload; result: RunResult };
 }
 
 export type RelateEvent = WorkerEvent<"importProgress", ImportProgress>;

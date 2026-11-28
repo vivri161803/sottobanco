@@ -1,13 +1,13 @@
-import type { Request, Response } from "../core/protocol";
+import type { AlgoRunPayload, Request, Response } from "../core/protocol";
 import type { Snapshot } from "../core/snapshot";
-import type { GenreId, SessionInput } from "../types";
+import type { GenreId } from "../types";
 import { loadGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { opfsStorage } from "../core/opfsStorage";
-import { runPipeline, type PipelineBook } from "../core/pipeline";
+import { closeTogRun, runPipeline, type PipelineBook } from "../core/pipeline";
 import { neighborhood, type NeighborhoodNode } from "../core/neighborhood";
 import { nearestWorks, pickTasteSeeds, TASTE_CANDIDATES } from "../core/taste";
-import type { PixieParams } from "../algo/pixie";
-import { createLlmClient, type LlmSettings } from "../core/llm";
+import { runTog } from "../algo/tog";
+import { createLlmClient } from "../core/llm";
 import { explainWithLlm } from "../core/explainer";
 import { createWorkerQuery } from "../core/algoQuery";
 import { loadSnapshot } from "./snapshotFile";
@@ -81,13 +81,42 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     const pool = candidates ?? nearestWorks(vector, data.vectors, TASTE_CANDIDATES).map((h) => h.key);
     return { seeds: pickTasteSeeds(vector, pool, (k) => data.vectors.get(k), count) };
   },
-  run: async ({ input, params, runId, llm }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string; llm?: LlmSettings | null }) => {
+  run: async (payload: AlgoRunPayload) => {
     const { graphIndex, data } = await ensureData();
+    const now = () => performance.now() + performance.timeOrigin;
+    const books = (keys: string[]) => keys.flatMap((k) => data.books.get(k) ?? []);
+    const vectors = (id: string) => data.vectors.get(id);
+    if (payload.algo === "tog") {
+      const { input, params, runId, llm } = payload;
+      if (!llm || llm.provider === "none") {
+        throw new Error("ToG requires an LLM endpoint. Configure one in Settings first.");
+      }
+      const startedAt = now();
+      const client = createLlmClient(llm, (url, init) => fetch(url, init));
+      const pool = await runTog(input, {
+        graphIndex,
+        query: relate.query,
+        llm: client,
+        vectors,
+      });
+      const result = await closeTogRun(input, pool, params, runId, {
+        graphIndex,
+        books,
+        vectors,
+        now,
+        startedAt,
+        llm: client,
+        model: llm.model,
+      });
+      self.postMessage({ type: "done", payload: { runId } });
+      return result;
+    }
+    const { input, params, runId, llm } = payload;
     const piped = runPipeline(input, "pixie", params, runId, {
       graphIndex,
-      books: (keys) => keys.flatMap((k) => data.books.get(k) ?? []),
-      vectors: (id) => data.vectors.get(id),
-      now: () => performance.now() + performance.timeOrigin,
+      books,
+      vectors,
+      now,
       emit: (event) => {
         self.postMessage({ type: "visit", payload: { runId, keys: event.keys, edges: event.edges } });
       },
