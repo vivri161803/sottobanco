@@ -1161,6 +1161,8 @@ Accettazione:
   - caratterizzazione: schermata del run di Pixie, stato del grafo e bancone sono fissati dai test esistenti (`graph-state.test.ts`, `graph-sigma.test.ts`, `app/*.test.ts`); nessun test in più.
   - test congelati: 3383c03 — web/src/app/togSteps.test.ts, web/src/screens/togNotebook.test.ts, web/src/lib/graph-state-tog.test.ts, web/src/app/runBoth.test.ts (interfacce: `createTogSteps`, `togNotebookHTML`, `buildGraphState(..., {tog})`, `runBoth`; l'evento `prune` porta anche `pruned`). Il cablaggio in worker, `runController`, `run.ts`, `counter.ts` e sigma non ha test (serve un DOM o un Worker).
   - agy: tentativo 1 avviato
+  - agy: conversation 655eb81d-bec2-4d2c-8602-0f8e66a82e34, status ERROR (quota individuale esaurita a metà lavoro, si riattiva dopo circa 3 ore), nessun esito. Il lavoro parziale (tracker dei passi in `core/togSteps.ts`, `togNotebookHTML`, `buildGraphState` con `tog`, `runBoth`, evento `prune` con `pruned`: i 21 test congelati passavano) più l'inizio del cablaggio fatto dal master (worker, `runController`, `run.ts`) è salvato in `.egm/relate-hackaton/agy/T38-parziale.patch`; working tree riportato a HEAD.
+  - Fermato su richiesta dell'autore (2026-11-28): piano settimanale di Claude quasi esaurito; si riprende quando torna la quota di Antigravity. Alla ripresa: rilanciare il tentativo 1 di Antigravity sullo stesso task (può partire dalla patch con `git apply`); restano da fare il cablaggio in `run.ts` (pannello dei passi in corso e a fine run, grafo con frontiera e potati, schede per "entrambi") e in `counter.ts` (lancio di `startTog` e di "entrambi").
 
 ## T39 · Prova reale di ToG su OpenRouter [todo]
 
