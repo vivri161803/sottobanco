@@ -479,7 +479,7 @@ Accettazione:
   - sha finale: 66ba80c
   - MINORE: il default `n_p: 500` in `pixie.ts` non è `max(50, 2% dei work)` dei Parametri (D9): ora l'early stopping conta davvero, da sistemare dove si costruiscono i parametri del run (T28 sul catalogo reale); un seed con chiave sconosciuta non è gestito a parte (budget 0, nessun passo).
 
-## T16 · Preferenze di lingua e genere [todo]
+## T16 · Preferenze di lingua e genere [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (Lingue e generi); Pixie › Peso degli archi; Post-filtro comune (punto 2); Fondamenta › Ingresso (`languages`, `genres`); D30 (Lingue, Impostazioni); casi di Test "Pixie" (arco fuori lingua), "`postfilter`" (modalità hard), "`genres`"
@@ -494,7 +494,10 @@ Accettazione:
 - T16-A3 — Dato l'onboarding, quando l'utente sceglie le lingue, allora vede le cinque lingue previste con il loro nome; una lingua fuori elenco si mostra con il codice in maiuscolo (es. "LAT").
 - T16-A4 — Dato un utente nuovo, quando apre le Impostazioni, allora il numero di seed per sessione vale 3 ed è modificabile da 3 a 10.
   Fuori scope: uso di lingue e generi in ToG (T35).
-  Registro: —
+  Registro:
+  - base: 5df8ae0
+  - caratterizzazione: pesi di Pixie, post-filtro e generi sono fissati dai test congelati di T1, T15 e T18 (`web/src/algo/pixie.test.ts`, `web/src/core/postfilter.test.ts`, `postfilterRange.test.ts`, `pipeline.test.ts`); nessun test in più.
+  - Nota del master: oggi `counter.ts` passa `languages: []` e `genres: []` alla sessione, quindi le preferenze non arrivano a Pixie; T16 le collega (file non elencato in "Codice esistente toccato", ma necessario all'obiettivo).
 
 ## T17 · Libreria e profilo salvati in Relate [fatto]
 
