@@ -922,6 +922,9 @@ Accettazione:
   - caratterizzazione: il comportamento del client senza errori (URL, header, JSON mode, scarto degli id, endpoint vuoto) è fissato dai test di T29 (`web/src/core/llm.test.ts`, `llmSafety.test.ts`); nessun test in più.
   - test congelati: 8fac2d3 — web/src/core/llmRetry.test.ts (interfacce: terzo argomento `{sleep, timeoutMs}` di `createLlmClient`, `client.calls`, `signal` e `max_tokens` nelle richieste)
   - agy: tentativo 1 avviato
+  - agy: conversation a37760e2-80a4-4f4d-ab8c-7f44a08e32c6, status ERROR (quota individuale di Antigravity esaurita, `RESOURCE_EXHAUSTED` 429, si riattiva dopo circa un'ora), nessuna modifica; un nuovo tentativo subito sarebbe fallito allo stesso modo.
+  - esecutore: claude (fallback: Antigravity senza quota)
+  - Scelte: ogni richiesta ha il suo `AbortController` con timeout; si ritentano una volta rete/timeout, 429 (attesa `Retry-After` o 2 s, tramite `sleep`), 5xx e contenuto non JSON o assente; gli altri 4xx no; al secondo errore si rilancia l'errore originale (così `testConnection` dà gli stessi messaggi di T29). `calls` è un getter cumulato sul client.
 
 ## T31 · WebLLM come provider locale [todo]
 

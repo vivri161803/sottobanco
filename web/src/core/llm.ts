@@ -87,27 +87,87 @@ export class LlmHttpError extends Error {
   }
 }
 
-export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch) {
+export const LLM_TIMEOUT_MS = 30_000;
+export const LLM_MAX_TOKENS = 1500;
+const DEFAULT_RETRY_AFTER_MS = 2000;
+
+export interface LlmClientOptions {
+  sleep?: (ms: number) => Promise<void>;
+  timeoutMs?: number;
+}
+
+class RetryableError extends Error {
+  constructor(readonly cause: unknown, readonly waitMs = 0) {
+    super(cause instanceof Error ? cause.message : String(cause));
+  }
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function retryAfterMs(response: Response): number {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds >= 0 && response.headers.has("Retry-After") ? seconds * 1000 : DEFAULT_RETRY_AFTER_MS;
+}
+
+export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, options: LlmClientOptions = {}) {
+  const sleep = options.sleep ?? defaultSleep;
+  const timeoutMs = options.timeoutMs ?? LLM_TIMEOUT_MS;
+  let calls = 0;
+
+  async function attempt(body: string): Promise<unknown> {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    calls++;
+    try {
+      let response: Response;
+      try {
+        response = await fetchFn(`${endpointOf(settings)}/chat/completions`, { method: "POST", headers, body, signal: controller.signal });
+      } catch (error) {
+        throw new RetryableError(error);
+      }
+      if (response.status === 429) throw new RetryableError(new LlmHttpError(429, "The model service is busy (HTTP 429)."), retryAfterMs(response));
+      if (response.status >= 500) throw new RetryableError(new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`));
+      if (!response.ok) throw new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`);
+      const payload = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
+      const content = payload.choices?.[0]?.message?.content;
+      if (typeof content !== "string") throw new RetryableError(new SyntaxError("The model service sent no answer."));
+      try {
+        return JSON.parse(content);
+      } catch (error) {
+        throw new RetryableError(error);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
+    get calls() {
+      return calls;
+    },
     async chatJson(messages: LlmMessage[], opts: { candidates?: readonly string[]; temperature?: number } = {}): Promise<unknown> {
       if (!hasHttpEndpoint(settings)) throw new LlmEndpointError("Set the endpoint URL first: it must start with http:// or https://.");
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`;
-      const response = await fetchFn(`${endpointOf(settings)}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: settings.model,
-          messages,
-          temperature: opts.temperature ?? 0,
-          response_format: { type: "json_object" },
-        }),
+      const body = JSON.stringify({
+        model: settings.model,
+        messages,
+        temperature: opts.temperature ?? 0,
+        max_tokens: LLM_MAX_TOKENS,
+        response_format: { type: "json_object" },
       });
-      if (!response.ok) throw new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`);
-      const body = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
-      const content = body.choices?.[0]?.message?.content;
-      if (typeof content !== "string") throw new Error("The model service sent no answer.");
-      const parsed: unknown = JSON.parse(content);
+      let parsed: unknown;
+      try {
+        parsed = await attempt(body);
+      } catch (error) {
+        if (!(error instanceof RetryableError)) throw error;
+        if (error.waitMs > 0) await sleep(error.waitMs);
+        try {
+          parsed = await attempt(body);
+        } catch (second) {
+          throw second instanceof RetryableError ? second.cause : second;
+        }
+      }
       if (!opts.candidates) return parsed;
       const kept = keepKnown(parsed, new Set(opts.candidates));
       return kept === DROP ? null : kept;
