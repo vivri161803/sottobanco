@@ -751,7 +751,7 @@ Accettazione:
   - MINORE: con la riduzione del movimento la schermata resta nella fase finale del replay e non torna alla vista dei cammini senza un clic; l'evento `done` del worker non lo legge nessuno; `visitsByRun` in `runController` non si svuota mai; `FINAL_HOLD_MS = 800` (lo stato finale resta 0,8 s prima di tornare ai cammini) non è nel design.
   - Prova in Chromium headless (catalogo della fixture): il replay parte a fine run e la barra va da 0 a 100 in circa 4 s; con `prefers-reduced-motion: reduce` è subito a 100 (stato finale); nessun errore in pagina. La schermata ha anche "Skip" e "Replay"; i libri più visitati sono quelli contati nei lotti di visite (più le raccomandazioni) e arrivano con la seconda chiamata a `neighborhood`.
 
-## T25 · Testi reali del catalogo e font locali [todo]
+## T25 · Testi reali del catalogo e font locali [in-corso]
 
 Tipo: fetta verticale
 Fonte: Idea e confini (pitch); Vincoli (Lingua); Struttura del repo (`base.css`, `shell.ts`, `welcome.ts`, font); D30 (Testi del catalogo)
@@ -765,7 +765,9 @@ Accettazione:
 - T25-A2 — Dato il primo avvio, quando appare il benvenuto, allora il testo di presentazione è il pitch in inglese di Idea e confini.
 - T25-A3 — Data l'app aperta, quando si guardano le richieste di rete, allora nessuna va a Google Fonts e i font hanno lo stesso aspetto di prima.
   Fuori scope: nome "Custom endpoint" (T29).
-  Registro: —
+  Registro:
+  - base: d0f2035
+  - caratterizzazione: le schermate toccate sono DOM senza test in Node e T25 ne cambia proprio i testi; la logica del catalogo (`syncCatalogue`, `startCatalogue`) è fissata dai test di T1 e T12. Nessun test in più.
 
 ## T26 · Split delle liste e metriche di valutazione [fatto]
 
