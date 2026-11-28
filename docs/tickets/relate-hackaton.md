@@ -340,7 +340,7 @@ Accettazione:
   - In attesa (T10-A3, manuale): dopo la prima build reale (spike di T5) l'autore guarda la mediana dei subject per libro dopo il pruning e decide se rilanciare con `--with-places` (D9: sotto 4).
   - T10-A3 (decisione dell'autore, 2026-11-27): dopo il pruning la mediana dei subject per libro è 3 (media 4,3), sotto 4: la build del catalogo si lancia con `--with-places`. Annotato in D9.
 
-## T11 · File `.rl` del catalogo per i giudici [in-corso]
+## T11 · File `.rl` del catalogo per i giudici [fatto]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso); Build e consegna (Export); Rischi (`.rl` oltre 100 MB); D9 (File `.rl`), D17
@@ -363,6 +363,9 @@ Accettazione:
   - review: correttezza con 1 IMPORTANTE (indice vettoriale chiamato `work_embedding` invece di `work_emb` di D10), conformità OK. Corretto in fix(T11) (fbe4445); verifica OK da entrambi i revisori.
   - MINORE: un errore di Relate diverso dal pacchetto mancante (disco pieno, query) fa fallire la build; il `.rl` si scrive durante la scelta della finestra, prima dei file di valutazione, quindi un errore successivo lascia un `.rl` senza snapshot completo; senza strumento nativo un `.rl` vecchio della stessa versione resta in `--rl-out`; nessun test controlla il nome `work_emb` dell'indice vettoriale.
   - Decisione dell'autore (2026-11-28): approvate in anticipo le decisioni consigliate da me che non sono di design (es. correzioni ovvie ai test), mentre è assente.
+  - sha finale (codice): fbe4445
+  - Build reale (2026-11-28, `--with-places`, dump del 2026-10-31 in `build/dumps/`, `--node-limit 80000 --max-years 5 --size-limit 40`): 78 minuti, picco di RAM 4,1 GB (LXC con 6 GB). Finestra 2022–2026 (`ol-2022-2026-v1`): 10.452 libri, 20.048 nodi, 55.176 archi, snapshot 6,0 MB; 71 liste idonee, 34 liste di test, valutazione quantitativa sì. Il `.rl` grezzo pesa 101,3 MB, sopra il limite di GitHub: la build l'ha compresso in `data/ol-2022-2026-v1.rl.gz` (24,6 MB). Riaperto con `relate-db`: 10.452 `Work` e 55.176 archi come lo snapshot, `CatalogVersion` presente, subject con `kind` `subject`/`place`/`time`. Commit 32b8172 (anche `web/public/data/`, che sostituisce lo snapshot di prova di T1).
+  - Nota per l'autore: lo snapshot reale ha lo stesso nome di versione di quello di prova (`ol-2022-2026-v1`); un Chrome che ha già importato lo snapshot di prova non reimporta: cancellare i dati del sito (o "Dimentica tutto" quando ci sarà). Il README per aprire il `.rl.gz` è T52.
 
 ## T12 · Avvio robusto: schede, import interrotto, rete assente [fatto]
 
