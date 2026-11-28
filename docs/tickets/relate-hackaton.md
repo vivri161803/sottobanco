@@ -958,7 +958,7 @@ Accettazione:
   - MINORE: con un solo motore per la pagina, chiedere un altro modello (es. "Test connection") mentre un run sta generando scarica il motore in uso e il run fallisce con un errore poco chiaro; dopo il timeout la `create` bloccata resta pendente e il nuovo tentativo conta su `interruptGenerate`; con WebLLM ogni errore che non è JSON diventa "WebLLM could not start in this browser"; nessun avanzamento del download del modello in UI; un vecchio id di modello WebLLM salvato non viene migrato.
   - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (es. `SmolLM2-135M`, `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B`, tutti `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
 
-## T32 · Avviso privacy prima delle chiamate LLM [todo]
+## T32 · Avviso privacy prima delle chiamate LLM [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie: avviso in UI); Architettura › Cosa esce dal dispositivo; Rischi (LLM in cloud); D35; casi di Test "`state`", "`counter`"; Piano › Fase 3 (Avviso privacy)
@@ -972,7 +972,9 @@ Accettazione:
 - T32-A2 — Dato OpenRouter senza consenso, quando l'utente lancia Pixie con explainer LLM o ToG, allora prima di ogni chiamata si apre il dialog, che dice che le richieste passano anche al fornitore del modello scelto; "Use Pixie only" lancia Pixie con il template e nessuna chiamata.
 - T32-A3 — Dato il consenso dato per OpenRouter, quando l'utente passa a un endpoint compatibile remoto e lancia un run con LLM, allora il dialog si riapre.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: b9f25fe
+  - caratterizzazione: `privacyState` è fissato dai test di T29 (`web/src/app/privacyState.test.ts`); il dialog del bancone è DOM e T32 ne cambia proprio regola e testo. Nessun test in più.
 
 ## T33 · Spiegazioni LLM per Pixie [todo]
 
