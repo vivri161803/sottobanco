@@ -479,7 +479,7 @@ Accettazione:
   - sha finale: 66ba80c
   - MINORE: il default `n_p: 500` in `pixie.ts` non è `max(50, 2% dei work)` dei Parametri (D9): ora l'early stopping conta davvero, da sistemare dove si costruiscono i parametri del run (T28 sul catalogo reale); un seed con chiave sconosciuta non è gestito a parte (budget 0, nessun passo).
 
-## T16 · Preferenze di lingua e genere [in-corso]
+## T16 · Preferenze di lingua e genere [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (Lingue e generi); Pixie › Peso degli archi; Post-filtro comune (punto 2); Fondamenta › Ingresso (`languages`, `genres`); D30 (Lingue, Impostazioni); casi di Test "Pixie" (arco fuori lingua), "`postfilter`" (modalità hard), "`genres`"
@@ -503,6 +503,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation c5fed6c8-0555-4d0c-a3f2-c71399545e3c, status SUCCESS, esito DEVIAZIONE (fondata: il test hard leggeva anche i cammini, D7 accettata); dopo D7 verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati salvo D7, nessun commento, suite verde (vitest 210, build web ok, Python 146).
   - esecutore: agy (tentativi 1)
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - sha finale: e3e48bc
+  - MINORE: un profilo salvato prima di T16 ha nomi di lingua ("English") e non codici: chip in più e, in modalità hard, nessun risultato (solo store di sviluppo; basta cancellare i dati del sito); `attributes` in `pipeline.ts` carica i libri uno alla volta (oggi è una lettura da Map); `weightOfWork` ha un ramo di ripiego mai usato.
 
 ## T17 · Libreria e profilo salvati in Relate [fatto]
 
