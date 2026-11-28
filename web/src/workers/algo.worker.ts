@@ -5,6 +5,7 @@ import { loadGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { opfsStorage } from "../core/opfsStorage";
 import { runPipeline, type PipelineBook } from "../core/pipeline";
 import { neighborhood, type NeighborhoodNode } from "../core/neighborhood";
+import { nearestWorks, pickTasteSeeds, TASTE_CANDIDATES } from "../core/taste";
 import type { PixieParams } from "../algo/pixie";
 import { loadSnapshot } from "./snapshotFile";
 
@@ -39,6 +40,14 @@ function dataFrom(snapshot: Snapshot): SnapshotData {
   return { books, vectors };
 }
 
+async function ensureData(): Promise<{ graphIndex: GraphIndex; data: SnapshotData }> {
+  if (!loaded) throw new Error("catalogue not loaded");
+  if (!loaded.data) {
+    loaded.data = dataFrom(await loadSnapshot(loaded.graphIndex.version, loaded.url));
+  }
+  return { graphIndex: loaded.graphIndex, data: loaded.data };
+}
+
 const handlers: Record<string, (payload: never) => Promise<unknown>> = {
   init: async ({ version, url }: { version: string; url: string }) => {
     if (loaded?.graphIndex.version !== version) {
@@ -63,12 +72,13 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     const { encodeQuery } = await import("../core/encoder");
     return { vector: Array.from(await encodeQuery(text)) };
   },
+  tasteSeeds: async ({ vector, candidates, count }: { vector: number[]; candidates: string[] | null; count: number }) => {
+    const { data } = await ensureData();
+    const pool = candidates ?? nearestWorks(vector, data.vectors, TASTE_CANDIDATES).map((h) => h.key);
+    return { seeds: pickTasteSeeds(vector, pool, (k) => data.vectors.get(k), count) };
+  },
   run: async ({ input, params, runId }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }) => {
-    if (!loaded) throw new Error("catalogue not loaded");
-    if (!loaded.data) {
-      loaded.data = dataFrom(await loadSnapshot(loaded.graphIndex.version, loaded.url));
-    }
-    const { graphIndex, data } = loaded;
+    const { graphIndex, data } = await ensureData();
     const result = runPipeline(input, "pixie", params, runId, {
       graphIndex,
       books: (keys) => keys.flatMap((k) => data.books.get(k) ?? []),

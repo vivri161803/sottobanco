@@ -73,6 +73,13 @@ export function startPixie(input: SessionInput): PendingRun {
   return entry;
 }
 
+export async function readyAlgoClient(): Promise<WorkerClient<AlgoRequests>> {
+  const version = catalogueStatus().version;
+  if (!version) throw new Error("The catalogue is not ready yet.");
+  await ensureInit(version);
+  return algoClient();
+}
+
 export async function graphNeighborhood(seeds: string[], extra: string[], bridges: string[] = []): Promise<Neighborhood> {
   const version = catalogueStatus().version;
   if (!version) throw new Error("The catalogue is not ready yet.");

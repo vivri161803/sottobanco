@@ -1,5 +1,5 @@
 import type { Snapshot } from "./snapshot";
-import { clearCatalog, importSnapshot, readCatalogVersion, searchText, type Execute, type OnProgress } from "./relateImport";
+import { clearCatalog, importSnapshot, readCatalogVersion, searchText, searchVector, type Execute, type OnProgress } from "./relateImport";
 
 export const STORE_LOCKED_MESSAGE = "Sottobanco is already open in another tab. Close it, then reload this page.";
 
@@ -36,6 +36,7 @@ export function createRelateService(deps: RelateServiceDeps) {
     query: (execute, { cypher, params }: { cypher: string; params?: Record<string, unknown> }) => execute(cypher, params),
     write: (execute, { cypher, params }: { cypher: string; params?: Record<string, unknown> }) => execute(cypher, params),
     searchText: (execute, { text, k }: { text: string; k: number }) => searchText(execute, text, k),
+    searchVector: (execute, { vector, k }: { vector: number[]; k: number }) => searchVector(execute, vector, k),
   };
 
   return {

@@ -69,7 +69,7 @@ export function mountLibrary(main: HTMLElement) {
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     const use = t.closest<HTMLElement>("[data-use]")?.dataset.use;
-    if (use) { const c = state.counter; c.mode = "mine"; if (!c.mineSeeds.includes(use)) c.mineSeeds = [use, ...c.mineSeeds].slice(0, 10); location.hash = "#/new"; return; }
+    if (use) { const c = state.counter; c.mode = "seeds"; if (!c.mineSeeds.includes(use)) c.mineSeeds = [use, ...c.mineSeeds].slice(0, 10); location.hash = "#/new"; return; }
     const drop = t.closest<HTMLElement>("[data-drop]")?.dataset.drop; if (drop) {
       saveError = null;
       void removeFromLibrary(drop)

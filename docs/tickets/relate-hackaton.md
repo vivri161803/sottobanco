@@ -677,6 +677,9 @@ Accettazione:
   - test congelati: bd28586 — web/src/core/taste.test.ts, web/src/app/taste.test.ts, web/src/core/sessionTaste.test.ts, web/src/core/relateVector.test.ts (interfacce: `searchVector` in `relateImport`/`relateService`, `nearestWorks`, `pickTasteSeeds`, `TASTE_CANDIDATES`, `findTasteSeeds`, `buildSessionInput` in modalità `taste`, `state.counter.mode` `taste`/`seeds`)
   - Non coperti dai test automatici: la richiesta `tasteSeeds` del worker degli algoritmi e la schermata "By mood" (DOM).
   - agy: tentativo 1 avviato
+  - agy: conversation 0c4b6524-11b6-4ac8-98c9-1c25e8f32736, status SUCCESS, esito DEVIAZIONE (fondata: test del quasi-duplicato impossibile con la formula di `mmr`, D8 accettata); dopo D8 verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati salvo D8, suite verde (vitest 230, build web ok, Python 146). Ho rimesso i commenti esistenti che Antigravity aveva tolto da `state.ts` e `counter.ts` (righe che non cambiava).
+  - esecutore: agy (tentativi 1)
+  - Prova in Chromium headless sul dev server: con lo snapshot pubblicato oggi nel repo (quello di prova di T1, 4 libri con embedding tutti a zero) la ricerca per gusto non trova seed e la schermata non dice niente; il modello si scarica da Hugging Face e la frase non compare in nessuna URL. Da rifare sullo snapshot reale (build di T11) insieme a T21-A4.
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
@@ -1369,4 +1372,11 @@ Il design dice: Post-filtro comune, punto 2: in modalità hard si tolgono dai ri
 La realtà: nel test congelato `web/src/core/postfilterHard.test.ts` la funzione `ids` cerca le chiavi dei libri in tutto il `RunResult` serializzato, cammini e affermazioni compresi, quindi trova i libri fuori lingua attraversati dai cammini dei libri in inglese, che il design ammette.
 Proposta: `ids` prende solo `r.recommendations.map((rec) => rec.book.id)`, come `pipeline.test.ts`; il resto del test non cambia.
 Impatto: T16.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).
+
+### D8 · T22 · Il test del quasi-duplicato è impossibile con la formula di mmr   [accettata]
+Il design dice: Post-filtro comune: `mmr` sceglie i seed per gusto con MMR(p) = λ·sim(p, query) − (1 − λ)·max cos(e_p, e_s), λ = 0,7 (Parametri).
+La realtà: nel test congelato `web/src/core/taste.test.ts` ("avoids a near duplicate") il libro A coincide con la query: dopo averlo scelto, per ogni altro libro MMR vale 0,4·cos(p, query), quindi il quasi-duplicato A2 vince sempre e il test non può passare con la formula del design.
+Proposta: quel solo test usa vettori suoi in cui A non coincide con la query (A e A2 vicini tra loro, B e C vicini alla query in direzioni diverse); gli altri test e la libreria condivisa restano com'erano.
+Impatto: T22.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).

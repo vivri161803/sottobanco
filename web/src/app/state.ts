@@ -1,6 +1,6 @@
 // In-memory app state for the prototype. In the real app this lives in IndexedDB/OPFS (runWriter, library).
 import type { GenreId, PrivacyState } from "../types";
-import { SESSION_A, LIBRARY } from "../data/mock";
+import { LIBRARY } from "../data/mock";
 import type { LibrarySource } from "../core/userStore";
 
 export type AlgoChoice = "pixie" | "tog" | "both";
@@ -16,9 +16,11 @@ export const state = {
   languagesStrict: false,
   genres: ["literary", "scifi", "poetry"] as GenreId[],
   counter: {
-    mode: "mood" as "mood" | "mine",
-    phrase: SESSION_A.phrase,
-    moodSeeds: [...SESSION_A.seeds],
+    mode: "taste" as "taste" | "seeds",
+    phrase: "",
+    moodSeeds: [] as string[],
+    proposedSeeds: [] as string[],
+    queryVector: null as number[] | null,
     mineSeeds: [] as string[],
     algo: "both" as AlgoChoice,
   },

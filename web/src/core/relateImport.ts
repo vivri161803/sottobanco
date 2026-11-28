@@ -2,7 +2,7 @@ import type { Snapshot } from "./snapshot";
 import type { ImportPhase } from "./protocol";
 import {
   CREATE_EDGES, CREATE_NODES, FULLTEXT_INDEX, IMPORT_BATCH, KEY_INDEXES, READ_CATALOG_VERSION, SEARCH_TEXT,
-  WRITE_CATALOG_VERSION, decodeEmbedding, fullTextQuery,
+  SEARCH_VECTOR, WRITE_CATALOG_VERSION, createWorkNodes, decodeEmbedding, fullTextQuery, vectorIndex,
 } from "./relateSchema";
 
 export type Rows = Record<string, unknown>[];
@@ -32,19 +32,22 @@ function inBatches<T>(rows: T[], run: (batch: T[]) => void, onBatch: (count: num
 
 export function importSnapshot(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
   for (const statement of KEY_INDEXES) execute(statement);
-  const workRows = snapshot.works.map(({ emb, ...work }) => ({ ...work, embedding: decodeEmbedding(emb) }));
+  const dim = snapshot.embedding.dim;
+  const workRows = snapshot.works.map(({ emb, ...props }) => ({ props, embedding: decodeEmbedding(emb) }));
   const total =
     workRows.length + snapshot.authors.length + snapshot.subjects.length + snapshot.lists.length +
     EDGE_KINDS.reduce((sum, kind) => sum + snapshot.edges[kind].length, 0);
   let done = 0;
   const step = (count: number) => { done += count; onProgress("import", done, total); };
-  inBatches(workRows, (rows) => execute(CREATE_NODES.Work, { rows }), step);
+  const createWorks = createWorkNodes(dim);
+  inBatches(workRows, (rows) => execute(createWorks, { rows }), step);
   inBatches(snapshot.authors, (rows) => execute(CREATE_NODES.Author, { rows }), step);
   inBatches(snapshot.subjects, (rows) => execute(CREATE_NODES.Subject, { rows }), step);
   inBatches(snapshot.lists, (rows) => execute(CREATE_NODES.List, { rows }), step);
   for (const kind of EDGE_KINDS) inBatches(snapshot.edges[kind], (rows) => execute(CREATE_EDGES[kind], { rows }), step);
   onProgress("index", 0, 1);
   execute(FULLTEXT_INDEX);
+  execute(vectorIndex(dim));
   execute(WRITE_CATALOG_VERSION, {
     version: snapshot.version, built_at: snapshot.built_at, max_work_degree: snapshot.max_work_degree,
   });
@@ -60,4 +63,8 @@ export function searchText(execute: Execute, text: string, k: number): { key: st
   const q = fullTextQuery(text);
   if (!q) return [];
   return execute(SEARCH_TEXT, { q, k }).map((row) => ({ key: String(row.key), score: Number(row.score) }));
+}
+
+export function searchVector(execute: Execute, vector: number[], k: number): { key: string; score: number }[] {
+  return execute(SEARCH_VECTOR, { v: vector, k }).map((row) => ({ key: String(row.key), score: Number(row.score) }));
 }

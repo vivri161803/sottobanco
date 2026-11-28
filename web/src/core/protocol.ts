@@ -29,11 +29,16 @@ export interface RelateRequests {
   query: { payload: { cypher: string; params?: Record<string, unknown> }; result: Record<string, unknown>[] };
   write: { payload: { cypher: string; params?: Record<string, unknown> }; result: Record<string, unknown>[] };
   searchText: { payload: { text: string; k: number }; result: { key: string; score: number }[] };
+  searchVector: { payload: { vector: number[]; k: number }; result: { key: string; score: number }[] };
 }
 
 export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };
   encode: { payload: { text: string }; result: { vector: number[] } };
+  tasteSeeds: {
+    payload: { vector: number[]; candidates: string[] | null; count: number };
+    result: { seeds: string[] };
+  };
   neighborhood: {
     payload: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] };
     result: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };

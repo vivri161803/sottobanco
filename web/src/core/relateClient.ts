@@ -13,6 +13,7 @@ export interface RelateClient {
 
 const DEFAULT_PRIORITY: Record<keyof RelateRequests, RelatePriority> = {
   searchText: "ui",
+  searchVector: "ui",
   query: "ui",
   status: "ui",
   write: "write",
