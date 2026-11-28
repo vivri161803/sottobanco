@@ -812,7 +812,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: non c'è una funzione per le medie per lista (servirà in T27); il punto 2 di Valutazione nel design doc diceva di rimescolare prima dello split, in contrasto con D19: allineato a D19 da me.
 
-## T27 · Pagina di valutazione: Pixie e baseline [todo]
+## T27 · Pagina di valutazione: Pixie e baseline [in-corso]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (grafo vs testi); Il grafo › Pruning (effetto misurato); Valutazione (punti 3, 5, 6, Baseline); D19 (Grafi, Liste, Baseline, Uscita); casi di Test "`eval/baseline`", "`eval/runEval`"; Piano › Fase 2 (Valutazione)
@@ -827,7 +827,10 @@ Accettazione:
 - T27-A3 — Dati i file di valutazione, quando si apre la pagina e si lancia la valutazione, allora mostra Recall@10 e hit rate@10 con intervallo per Pixie, Pixie senza taglio degli hub e baseline, scarica `eval-results.json` e mostra la tabella markdown.
 - T27-A4 — Date statistiche che segnano la valutazione come solo qualitativa, quando si apre la pagina, allora lo dice sopra la tabella.
   Fuori scope: ToG in valutazione (T50).
-  Registro: —
+  Registro:
+  - base: 3ab17d9
+  - caratterizzazione: `baseline.ts`, `runEval.ts` ed `eval.html` non esistono; split e metriche sono fissati dai test congelati di T26, post-filtro e Pixie da quelli di T1, T15, T16, T18. Nessun test in più.
+  - Scelta del master: `eval_quantitative` oggi è solo in `build/out/stats.json`, che non si pubblica; la pagina legge `data/<version>/stats.json` se esiste e, se manca, non mostra l'avviso. Per il catalogo reale copio lì le statistiche della build di T11.
 
 ## T28 · Misure sul catalogo reale [todo]
 
