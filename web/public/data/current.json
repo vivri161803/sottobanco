@@ -1,8 +1,8 @@
 {
   "version": "ol-2022-2026-v1",
-  "built_at": "2026-11-27T14:04:58Z",
-  "works": 4,
-  "nodes": 19,
-  "edges": 22,
-  "size_bytes": 778
+  "built_at": "2026-11-28T01:33:02Z",
+  "works": 10452,
+  "nodes": 20048,
+  "edges": 55176,
+  "size_bytes": 6023206
 }
