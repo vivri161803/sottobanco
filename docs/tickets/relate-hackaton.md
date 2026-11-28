@@ -983,7 +983,7 @@ Accettazione:
   - sha finale: 82836b6
   - MINORE: la barra sotto gli algoritmi dice ancora "everything on this device" con Pixie e un provider remoto (da sistemare con T33, quando Pixie chiamerà l'LLM); la riga "Leaves" del dialog è quella di ToG anche per le note di Pixie; in Impostazioni non c'è un pulsante per ritirare il consenso, che il dialog promette; il consenso dipende dal provider e non dall'URL, quindi due endpoint remoti diversi non riaprono il dialog (conforme a D35: eventuale cambio di design lasciato all'autore); `CONSENT_NOTE` è verificato solo per la parola "provider" e il cablaggio del dialog non ha test DOM.
 
-## T33 · Spiegazioni LLM per Pixie [todo]
+## T33 · Spiegazioni LLM per Pixie [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (LLM); Architettura › Sicurezza; Cosa esce dal dispositivo (Explainer LLM); D16, D23 (Risposta, Id); caso di Test "`explainer`" (sessione per gusto)
@@ -997,7 +997,9 @@ Accettazione:
 - T33-A2 — Data una sessione per gusto, quando parte la chiamata dell'explainer, allora il prompt non contiene il testo scritto dall'utente.
 - T33-A3 — Data una risposta dell'LLM che contiene markup HTML, quando la UI la mostra, allora appare come testo semplice, con i richiami alle prove cliccabili.
   Fuori scope: controlli delle citazioni (T34).
-  Registro: —
+  Registro:
+  - base: 8733f63
+  - caratterizzazione: la spiegazione a template, la pipeline di Pixie e `explanationHTML` sono fissati dai test di T1, T19, T20 (`web/src/core/explainer.test.ts`, `pipeline.test.ts`, `evidence.test.ts`); nessun test in più.
 
 ## T34 · Controllo delle citazioni [todo]
 
