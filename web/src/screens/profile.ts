@@ -2,11 +2,9 @@
 import { state } from "../app/state";
 import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
-import { GENRES } from "../data/genres";
+import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { esc } from "../lib/explain";
-
-const LANGS = ["English", "Italian", "French", "Spanish", "German"];
 
 export function mountProfile(main: HTMLElement) {
   let saveError: string | null = null;
@@ -30,7 +28,7 @@ export function mountProfile(main: HTMLElement) {
       ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(saveError)}</span></p>` : ""}
       <section class="sb-two">${group("Subjects that keep coming back", "sb-kind--subject", PROFILE_SUBJECTS, "Counted over the books you liked and the books in your pool.")}${group("Authors you return to", "sb-kind--author", PROFILE_AUTHORS, "Removing an author doesn't exclude their books.")}</section>
       <section class="g-section"><h2 class="t-h2">Preferences</h2><div class="sb-two">
-        <div class="g-col"><strong class="t-small">Languages</strong><div class="g-wrap">${LANGS.map((l) => `<button class="sb-chip sb-chip--lg" aria-pressed="${state.languages.includes(l)}" data-lang="${l}">${l}</button>`).join("")}</div>
+        <div class="g-col"><strong class="t-small">Languages</strong><div class="g-wrap">${languageOptions(state.languages).map((l) => `<button class="sb-chip sb-chip--lg" aria-pressed="${l.on}" data-lang="${esc(l.code)}">${esc(l.label)}</button>`).join("")}</div>
           <label class="g-check t-small t-muted"><input type="checkbox" ${state.languagesStrict ? "checked" : ""} data-strict> Only show books available in these languages</label></div>
         <div class="g-col"><strong class="t-small">Genres you enjoy <span class="t-faint" style="font-weight:400">· a preference, not a filter</span></strong><div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => `<button class="sb-chip" aria-pressed="${state.genres.includes(g)}" data-genre="${g}" style="--cover-bg:var(--g-${g})"><span class="sb-badge__swatch"></span> ${GENRES[g].label}</button>`).join("")}</div></div>
       </div></section>

@@ -501,6 +501,8 @@ Accettazione:
   - test congelati: 090837a — web/src/algo/pixieWeights.test.ts, web/src/core/postfilterHard.test.ts, web/src/data/genres.test.ts, web/src/app/stateDefaults.test.ts (interfacce: `bookWeight`, `chooseBook`, `PixieContext.attributes`; `language_mode`/`languages`/`languagesOf` del post-filtro; `LANGS`, `langName`, `langLabel`, `languageOptions`; `seedsPerSession` 3)
   - Non coperti dai test automatici: i chip di onboarding e Profilo e la UI delle Impostazioni (DOM).
   - agy: tentativo 1 avviato
+  - agy: conversation c5fed6c8-0555-4d0c-a3f2-c71399545e3c, status SUCCESS, esito DEVIAZIONE (fondata: il test hard leggeva anche i cammini, D7 accettata); dopo D7 verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati salvo D7, nessun commento, suite verde (vitest 210, build web ok, Python 146).
+  - esecutore: agy (tentativi 1)
 
 ## T17 · Libreria e profilo salvati in Relate [fatto]
 
@@ -1352,3 +1354,10 @@ La realtà: nel test congelato `web/src/core/storeLock.test.ts` il `LockManager`
 Proposta: il finto chiama la callback con `{ name }` quando il lock è libero, come Chrome; il resto del test non cambia.
 Impatto: T12.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia.
+
+### D7 · T16 · Il test della modalità hard guarda anche i cammini   [accettata]
+Il design dice: Post-filtro comune, punto 2: in modalità hard si tolgono dai risultati i libri senza una lingua scelta; gli algoritmi possono comunque passarci attraverso.
+La realtà: nel test congelato `web/src/core/postfilterHard.test.ts` la funzione `ids` cerca le chiavi dei libri in tutto il `RunResult` serializzato, cammini e affermazioni compresi, quindi trova i libri fuori lingua attraversati dai cammini dei libri in inglese, che il design ammette.
+Proposta: `ids` prende solo `r.recommendations.map((rec) => rec.book.id)`, come `pipeline.test.ts`; il resto del test non cambia.
+Impatto: T16.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).

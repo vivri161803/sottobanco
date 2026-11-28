@@ -11,8 +11,8 @@ export const state = {
   catalogueReady: false,                   // the snapshot is downloaded and indexed
   provider: "openrouter" as Provider,      // an OpenRouter key is set up in the demo
   llmConsented: false,                     // the first-call notice has been accepted
-  seedsPerSession: 5,
-  languages: ["English", "Italian"],
+  seedsPerSession: 3,
+  languages: ["eng"],
   languagesStrict: false,
   genres: ["literary", "scifi", "poetry"] as GenreId[],
   counter: {

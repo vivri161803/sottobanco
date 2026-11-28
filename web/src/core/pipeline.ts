@@ -52,14 +52,37 @@ export function runPipeline(
 ): RunResult {
   const now = ctx.now ?? (() => Date.now());
   const startedAt = now();
-  const { candidates, trace, usage } = runPixie(input, { graphIndex: ctx.graphIndex, emit: ctx.emit }, params);
+  const bookCache = new Map<string, PipelineBook | undefined>();
+  const loadBooks = (keys: string[]) => {
+    const missing = keys.filter((k) => !bookCache.has(k));
+    if (missing.length === 0) return;
+    const loaded = new Map(ctx.books(missing).map((b) => [b.id, b]));
+    for (const k of missing) bookCache.set(k, loaded.get(k));
+  };
+  const bookOf = (key: string): PipelineBook | undefined => {
+    if (!bookCache.has(key)) loadBooks([key]);
+    return bookCache.get(key);
+  };
+  const attributes = (key: string) => {
+    const b = bookOf(key);
+    return b ? { languages: b.languages, genre: b.genre } : undefined;
+  };
+  const { candidates, trace, usage } = runPixie(
+    input,
+    { graphIndex: ctx.graphIndex, attributes, emit: ctx.emit },
+    params,
+  );
   const ranked = postfilter(candidates, {
     exclude: input.exclude,
     k: params.k,
     lambda: params.lambda,
     vectors: ctx.vectors,
+    language_mode: input.language_mode,
+    languages: input.languages,
+    languagesOf: (id) => bookOf(id)?.languages,
   });
-  const books = new Map(ctx.books([...input.seeds.map((s) => s.id), ...ranked.map((c) => c.id)]).map((b) => [b.id, b]));
+  loadBooks([...input.seeds.map((s) => s.id), ...ranked.map((c) => c.id)]);
+  const books = bookCache;
   const titleOf = (id: string) => {
     const known = books.get(id)?.title;
     if (known) return known;

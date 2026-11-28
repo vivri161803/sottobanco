@@ -1,5 +1,7 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
 import { state, type Provider } from "../app/state";
+import { langName } from "../data/genres";
+import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { catalogueStatus, onCatalogueChange } from "../app/catalogue";
 
@@ -38,7 +40,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
       <section id="reading" class="g-section sb-rule-top"><h2 class="t-h2">Reading</h2>
         <div class="sb-kv"><strong class="t-small">Starting books per session</strong>
           <span class="g-inline"><button class="sb-btn sb-btn--sm" data-seeds="-1" aria-label="Fewer" ${state.seedsPerSession <= MIN_SEEDS ? "disabled" : ""}>−</button><span class="serif" style="font-size:1.5rem;min-width:28px;text-align:center" aria-live="polite">${state.seedsPerSession}</span><button class="sb-btn sb-btn--sm" data-seeds="1" aria-label="More" ${state.seedsPerSession >= MAX_SEEDS ? "disabled" : ""}>+</button><span class="t-small t-faint">between 3 and 10 · weights ${w.map((x) => formatNum(x)).join(" · ")}</span></span>
-          <strong class="t-small">Languages</strong><span class="t-small t-muted">${state.languages.join(", ") || "none"} · ${state.languagesStrict ? "only these" : "prefer these"} · <a href="#/profile">change in Profile</a></span>
+          <strong class="t-small">Languages</strong><span class="t-small t-muted">${state.languages.map((c) => esc(langName(c))).join(", ") || "none"} · ${state.languagesStrict ? "only these" : "prefer these"} · <a href="#/profile">change in Profile</a></span>
           <strong class="t-small">Genres</strong><span class="t-small t-muted">${state.genres.length} chosen · <a href="#/profile">change in Profile</a></span></div>
       </section>
 

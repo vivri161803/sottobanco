@@ -128,8 +128,8 @@ export function mountCounter(main: HTMLElement) {
     running = true; runError = null; render();
     try {
       const input = buildSessionInput({
-        mode: "seeds", seeds: s.mineSeeds, languages: [], language_mode: state.languagesStrict ? "hard" : "soft",
-        genres: [], exclude: await userStore().exclusions(), graph_version: catalogueStatus().version ?? "",
+        mode: "seeds", seeds: s.mineSeeds, languages: [...state.languages], language_mode: state.languagesStrict ? "hard" : "soft",
+        genres: [...state.genres], exclude: await userStore().exclusions(), graph_version: catalogueStatus().version ?? "",
         titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
       });
       const started = startPixie(input);

@@ -100,8 +100,79 @@ function walkLength(rand: () => number, alpha: number): number {
   return length;
 }
 
+export interface BookAttributes {
+  languages: string[];
+  genre: string;
+}
+
+export function bookWeight(
+  attrs: BookAttributes | undefined,
+  prefs: { languages: readonly string[]; genres: readonly string[] },
+  betas: { beta_lang: number; beta_genre: number },
+): number {
+  let w = 1;
+  if (prefs.languages.length > 0) {
+    if (!attrs || !attrs.languages.some((l) => prefs.languages.includes(l))) w *= betas.beta_lang;
+  }
+  if (prefs.genres.length > 0) {
+    if (!attrs || !prefs.genres.includes(attrs.genre)) w *= betas.beta_genre;
+  }
+  return w;
+}
+
+interface WeightGroups {
+  weights: number[];
+  groups: number[][];
+  total: number;
+}
+
+function groupByWeight(books: ArrayLike<number>, weightOf: (book: number) => number): WeightGroups {
+  const weights: number[] = [];
+  const groups: number[][] = [];
+  for (let i = 0; i < books.length; i++) {
+    const b = books[i];
+    const w = weightOf(b);
+    let g = weights.indexOf(w);
+    if (g === -1) {
+      g = weights.length;
+      weights.push(w);
+      groups.push([]);
+    }
+    groups[g].push(b);
+  }
+  let total = 0;
+  for (let g = 0; g < groups.length; g++) total += weights[g] * groups[g].length;
+  return { weights, groups, total };
+}
+
+function pickFromGroups(wg: WeightGroups, books: ArrayLike<number>, rand: () => number): number {
+  if (wg.groups.length === 1) {
+    return wg.groups[0][Math.floor(rand() * wg.groups[0].length)];
+  }
+  if (wg.total <= 0) return books[Math.floor(rand() * books.length)];
+  let target = rand() * wg.total;
+  let chosen = wg.groups[0];
+  for (let g = 0; g < wg.groups.length; g++) {
+    const mass = wg.weights[g] * wg.groups[g].length;
+    if (mass <= 0) continue;
+    chosen = wg.groups[g];
+    target -= mass;
+    if (target < 0) break;
+  }
+  return chosen[Math.floor(rand() * chosen.length)];
+}
+
+export function chooseBook(
+  books: ArrayLike<number>,
+  weightOf: (book: number) => number,
+  rand: () => number,
+): number {
+  return pickFromGroups(groupByWeight(books, weightOf), books, rand);
+}
+
 export interface PixieContext {
   graphIndex: GraphIndex;
+  attributes?: (key: string) => BookAttributes | undefined;
   emit?: (event: VizVisitEvent) => void;
 }
 
@@ -112,6 +183,20 @@ export function runPixie(input: SessionInput, ctx: PixieContext, params: PixiePa
   const budgets = seedBudgets(input, graph, params.N);
   const planned = budgets.reduce((a, b) => a + b, 0);
   const stride = Math.max(1, Math.ceil(planned / MAX_VIZ_VISITS));
+  const useWeights = ctx.attributes !== undefined && (input.languages.length > 0 || input.genres.length > 0);
+  const weightCache = useWeights ? new Float64Array(graph.workCount).fill(-1) : null;
+  const bridgeGroups = useWeights ? new Map<number, WeightGroups>() : null;
+  const weightOfWork = (work: number): number => {
+    if (weightCache && work >= 0 && work < weightCache.length) {
+      let w = weightCache[work];
+      if (w < 0) {
+        w = bookWeight(ctx.attributes!(graph.keyOf(work)), input, params);
+        weightCache[work] = w;
+      }
+      return w;
+    }
+    return bookWeight(ctx.attributes!(graph.keyOf(work)), input, params);
+  };
   let stepIndex = 0;
   let batchKeys: string[] = [];
   let batchEdges: [string, string][] = [];
@@ -145,7 +230,17 @@ export function runPixie(input: SessionInput, ctx: PixieContext, params: PixiePa
         const bridge = bridges[Math.floor(rand() * bridges.length)];
         const books = graph.neighbors(bridge);
         if (books.length === 0) break;
-        const next = books[Math.floor(rand() * books.length)];
+        let next: number;
+        if (bridgeGroups) {
+          let wg = bridgeGroups.get(bridge);
+          if (!wg) {
+            wg = groupByWeight(books, weightOfWork);
+            bridgeGroups.set(bridge, wg);
+          }
+          next = pickFromGroups(wg, books, rand);
+        } else {
+          next = books[Math.floor(rand() * books.length)];
+        }
         steps++;
         const prev = visits.get(next) ?? 0;
         const count = prev + 1;

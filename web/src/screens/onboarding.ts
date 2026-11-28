@@ -2,13 +2,11 @@
 import { state, type Provider } from "../app/state";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
-import { GENRES } from "../data/genres";
+import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
 import { debounce } from "../lib/debounce";
 import { esc } from "../lib/explain";
-
-const LANGS = ["English", "Italian", "French", "Spanish", "German"];
 
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
@@ -31,7 +29,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
         <strong role="status" style="color:${picked.length >= 3 ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
     if (step === 2) return `
       <div class="sb-onb__intro"><h1 class="t-h1">Languages you read in</h1><p class="t-muted">Pick one or more. The catalogue has books in many languages; I'll lean towards these.</p></div>
-      <div class="g-wrap">${LANGS.map((l) => chip(state.languages.includes(l), `data-lang="${l}"`, l)).join("")}</div>
+      <div class="g-wrap">${languageOptions(state.languages).map((l) => chip(l.on, `data-lang="${esc(l.code)}"`, esc(l.label))).join("")}</div>
       <div class="sb-choice" role="radiogroup" aria-label="How strict">
         <button class="sb-choice__opt" role="radio" aria-checked="${!state.languagesStrict}" data-strict="0"><span class="sb-choice__title">Prefer these</span><span class="t-small t-muted">Books in other languages can still turn up, a little lower.</span></button>
         <button class="sb-choice__opt" role="radio" aria-checked="${state.languagesStrict}" data-strict="1"><span class="sb-choice__title">Only these</span><span class="t-small t-muted">I never show you a book that isn't available in your languages.</span></button>
