@@ -1002,6 +1002,10 @@ Accettazione:
   - caratterizzazione: la spiegazione a template, la pipeline di Pixie e `explanationHTML` sono fissati dai test di T1, T19, T20 (`web/src/core/explainer.test.ts`, `pipeline.test.ts`, `evidence.test.ts`); nessun test in più.
   - test congelati: cf85409 — web/src/core/prompts.test.ts, web/src/core/explainerLlm.test.ts, web/src/lib/explainHtml.test.ts (interfacce: `pixieExplainerMessages`, `ExplainerBook`, `explainWithLlm`, `ExplainerClient`; `explanationHTML` per A3, già verde: non regressione)
   - agy: tentativo 1 avviato
+  - agy: conversation d0485f18-2b49-4ed3-a1bd-f860ed707725, status ERROR (quota individuale ancora esaurita, si riattiva dopo circa 49 minuti), nessuna modifica.
+  - esecutore: claude (fallback: Antigravity senza quota)
+  - Scelte: l'explainer gira nel worker degli algoritmi dopo `runPipeline` (D38): la richiesta `run` porta `llm` (le impostazioni) solo quando il bancone ha scelto `explainer: "llm"` (T32); `explainWithLlm` usa `createLlmClient` con i nuovi tentativi di T30. I titoli dei seed nel prompt vengono da `profile.seeds`. Nel run reale il badge della spiegazione segue `explanation.source` (prima diceva sempre "template") e c'è la nota quando l'LLM non ha risposto (`fallback`).
+  - Prova in Chromium headless (`vite preview`, catalogo reale, finto endpoint OpenAI-compatibile su `http://localhost:8099/v1` che risponde con `<b>Bold</b> pick for you [r<rank>c1].`): endpoint locale, quindi nessun dialog; una richiesta con `max_tokens` 1.500, `system` + `user` e i libri nel blocco `<data>`; il consiglio selezionato ha il badge "the bookseller's note · LLM", l'HTML appare come testo e il richiamo è un pulsante; nessun errore JS.
 
 ## T34 · Controllo delle citazioni [todo]
 

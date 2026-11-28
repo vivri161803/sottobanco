@@ -1,3 +1,4 @@
+import { state } from "./state";
 import type { AlgoEvent, AlgoRequests } from "../core/protocol";
 import type { RunResult, SessionInput } from "../types";
 import { WorkerClient } from "../core/workerClient";
@@ -63,7 +64,7 @@ export function startPixie(input: SessionInput, explainer: "template" | "llm" = 
   const graph = ready.then(() => algoClient().request("neighborhood", { seeds, extra: [], limit: MAX_GRAPH_BOOKS }));
   const result = graph
     .catch(() => undefined)
-    .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id }))
+    .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id, llm: explainer === "llm" ? state.llm : null }))
     .then((run) => {
       runs.set(run.run.id, run);
       return run;

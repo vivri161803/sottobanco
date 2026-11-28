@@ -1,4 +1,6 @@
-import type { Claim, Explanation, Path, Recommendation } from "../types";
+import type { Claim, Explanation, Path, Recommendation, RunResult } from "../types";
+import type { LlmMessage } from "./llm";
+import { pixieExplainerMessages, type ExplainerBook } from "./prompts";
 
 export interface TemplateExplanationInput {
   seeds: { id: string; share: number }[];
@@ -54,5 +56,75 @@ export function templateExplanation(
     source: "template",
     text: `Because you chose ${who}: ${claim.hint}.`,
     cited: [claim.id],
+  };
+}
+
+export interface ExplainerClient {
+  chatJson(messages: LlmMessage[], opts?: { candidates?: readonly string[] }): Promise<unknown>;
+  readonly calls: number;
+}
+
+interface LlmAnswer {
+  id: string;
+  text: string;
+  cited: string[];
+}
+
+function answersOf(reply: unknown): Map<string, LlmAnswer> {
+  const out = new Map<string, LlmAnswer>();
+  const list = (reply as { rec?: unknown } | null)?.rec;
+  if (!Array.isArray(list)) return out;
+  for (const item of list) {
+    const { id, text, cited } = (item ?? {}) as { id?: unknown; text?: unknown; cited?: unknown };
+    if (typeof id !== "string" || typeof text !== "string") continue;
+    out.set(id, { id, text, cited: Array.isArray(cited) ? cited.filter((c): c is string => typeof c === "string") : [] });
+  }
+  return out;
+}
+
+export async function explainWithLlm(result: RunResult, client: ExplainerClient, model: string): Promise<RunResult> {
+  const sent = result.recommendations.filter((rec) => rec.claims.length > 0);
+  if (sent.length === 0) return result;
+  const seedTitles = new Map(result.profile.seeds.map((seed) => [seed.id, seed.title]));
+  const localOf = new Map<string, { book: string; local: string }>();
+  const books: ExplainerBook[] = sent.map((rec) => ({
+    id: rec.book.id,
+    title: rec.book.title,
+    authors: rec.book.authors,
+    blurb: rec.book.blurb,
+    seeds: rec.seeds.map((seed) => ({ title: seedTitles.get(seed.id) ?? seed.id, share: seed.share })),
+    claims: rec.claims.map((claim, i) => {
+      const id = `r${rec.rank}c${i + 1}`;
+      localOf.set(id, { book: rec.book.id, local: claim.id });
+      return { id, hint: claim.hint };
+    }),
+  }));
+  const candidates = [...books.map((book) => book.id), ...localOf.keys()];
+  let answers: Map<string, LlmAnswer>;
+  try {
+    answers = answersOf(await client.chatJson(pixieExplainerMessages(books), { candidates }));
+  } catch {
+    return {
+      ...result,
+      run: { ...result.run, llm: { used: true, model, calls: client.calls } },
+      recommendations: result.recommendations.map((rec) =>
+        rec.claims.length > 0 ? { ...rec, explanation: { ...rec.explanation, fallback: true } } : rec),
+    };
+  }
+  const toLocal = (bookId: string, id: string) => {
+    const hit = localOf.get(id);
+    return hit && hit.book === bookId ? hit.local : id;
+  };
+  return {
+    ...result,
+    run: { ...result.run, llm: { used: true, model, calls: client.calls } },
+    recommendations: result.recommendations.map((rec) => {
+      const answer = answers.get(rec.book.id);
+      if (!answer || rec.claims.length === 0) return rec;
+      const text = answer.text.replace(/\[([^\]]+)\]/g, (_, ids: string) =>
+        `[${ids.split(/\s*,\s*/).map((id) => toLocal(rec.book.id, id)).join(", ")}]`);
+      const explanation: Explanation = { source: "llm", text, cited: answer.cited.map((id) => toLocal(rec.book.id, id)) };
+      return { ...rec, explanation };
+    }),
   };
 }

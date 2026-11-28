@@ -341,7 +341,8 @@ function mountRunResult(
         ${r.book.blurb ? `<p class="t-small t-muted">${esc(r.book.blurb)}</p>` : ""}
         ${why ? `<span class="sb-rec__why">Because you picked ${why}</span>` : ""}
         ${claimsMarkup}
-        <div class="g-between" style="align-items:center"><span class="sb-badge sb-badge--template">from the graph · template</span></div>
+        <div class="g-between" style="align-items:center"><span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span></div>
+        ${r.explanation.fallback ? `<span class="t-micro t-faint">The bookseller's note didn't arrive: this one is built from the graph.</span>` : ""}
       </div>` : ""}
     </article></li>`;
   };

@@ -7,6 +7,8 @@ import { runPipeline, type PipelineBook } from "../core/pipeline";
 import { neighborhood, type NeighborhoodNode } from "../core/neighborhood";
 import { nearestWorks, pickTasteSeeds, TASTE_CANDIDATES } from "../core/taste";
 import type { PixieParams } from "../algo/pixie";
+import { createLlmClient, type LlmSettings } from "../core/llm";
+import { explainWithLlm } from "../core/explainer";
 import { loadSnapshot } from "./snapshotFile";
 
 interface SnapshotData {
@@ -77,9 +79,9 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     const pool = candidates ?? nearestWorks(vector, data.vectors, TASTE_CANDIDATES).map((h) => h.key);
     return { seeds: pickTasteSeeds(vector, pool, (k) => data.vectors.get(k), count) };
   },
-  run: async ({ input, params, runId }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string }) => {
+  run: async ({ input, params, runId, llm }: { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string; llm?: LlmSettings | null }) => {
     const { graphIndex, data } = await ensureData();
-    const result = runPipeline(input, "pixie", params, runId, {
+    const piped = runPipeline(input, "pixie", params, runId, {
       graphIndex,
       books: (keys) => keys.flatMap((k) => data.books.get(k) ?? []),
       vectors: (id) => data.vectors.get(id),
@@ -88,6 +90,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
         self.postMessage({ type: "visit", payload: { runId, keys: event.keys, edges: event.edges } });
       },
     });
+    const result = llm && llm.provider !== "none" ? await explainWithLlm(piped, createLlmClient(llm, (url, init) => fetch(url, init)), llm.model) : piped;
     self.postMessage({ type: "done", payload: { runId } });
     return result;
   },
