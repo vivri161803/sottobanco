@@ -10,6 +10,17 @@ export type Execute = (cypher: string, params?: Record<string, unknown>) => Rows
 export type OnProgress = (phase: ImportPhase, done: number, total: number) => void;
 
 const EDGE_KINDS = ["WRITTEN_BY", "HAS_SUBJECT", "IN_LIST"] as const;
+const CATALOG_LABELS = ["Work", "Author", "Subject", "List"] as const;
+
+export function clearCatalog(execute: Execute) {
+  execute("MATCH (c:CatalogVersion) DETACH DELETE c");
+  for (const label of CATALOG_LABELS) {
+    for (;;) {
+      const rows = execute(`MATCH (n:${label}) WITH n LIMIT ${IMPORT_BATCH} DETACH DELETE n RETURN count(*) AS n`);
+      if (!rows.length || Number(rows[0].n) === 0) break;
+    }
+  }
+}
 
 function inBatches<T>(rows: T[], run: (batch: T[]) => void, onBatch: (count: number) => void) {
   for (let i = 0; i < rows.length; i += IMPORT_BATCH) {

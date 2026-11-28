@@ -2,6 +2,12 @@
 import { state } from "../app/state";
 import { catalogueStatus, onCatalogueChange, retryCatalogue, startCatalogue } from "../app/catalogue";
 import { esc } from "../lib/explain";
+import { STORE_LOCKED_MESSAGE } from "../core/relateService";
+
+export function catalogueErrorAlert(error: string): { title: string; text: string; retry: boolean } {
+  if (error === STORE_LOCKED_MESSAGE) return { title: STORE_LOCKED_MESSAGE, text: "", retry: false };
+  return { title: "The catalogue could not be set up.", text: `${error} Check your connection and try again.`, retry: true };
+}
 
 const PHASES = ["Downloading the catalogue", "Setting the catalogue up on your device", "Preparing search"];
 
@@ -35,6 +41,7 @@ export function mountWelcome(main: HTMLElement) {
     const done = status.ready;
     const values = [status.progress.download, status.progress.import, status.progress.index];
     const firstOpen = values.findIndex((v) => v < 100);
+    const alert = failed ? catalogueErrorAlert(status.error ?? "") : null;
     const meta = current ? `${esc(current.version)} · ${mb(current.size_bytes)} MB · ${current.works.toLocaleString("en")} books` : status.version ? esc(status.version) : "";
     main.innerHTML = `${head}
       <p class="sb-welcome__lede">I'm downloading the catalogue once. After that Sottobanco works offline, and your library, profile and history never leave this device.</p></header>
@@ -47,7 +54,7 @@ export function mountWelcome(main: HTMLElement) {
             <span class="sb-phase__body"><span class="sb-phase__label">${label}</span><span class="sb-phase__track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></span>
             <span class="sb-phase__status">${shown}</span></li>`;
         }).join("")}</ol>
-        ${failed ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">The catalogue could not be set up.</span><span class="sb-alert__text">${esc(status.error ?? "")} Check your connection and try again.</span><span><button class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span></span></div>`
+        ${alert ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">${esc(alert.title)}</span>${alert.text ? `<span class="sb-alert__text">${esc(alert.text)}</span>` : ""}${alert.retry ? `<span><button class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span>` : ""}</span></div>`
           : done ? `<div class="sb-welcome__done" role="status"><span class="g-inline serif" style="font-size:1.125rem"><span class="sb-icon sb-icon--24 sb-icon--on-device"></span>All set. Everything you need is on this device.</span><a class="sb-btn sb-btn--primary sb-btn--lg" href="#/onboarding">Continue</a></div>`
           : `<p class="t-small t-faint" role="status">You can leave this tab open; it takes about a minute on a normal connection.</p>`}
       </section>

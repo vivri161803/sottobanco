@@ -1,12 +1,19 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
 import { state, type Provider } from "../app/state";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
+import { catalogueStatus, onCatalogueChange } from "../app/catalogue";
 
 const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string, string][] = [
   ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "https://openrouter.ai/api/v1", "openai/gpt-4.1-mini"],
   ["ollama", "on-device", "Ollama", "A model running on this computer. Nothing leaves.", "http://localhost:11434/v1", "qwen2.5:7b-instruct"],
   ["webllm", "on-device", "WebLLM", "A small model inside the browser. Slowest; nothing leaves.", "webllm://local", "Llama-3.2-3B-Instruct-q4f16"],
 ];
+
+export function persistenceText(persisted: boolean | null): string {
+  if (persisted === true) return "Chrome keeps Sottobanco's data on this device, even when space runs low.";
+  if (persisted === false) return "Chrome has not made storage persistent: it may clear Sottobanco's data if the disk fills up.";
+  return "Checking whether Chrome keeps Sottobanco's data…";
+}
 
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
   let test: "idle" | "ok" | "fail" = "idle"; let cat: 0 | 1 | 2 = 0;
@@ -61,6 +68,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
         <div class="g-wrap"><button class="sb-btn" data-action="catalogue" ${cat === 2 ? "disabled" : ""}>${["Check for updates", "Update to ol-2025-2026-v2", "Updating…"][cat]}</button>
           <span role="status" class="t-small t-muted">${["You have the latest catalogue · checked today, 09:12.", "A new catalogue is available: ol-2025-2026-v2 · 39 MB.", "Setting up ol-2025-2026-v2 on your device."][cat]}</span>
           ${cat === 2 ? `<span class="sb-replay__track" style="width:200px;flex:none;--p:.58" role="progressbar" aria-label="Update progress" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100"><span class="sb-replay__fill"></span></span>` : ""}</div>
+        <p class="t-small t-muted" role="status" data-persistence>${persistenceText(catalogueStatus().persisted)}</p>
         <p class="t-small t-faint">Updating the catalogue never touches your library or your history.</p>
       </section>
       <footer class="colophon"><span class="sc">Colophon</span><span>Sottobanco 0.1 · Chrome · catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
@@ -75,5 +83,10 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     if (t.closest("[data-action='test']")) { test = test === "ok" ? "fail" : "ok"; params.delete("section"); return render(); }
     if (t.closest("[data-action='catalogue']")) { cat = ((cat + 1) % 3) as 0 | 1 | 2; params.delete("section"); render(); if (cat === 2) setTimeout(() => { cat = 0; render(); }, 2500); }
   };
+  const stop = onCatalogueChange(() => {
+    const line = main.querySelector<HTMLElement>("[data-persistence]");
+    if (line) line.textContent = persistenceText(catalogueStatus().persisted);
+  });
+  window.addEventListener("hashchange", stop, { once: true });
   render();
 }

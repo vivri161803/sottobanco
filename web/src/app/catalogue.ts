@@ -16,6 +16,7 @@ export interface CatalogueStatus {
   progress: Record<ImportPhase, number>;
   ready: boolean;
   error: string | null;
+  persisted: boolean | null;
 }
 
 const status: CatalogueStatus = {
@@ -24,6 +25,7 @@ const status: CatalogueStatus = {
   progress: { download: 0, import: 0, index: 0 },
   ready: false,
   error: null,
+  persisted: null,
 };
 const listeners = new Set<() => void>();
 let started: Promise<void> | null = null;
@@ -59,7 +61,11 @@ export interface CatalogueRelate {
   request(type: "import", payload: { version: string; url: string }): Promise<{ version: string }>;
 }
 
-export async function syncCatalogue(relate: CatalogueRelate, current: CurrentCatalogue | null): Promise<string> {
+export async function syncCatalogue(
+  relate: CatalogueRelate,
+  current: CurrentCatalogue | null,
+  onImported: () => void = () => {},
+): Promise<string> {
   const stored = await relate.request("status", {});
   if (!current) {
     if (!stored.version) throw new Error("The catalogue could not be downloaded.");
@@ -67,8 +73,19 @@ export async function syncCatalogue(relate: CatalogueRelate, current: CurrentCat
   }
   if (stored.version !== current.version) {
     await relate.request("import", { version: current.version, url: dataUrl(`${current.version}/snapshot.json.gz`) });
+    onImported();
   }
   return current.version;
+}
+
+async function readPersistence(requestIt: boolean): Promise<boolean | null> {
+  const storage = typeof navigator === "undefined" ? undefined : navigator.storage;
+  if (!storage) return null;
+  try {
+    return requestIt ? await storage.persist() : await storage.persisted();
+  } catch {
+    return null;
+  }
 }
 
 async function load(): Promise<void> {
@@ -76,7 +93,9 @@ async function load(): Promise<void> {
   relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
   const current = await fetchCurrent();
   status.current = current;
-  status.version = await syncCatalogue(relate as CatalogueRelate, current);
+  let imported = false;
+  status.version = await syncCatalogue(relate as CatalogueRelate, current, () => { imported = true; });
+  status.persisted = await readPersistence(imported);
   status.progress = { download: 100, import: 100, index: 100 };
   status.ready = true;
   notify();
