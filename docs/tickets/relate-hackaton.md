@@ -1057,7 +1057,7 @@ Accettazione:
   - sha finale: 9a50d3f
   - MINORE: il separatore di frase spezza anche abbreviazioni come "e.g. " e una prosa tra parentesi (`[a novel]`) non passa il controllo: in entrambi i casi il libro prende il template (prudente, coerente con D23); un libro assente dalla risposta prende il template senza `fallback: true`, mentre un controllo fallito lo segna: non si distinguono i due casi nelle misure di fedeltà. Il test congelato di T33 (`explainerLlm.test.ts`, libro mancante con explanation invariata) fissa questo comportamento.
 
-## T35 · ToG: esplorazione del grafo a meta-hop [todo]
+## T35 · ToG: esplorazione del grafo a meta-hop [in-corso]
 
 Tipo: fetta verticale
 Fonte: Agente ToG (intro, Da ToG originale, Algoritmo: Ingresso, Ogni meta-hop, Stop), Query Cypher, Chiamate LLM, Costi; Decisioni fissate (Passo di ToG); D11 (Query dal worker), D16, D18; casi di Test "ToG" (|Q| = 3, |Q| = 5, sufficient, id sconosciuto)
@@ -1072,7 +1072,11 @@ Accettazione:
 - T35-A3 — Data la potatura dei libri che risponde "sufficient" al primo passo, quando ToG prosegue, allora non fa il secondo passo.
 - T35-A4 — Data una risposta di potatura con un id che non era tra i candidati, quando ToG la legge, allora lo scarta senza errori; le query a Relate passano dal main thread e i libri già valutati non tornano candidati.
   Fuori scope: punteggi dei cammini (T36); chiusura del run (T37); UI (T38).
-  Registro: —
+  Registro:
+  - base: 2cdbefb
+  - caratterizzazione: worker degli algoritmi (messaggi `run`, `neighborhood`, `tasteSeeds`), `runController` e prompt dell'explainer sono fissati dai test esistenti (`pipeline.test.ts`, `prompts.test.ts`, `explainerLlm.test.ts`); il modulo `tog.ts` è nuovo; nessun test in più.
+  - test congelati: d5f8a13 — web/src/algo/tog.test.ts, web/src/core/algoQuery.test.ts (interfacce: `runTog(input, ctx)` con `ToGContext {graphIndex, query, llm, vectors?, emit?}` che restituisce il pool di `Candidate` senza la chiamata finale di T37; `createWorkerQuery`, `forwardRelateQuery` per l'inoltro `relateQuery`/`relateResult` con priorità `algo`). Il cablaggio in `algo.worker.ts` e `runController.ts` non ha test (serve un Worker reale).
+  - agy: tentativo 1 avviato
 
 ## T36 · ToG: punteggi confrontabili tra cammini [todo]
 
