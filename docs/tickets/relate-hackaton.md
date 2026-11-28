@@ -870,7 +870,8 @@ Accettazione:
     - A2: `buildGraphIndex` in 56 ms, circa 9 MB di heap in più; file di cache 1,4 MB, scritto in 40 ms e riletto in 16 ms (limite 100 MB e 10 s): nessun rilancio della build.
     - A3 (dati per la decisione): con i parametri di oggi (`N` 100.000, `α` 0,5, `n_p` 500, `n_v` 4) un run Pixie in Node dura in mediana 49 ms, al massimo 84 ms su 10 run (limite 2 s); pagina di valutazione (T27) su 34 liste: Recall@10 0,406 [0,273, 0,549], hit rate@10 0,706 [0,529, 0,853], contro la baseline 0,175 [0,103, 0,257] e 0,500 [0,353, 0,647]; senza taglio degli hub 0,415 e 0,735.
   - Proposta del master per A3: tenere `N` = 100.000 e `α` = 0,5 (stanno larghi nel budget di tempo e Pixie supera già la baseline fuori dagli intervalli); se l'autore vuole, si prova `N` 200.000 o `α` 0,3 dalla pagina di valutazione.
-  - In attesa dell'autore: A1 sul suo portatile (tempo di import, modello, CPU e RAM per il README) e la scelta di N e α per A3, da scrivere nei Parametri del design doc.
+  - A3 (decisione dell'autore, 2026-11-28): approvati `N` = 100.000 e `α` = 0,5; annotati nei Parametri del design doc con il tempo di un run.
+  - In attesa dell'autore: solo A1 sul suo portatile (tempo di import e indici, modello, CPU e RAM per il README).
 
 ## T29 · Client LLM e impostazioni dei provider [fatto]
 
@@ -901,6 +902,7 @@ Accettazione:
   - Rilievi aperti chiusi con l'approvazione anticipata dell'autore (2026-11-28, decisioni consigliate non di design): `switchProvider` è una funzione pura in `state.ts` con la sua memoria, che `forgetLlmSettings` svuota; tolto il ramo morto; test nuovi in `web/src/app/switchProvider.test.ts` (spento e riacceso, giro tra provider, forget e riscelta). Limite accettato: la memoria dei provider vale per la sessione; dopo un ricaricamento con il modello spento, riaccendendolo i campi ripartono dai default, perché il record di D14 (`{provider, baseUrl, model, apiKey}`) non dice a quale provider appartenevano. Conservarli richiederebbe un campo in più in D14: decisione di design lasciata all'autore.
   - verifica dei punti aperti: OK (revisore di correttezza).
   - sha finale: dba771b
+  - Decisione dell'autore (2026-11-28) sul limite accettato: risolverlo con campi appositi. `sottobanco.llm` ora ha `saved` con `{baseUrl, model, apiKey}` per ogni provider usato; `switchProvider` legge e scrive lì (la memoria di sessione non serve più), quindi spegnere e riaccendere il modello, anche dopo un ricaricamento, e il giro tra provider ritrovano i valori di ciascuno; "Forget everything" cancella tutto il record. D14 aggiornato. I test di `web/src/app/switchProvider.test.ts` (scritti nel fix di T29) adattati alla nuova firma, con due casi nuovi sul ricaricamento.
   - MINORE: nessun test verifica che il dialogo "Forget everything" di `profile.ts` chiami `forgetLlmSettings`; una stringa libera che inizia con `subject:` o `author:` e non è tra i candidati viene scartata come id; la sezione privacy si aggiorna al `change` dell'URL, non a ogni battuta.
 
 ## T30 · Errori e nuovi tentativi del client LLM [fatto]

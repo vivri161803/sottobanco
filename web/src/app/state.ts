@@ -77,23 +77,16 @@ export function setLlmSettings(next: LlmSettings): void {
   if (browserStorage) saveLlmSettings(browserStorage, next);
 }
 
-const rememberedLlm = new Map<Provider, LlmSettings>();
-
-export function switchProvider(
-  current: LlmSettings,
-  next: Provider,
-  defaultModel: (provider: Provider) => string,
-  remembered: Map<Provider, LlmSettings> = rememberedLlm,
-): LlmSettings {
-  if (current.provider !== "none") remembered.set(current.provider, current);
-  if (next === "none") return { ...current, provider: "none" };
-  const back = remembered.get(next);
-  if (back) return { ...back, provider: next };
-  return { provider: next, baseUrl: "", model: defaultModel(next), apiKey: "" };
+export function switchProvider(current: LlmSettings, next: Provider, defaultModel: (provider: Provider) => string): LlmSettings {
+  const saved = { ...current.saved };
+  if (current.provider !== "none") saved[current.provider] = { baseUrl: current.baseUrl, model: current.model, apiKey: current.apiKey };
+  if (next === "none") return { ...current, provider: "none", saved };
+  const back = saved[next];
+  if (back) return { provider: next, ...back, saved };
+  return { provider: next, baseUrl: "", model: defaultModel(next), apiKey: "", saved };
 }
 
 export function forgetLlmSettings(storage: Pick<Storage, "removeItem"> | null = browserStorage): void {
-  rememberedLlm.clear();
   state.llm = { ...DEFAULT_LLM_SETTINGS };
   storage?.removeItem(LLM_SETTINGS_KEY);
 }

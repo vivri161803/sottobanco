@@ -538,8 +538,8 @@ Tutti i parametri in un posto. Solo la quota di hub, n\_p e n\_v (paper di Pixie
 | Comune | τ | Share minimo di un seed che contribuisce | 0,15 | Nostra |
 | Comune | Cammini | Lunghezza massima e numero per libro | 4 archi, 2 | Nostra |
 | Comune | k | Raccomandazioni mostrate | 10 | Nostra |
-| Pixie | N | Passi totali | 100.000 | Il paper dice che bastano qualche centinaio di migliaia; il nostro grafo dovrebbe essere molto più piccolo |
-| Pixie | α | Parametro della geometrica sulla lunghezza | 0,5 (media 2 passi doppi) | Nostra |
+| Pixie | N | Passi totali | 100.000 (confermato su catalogo reale, T28: un run in circa 50 ms) | Il paper dice che bastano qualche centinaio di migliaia; il nostro grafo dovrebbe essere molto più piccolo |
+| Pixie | α | Parametro della geometrica sulla lunghezza | 0,5 (media 2 passi doppi; confermato, T28) | Nostra |
 | Pixie | n\_p, n\_v | Early stopping | max(50, 2% dei work), 4 (2.000 nel paper) | Paper, riscalato (D9) |
 | Pixie | β\_lang, β\_genre | Peso degli archi verso libri fuori preferenza | 0,25 | Nostra |
 | Pixie | `rng_seed` | Seme del generatore | 42 | Nostra |
@@ -1040,7 +1040,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: sì (schema dei dati e persistenza)
 
 - **D14: La chiave LLM la porta l'utente (BYOK) e resta nel browser.**
-  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey}`. `provider` vale `openrouter`, `ollama`, `openai-compatible`, `webllm` o `none`. Il consenso alla prima chiamata (`state.consent`) sta sotto `sottobanco.consent`.
+  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey, saved}`. `saved` (facoltativo) tiene `{baseUrl, model, apiKey}` di ogni altro provider usato, così cambiare provider o spegnere il modello non perde la chiave, anche dopo un ricaricamento; "Dimentica tutto" cancella tutto il record (decisione dell'autore del 28 novembre). `provider` vale `openrouter`, `ollama`, `openai-compatible`, `webllm` o `none`. Il consenso alla prima chiamata (`state.consent`) sta sotto `sottobanco.consent`.
   - **Deviazione dal prototipo.** Il prototipo suggerisce IndexedDB o OPFS anche per le impostazioni. Qui si sceglie localStorage: sono pochi valori, non servono allo store ispezionabile, e "Dimentica tutto" li cancella.
   - **Chiave:** non entra mai nel repo né nello store Relate.
   - **Criterio sul JSON:** JSON valido in almeno 19 risposte su 20 con i prompt di D16.

@@ -1,10 +1,14 @@
 export type LlmProvider = "openrouter" | "ollama" | "openai-compatible" | "webllm" | "none";
 
-export interface LlmSettings {
-  provider: LlmProvider;
+export interface ProviderFields {
   baseUrl: string;
   model: string;
   apiKey: string;
+}
+
+export interface LlmSettings extends ProviderFields {
+  provider: LlmProvider;
+  saved?: Partial<Record<LlmProvider, ProviderFields>>;
 }
 
 export interface LlmMessage {
@@ -34,15 +38,28 @@ export function loadLlmSettings(storage: Pick<Storage, "getItem">): LlmSettings 
     if (!raw) return { ...DEFAULT_LLM_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<Record<keyof LlmSettings, unknown>>;
     const provider = PROVIDERS.includes(parsed.provider as LlmProvider) ? (parsed.provider as LlmProvider) : "none";
-    return { provider, baseUrl: text(parsed.baseUrl), model: text(parsed.model), apiKey: text(parsed.apiKey) };
+    const settings: LlmSettings = { provider, baseUrl: text(parsed.baseUrl), model: text(parsed.model), apiKey: text(parsed.apiKey) };
+    const saved = savedFields(parsed.saved);
+    return saved ? { ...settings, saved } : settings;
   } catch {
     return { ...DEFAULT_LLM_SETTINGS };
   }
 }
 
+function savedFields(value: unknown): Partial<Record<LlmProvider, ProviderFields>> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const out: Partial<Record<LlmProvider, ProviderFields>> = {};
+  for (const [key, fields] of Object.entries(value)) {
+    if (key === "none" || !PROVIDERS.includes(key as LlmProvider) || !fields || typeof fields !== "object") continue;
+    const f = fields as Record<string, unknown>;
+    out[key as LlmProvider] = { baseUrl: text(f.baseUrl), model: text(f.model), apiKey: text(f.apiKey) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function saveLlmSettings(storage: Pick<Storage, "setItem">, settings: LlmSettings): void {
-  const { provider, baseUrl, model, apiKey } = settings;
-  storage.setItem(LLM_SETTINGS_KEY, JSON.stringify({ provider, baseUrl, model, apiKey }));
+  const { provider, baseUrl, model, apiKey, saved } = settings;
+  storage.setItem(LLM_SETTINGS_KEY, JSON.stringify(saved ? { provider, baseUrl, model, apiKey, saved } : { provider, baseUrl, model, apiKey }));
 }
 
 export function endpointOf(settings: Pick<LlmSettings, "provider" | "baseUrl">): string {
