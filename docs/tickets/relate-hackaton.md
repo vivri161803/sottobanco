@@ -1191,7 +1191,7 @@ Accettazione:
   - base: 065700d
   - In attesa dell'autore (2026-11-28): il ticket è manuale e serve una chiave OpenRouter con credito, che in questa sessione non c'è; ogni prova costa (20 risposte per modello, più un run ToG reale). Opzioni: (a) l'autore prova a mano i modelli con JSON mode dal più economico con i prompt di ToG, annota in D14 il primo con almeno 19 JSON validi su 20 e lancia un run ToG reale controllando che faccia al massimo 5 chiamate; (b) come per T31, si prepara una pagina di sviluppo che con la sua chiave prova i modelli in ordine sui prompt veri e si ferma al primo che supera la soglia, e poi l'autore la lancia; (c) si rimanda e si tiene il modello di default attuale.
 
-## T40 · Sessioni e run salvati in Relate [todo]
+## T40 · Sessioni e run salvati in Relate [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (schema, Dettagli tecnici); Fondamenta › Moduli (`runWriter`); D13 (Identificatori, Scrittura di un run), D38; caso di Test "`runWriter`"; Piano › Fase 4 (`runWriter`)
@@ -1206,7 +1206,12 @@ Accettazione:
 - T40-A3 — Dato un run ToG senza raccomandazioni, quando si salva, allora il run c'è con i suoi passi e senza raccomandazioni.
 - T40-A4 — Data una sessione "entrambi", quando finisce, allora nello store ci sono due run nella stessa sessione.
   Fuori scope: lettura dello storico (T41).
-  Registro: —
+  Registro:
+  - base: abdf488
+  - caratterizzazione: `userStore` (profilo, libreria, esclusioni) è fissato da `web/src/core/userStore.test.ts` su Relate WASM reale; `runWriter.ts` è nuovo; il resto di `runController` (worker, mappe dei run) non ha superficie testabile in Node; nessun test in più.
+  - test congelati: 85ff10a — web/src/core/runWriter.test.ts, web/src/check/runWriterCases.test.ts (interfacce: `createRunWriter(relate, now)` con `startSession`, `nextRunId`, `writeRun`; `runWriterCases(execute)` in `web/src/check/runWriterCases.ts`, caso a parte da `runRelateCases` perché il test di T2 vuole esattamente i 13 casi di D10). Il cablaggio in `runController`, `counter.ts` e nel worker di `relate-check.html` non ha test (serve un Worker).
+  - esecutore: claude (in corso). Implementazione pronta nel working tree e salvata in `.egm/relate-hackaton/agy/T40-lavoro.patch`: `core/runWriter.ts` (statement di sessione e di run costruiti da funzioni pure; run, `Step` con `FOREACH`, `Rec` con `OF`, `EVIDENCE` per label dal prefisso con un `CALL` per label, tutto in uno statement; id del run dal numero dei run del giorno nello store), `check/runWriterCases.ts` e il caso nel worker di `relate-check.html`, `runController` (sessione all'avvio, id dallo store, run scritto a fine run, "entrambi" e ripiego di Pixie nella stessa sessione), `counter.ts` (attende l'avvio). Suite: 464 test verdi, build ok, pytest 146; restano rossi i 2 test di D13.
+  - Fermo su D13 (aperta): il test congelato costruisce 9 Rec invece di 10; la correzione del test è stata bloccata dal controllo dei permessi, serve l'autore.
 
 ## T41 · Storico delle sessioni [todo]
 
@@ -1601,3 +1606,10 @@ La realtà: nel test congelato `web/src/screens/settingsProviders.test.ts` `css.
 Proposta: cercare, tra i pezzi dopo il primo, la media query in cui `.sb-choice--3` passa a `grid-template-columns: 1fr`, e lì controllare `.sb-choice--4` (anche un pezzo successivo a una media query contiene le regole di base fino alla media query seguente); il resto del test non cambia.
 Impatto: T29.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia.
+
+### D13 · T40 · Il test dei 10 Rec ne costruisce 9   [aperta]
+Il design dice: caso di Test "`runWriter`": run con 10 raccomandazioni, un solo statement con 10 `Rec`.
+La realtà: nel test congelato `web/src/core/runWriter.test.ts` `withTenRecs` prende i work della fixture esclusi i 3 seed; la fixture ne ha 12, quindi i Rec sono 9 e due test ("parte in un solo statement", "nello store restano il run, 10 Rec") non possono passare con nessuna implementazione. Con 10 work distinti (copia temporanea del test, poi cancellata) passano tutti e 10.
+Proposta: in `withTenRecs` prendere i primi 10 work della fixture senza escludere i seed (`snap.works.map((w) => w.key).slice(0, 10)`); ciò che il test controlla non cambia.
+Impatto: T40, e a cascata tutti i ticket che dipendono da T40.
+Nota: la correzione rientrerebbe nell'approvazione anticipata per le correzioni ovvie ai test, ma il controllo dei permessi di Claude Code ha bloccato la modifica del test congelato; serve il via libera esplicito dell'autore.
