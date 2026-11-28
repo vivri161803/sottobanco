@@ -54,7 +54,7 @@ describe("pipeline language mode", () => {
       }),
       "pixie", params, "run_test_01", { graphIndex, books },
     );
-  const ids = (r: ReturnType<typeof run>) => JSON.stringify(r).match(/OL\d+W/g) ?? [];
+  const ids = (r: ReturnType<typeof run>) => r.recommendations.map((rec) => rec.book.id);
 
   it("T16-A2 runPipeline in hard mode never returns a book without languages", () => {
     const r = run("hard");
