@@ -8,7 +8,7 @@ export interface PendingLike {
 
 export function runBoth<P extends PendingLike = PendingLike>(
   input: SessionInput,
-  deps: { startPixie(input: SessionInput): P; startTog(input: SessionInput): P },
+  deps: { startPixie(input: SessionInput): P; startTog(input: SessionInput): P | PromiseLike<P> },
 ): { pixie: Promise<P>; tog: Promise<P> } {
   const pixieRun = deps.startPixie(input);
   const pixie = Promise.resolve(pixieRun);

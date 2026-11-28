@@ -12,6 +12,7 @@ import type { VizVisit } from "../core/vizEvents";
 import { pixieForEmptyTog } from "./togSession";
 import { createTogSteps, type TogStepsTracker, type TogStepView } from "./togSteps";
 import { runBoth } from "./runBoth";
+import { createRunWriter, type RunWriter } from "../core/runWriter";
 
 let algo: WorkerClient<AlgoRequests> | null = null;
 let initialized: string | null = null;
@@ -22,7 +23,23 @@ const visitsByRun = new Map<string, VizVisit[]>();
 const togStepsByRun = new Map<string, TogStepsTracker>();
 const togListeners = new Set<(runId: string) => void>();
 let activeTogRunId: string | null = null;
-let runCounter = 0;
+let writer: RunWriter | null = null;
+
+const runWriter = (): RunWriter => (writer ??= createRunWriter(relateClient()));
+
+async function saveRun(sessionId: string, run: RunResult): Promise<void> {
+  try {
+    await runWriter().writeRun(sessionId, run);
+  } catch (error) {
+    console.warn(`Run ${run.run.id} was not saved:`, error);
+  }
+}
+
+function catalogueVersion(): string {
+  const version = catalogueStatus().version;
+  if (!version) throw new Error("The catalogue is not ready yet.");
+  return version;
+}
 
 function inputKey(input: SessionInput): string {
   return JSON.stringify({
@@ -85,12 +102,6 @@ async function ensureInit(version: string) {
   initialized = version;
 }
 
-function nextRunId(): string {
-  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  runCounter += 1;
-  return `run_${stamp}_${String(runCounter).padStart(2, "0")}`;
-}
-
 type Neighborhood = AlgoRequests["neighborhood"]["result"];
 
 export interface PendingRun {
@@ -104,10 +115,8 @@ export interface PendingRun {
 
 const pending = new Map<string, PendingRun>();
 
-export function startPixie(input: SessionInput, explainer: "template" | "llm" = "template"): PendingRun {
-  const version = catalogueStatus().version;
-  if (!version) throw new Error("The catalogue is not ready yet.");
-  const id = nextRunId();
+function launchPixie(input: SessionInput, id: string, sessionId: string, explainer: "template" | "llm"): PendingRun {
+  const version = catalogueVersion();
   visitsByRun.set(id, []);
   const seeds = input.seeds.map((s) => s.id);
   const ready = ensureInit(version);
@@ -115,8 +124,9 @@ export function startPixie(input: SessionInput, explainer: "template" | "llm" = 
   const result = graph
     .catch(() => undefined)
     .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id, llm: explainer === "llm" ? state.llm : null }))
-    .then((run) => {
+    .then(async (run) => {
       recordRun(input, run);
+      await saveRun(sessionId, run);
       return run;
     })
     .finally(() => pending.delete(id));
@@ -125,10 +135,8 @@ export function startPixie(input: SessionInput, explainer: "template" | "llm" = 
   return entry;
 }
 
-export function startTog(input: SessionInput): PendingRun {
-  const version = catalogueStatus().version;
-  if (!version) throw new Error("The catalogue is not ready yet.");
-  const id = nextRunId();
+function launchTog(input: SessionInput, id: string, sessionId: string): PendingRun {
+  const version = catalogueVersion();
   togStepsByRun.set(id, createTogSteps());
   const seeds = input.seeds.map((s) => s.id);
   const ready = ensureInit(version);
@@ -138,12 +146,13 @@ export function startTog(input: SessionInput): PendingRun {
     .then(() => algoClient().request("run", { input, algo: "tog", params: TOG_DEFAULTS, runId: id, llm: state.llm }))
     .then(async (run) => {
       recordRun(input, run);
+      await saveRun(sessionId, run);
       try {
         const fallback = await pixieForEmptyTog(
           run,
           input,
           runsByInput.get(inputKey(input)) ?? [],
-          (sameInput) => startPixie(sameInput).result,
+          async (sameInput) => launchPixie(sameInput, await runWriter().nextRunId(), sessionId, "template").result,
         );
         if (fallback) fallbackPixieByRun.set(run.run.id, fallback);
       } catch {
@@ -154,6 +163,21 @@ export function startTog(input: SessionInput): PendingRun {
   const entry: PendingRun = { id, algo: "tog", input, graph, result, explainer: "llm" };
   pending.set(id, entry);
   return entry;
+}
+
+async function openSession(input: SessionInput): Promise<string> {
+  catalogueVersion();
+  return runWriter().startSession(input);
+}
+
+export async function startPixie(input: SessionInput, explainer: "template" | "llm" = "template"): Promise<PendingRun> {
+  const sessionId = await openSession(input);
+  return launchPixie(input, await runWriter().nextRunId(), sessionId, explainer);
+}
+
+export async function startTog(input: SessionInput): Promise<PendingRun> {
+  const sessionId = await openSession(input);
+  return launchTog(input, await runWriter().nextRunId(), sessionId);
 }
 
 export async function readyAlgoClient(): Promise<WorkerClient<AlgoRequests>> {
@@ -170,18 +194,17 @@ export async function graphNeighborhood(seeds: string[], extra: string[], bridge
   return algoClient().request("neighborhood", { seeds, extra, limit: MAX_GRAPH_BOOKS, bridges });
 }
 
-export function startBoth(input: SessionInput, explainer: "template" | "llm" = "template"): { pixie: PendingRun; tog: Promise<PendingRun> } {
-  let first: PendingRun | null = null;
-  const both = runBoth(input, {
-    startPixie: (same) => {
-      first = startPixie(same, explainer);
-      return first;
-    },
-    startTog,
+export async function startBoth(input: SessionInput, explainer: "template" | "llm" = "template"): Promise<{ pixie: PendingRun; tog: Promise<PendingRun> }> {
+  const sessionId = await openSession(input);
+  const pixieId = await runWriter().nextRunId();
+  const both = runBoth<PendingRun>(input, {
+    startPixie: (same) => launchPixie(same, pixieId, sessionId, explainer),
+    startTog: async (same) => launchTog(same, await runWriter().nextRunId(), sessionId),
   });
-  togPartner.set(first!.id, both.tog);
-  void both.tog.then((tog) => pixiePartner.set(tog.id, first!.id), () => undefined);
-  return { pixie: first!, tog: both.tog };
+  const first = await both.pixie;
+  togPartner.set(first.id, both.tog);
+  void both.tog.then((tog) => pixiePartner.set(tog.id, first.id), () => undefined);
+  return { pixie: first, tog: both.tog };
 }
 
 const togPartner = new Map<string, Promise<PendingRun>>();

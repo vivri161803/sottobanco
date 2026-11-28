@@ -3,6 +3,7 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 
 import type { CheckCase } from "../check/checkCase";
 import { runRelateCases } from "../check/relateCases";
+import { runWriterCases } from "../check/runWriterCases";
 import { buildGraphIndex, graphIndexFileName, loadGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { opfsStorage } from "../core/opfsStorage";
 import type { Snapshot } from "../core/snapshot";
@@ -43,6 +44,20 @@ async function d10Cases(): Promise<CheckCase[]> {
   try {
     db.reset();
     return runRelateCases((cypher, params) => {
+      const envelope = run(db, cypher, params);
+      if (envelope.error) throw new Error(envelope.error);
+      return envelope.rows ?? [];
+    });
+  } finally {
+    db.free();
+  }
+}
+
+async function runWriterStoreCases(): Promise<CheckCase[]> {
+  const db = await RelateDb.open("opfs://relate-check-runwriter");
+  try {
+    db.reset();
+    return runWriterCases((cypher, params) => {
       const envelope = run(db, cypher, params);
       if (envelope.error) throw new Error(envelope.error);
       return envelope.rows ?? [];
@@ -195,6 +210,7 @@ async function allCases(): Promise<CheckCase[]> {
     smoke,
     isolationCase(smoke),
     ...(await d10Cases()),
+    ...(await runWriterStoreCases()),
     await caught("second open of the same store is locked", secondOpenCase),
     await caught("BEGIN is refused (commit per statement)", beginCase),
     await caught("graphIndex cache on OPFS", graphIndexCacheCase),

@@ -206,13 +206,13 @@ export function mountCounter(main: HTMLElement) {
             titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
           });
       if (s.algo === "tog") {
-        const started = startTog(input);
+        const started = await startTog(input);
         location.hash = `#/run/${started.id}?algo=tog`;
       } else if (s.algo === "both") {
-        const started = startBoth(input, explainer);
+        const started = await startBoth(input, explainer);
         location.hash = `#/run/${started.pixie.id}?algo=both`;
       } else {
-        const started = startPixie(input, explainer);
+        const started = await startPixie(input, explainer);
         location.hash = `#/run/${started.id}?algo=pixie`;
       }
     } catch (error) {
