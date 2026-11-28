@@ -1130,6 +1130,9 @@ Accettazione:
   - caratterizzazione: `runTog` (T35, T36), `runPipeline` di Pixie, explainer e controlli delle citazioni sono fissati dai test esistenti (`tog.test.ts`, `togScores.test.ts`, `pipeline.test.ts`, `explainer*.test.ts`); nessun test in più.
   - test congelati: a1b31fe — web/src/core/togClose.test.ts, web/src/app/togSession.test.ts, web/src/lib/togNotice.test.ts (interfacce: `closeTogRun(input, pool, params, runId, ctx)` in `pipeline.ts`, asincrona, fuori da `runTog`; `pixieForEmptyTog(tog, input, sessionRuns, launchPixie)`; `togFallbackNotice(tog, pixie)`). Il cablaggio nel worker, in `runController.startTog` e in `run.ts` non ha test (serve un Worker o un DOM); il lancio di ToG dal bancone resta a T38.
   - agy: tentativo 1 avviato
+  - agy: conversation d8c2ea23-02f4-4322-a932-a2a05cd3a981, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione (`pipeline.ts`, `tog.ts`, `explainer.ts` per esporre i controlli, `prompts.ts`, `protocol.ts`, `algo.worker.ts`, `runController.ts`, `run.ts`, nuovi `app/togSession.ts` e `lib/togNotice.ts`), test congelati invariati, nessun commento, suite verde (vitest 427, build web ok, pytest 146).
+  - esecutore: agy (tentativi 1)
+  - Scelte: `closeTogRun` in `pipeline.ts` riusa `checkAndRewrite` e `buildExplainerViewFor` di `explainer.ts`; `runTog` intercetta gli errori dell'LLM: con la scelta dei seed fallita restituisce un pool vuoto, con una potatura fallita si ferma e tiene il pool raccolto; `startTog` in `runController` tiene i run in memoria per ingresso e lancia Pixie con `pixieForEmptyTog`; `run.ts` mostra il run di Pixie con l'avviso quando ToG è vuoto.
 
 ## T38 · ToG passo per passo nella UI [todo]
 
