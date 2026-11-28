@@ -1133,6 +1133,9 @@ Accettazione:
   - agy: conversation d8c2ea23-02f4-4322-a932-a2a05cd3a981, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione (`pipeline.ts`, `tog.ts`, `explainer.ts` per esporre i controlli, `prompts.ts`, `protocol.ts`, `algo.worker.ts`, `runController.ts`, `run.ts`, nuovi `app/togSession.ts` e `lib/togNotice.ts`), test congelati invariati, nessun commento, suite verde (vitest 427, build web ok, pytest 146).
   - esecutore: agy (tentativi 1)
   - Scelte: `closeTogRun` in `pipeline.ts` riusa `checkAndRewrite` e `buildExplainerViewFor` di `explainer.ts`; `runTog` intercetta gli errori dell'LLM: con la scelta dei seed fallita restituisce un pool vuoto, con una potatura fallita si ferma e tiene il pool raccolto; `startTog` in `runController` tiene i run in memoria per ingresso e lancia Pixie con `pixieForEmptyTog`; `run.ts` mostra il run di Pixie con l'avviso quando ToG è vuoto.
+  - review: correttezza con 1 IMPORTANTE (se il Pixie di ripiego fallisce, il run di ToG va perso e la UI mostra un errore); conformità con 2 IMPORTANTE (lo stesso; gli errori dell'LLM nell'esplorazione non hanno test e, contro D15, dopo un errore la chiusura fa comunque la chiamata finale invece di chiudere con il template).
+  - test nuovo per il giro di fix: 780446e — web/src/algo/togErrors.test.ts (interfacce: `ToGContext.onLlmError`, `TogCloseContext.llmFailed`), rosso prima del fix.
+  - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
 
 ## T38 · ToG passo per passo nella UI [todo]
 
