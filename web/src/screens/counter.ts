@@ -1,5 +1,5 @@
 // New session — "the counter": by mood or from my books, then pick an algorithm.
-import { state, hasLLM, type AlgoChoice } from "../app/state";
+import { state, hasLLM, acceptConsent, needsConsent, runUsesLlm, type AlgoChoice } from "../app/state";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { relateClient } from "../core/relateClient";
 import { addToLibrary, userStore } from "../app/userState";
@@ -17,6 +17,7 @@ const ALGOS: { id: AlgoChoice; name: string; desc: string; meta: string; icons: 
   { id: "tog", name: "ToG", desc: "An artificial bookseller reasons over the connections. Slower, uses the LLM.", meta: "about 10 seconds · uses the LLM", icons: ["tog"] },
   { id: "both", name: "Both", desc: "Compare the two on the same books.", meta: "about 10 seconds · uses the LLM", icons: ["pixie", "tog"] },
 ];
+export const CONSENT_NOTE = "Requests also go to the provider of the model you chose, under its own terms.";
 const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const bookAuthors = (id: string) => bookView(id).authors.join(", ");
 
@@ -118,15 +119,17 @@ export function mountCounter(main: HTMLElement) {
   }
 
   function dialogHTML() {
+    const provider = { openrouter: "OpenRouter", ollama: "Ollama", "openai-compatible": "your custom endpoint", webllm: "WebLLM", none: "" }[state.provider];
+    const what = s.algo === "pixie" ? "the bookseller's notes on Pixie" : "ToG";
     return `<dialog class="sb-dialog" id="dlg-llm" aria-labelledby="dlg-llm-t">
       <form method="dialog" class="sb-dialog__body">
-        <span class="sb-dialog__eyebrow g-inline"><span class="sb-icon sb-icon--outbound"></span><span class="sc">First call to the bookseller</span></span>
-        <h2 id="dlg-llm-t" class="t-h2">To reason, ToG sends a few things to OpenRouter</h2>
+        <span class="sb-dialog__eyebrow g-inline"><span class="sb-icon sb-icon--outbound"></span><span class="sc">Before the first call to the model</span></span>
+        <h2 id="dlg-llm-t" class="t-h2">For ${esc(what)}, a few things go to ${esc(provider)}</h2>
         <table class="sb-outflow"><tbody>
           <tr><th scope="row">Leaves</th><td>your sentence, the titles of your starting books, the paths in the graph, title and short description of the candidates</td></tr>
           <tr><th scope="row">Stays here</th><td>your full profile, your history, your library, the books you excluded</td></tr>
         </tbody></table>
-        <p class="t-small t-muted">I'll only ask this once. You can change your mind in Settings › Privacy.</p>
+        <p class="t-small t-muted">${CONSENT_NOTE} I'll ask again if you change service. You can change your mind in Settings › Privacy.</p>
         <div class="sb-dialog__actions"><button class="sb-btn" value="pixie" autofocus><span class="sb-icon sb-icon--pixie"></span>Use Pixie only</button><button class="sb-btn sb-btn--primary" value="ok">Continue</button></div>
       </form>
     </dialog>`;
@@ -169,7 +172,7 @@ export function mountCounter(main: HTMLElement) {
     }
   };
 
-  const runSession = async () => {
+  const runSession = async (explainer: "template" | "llm") => {
     running = true; runError = null; render();
     try {
       const exclude = await userStore().exclusions();
@@ -199,14 +202,14 @@ export function mountCounter(main: HTMLElement) {
             graph_version,
             titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
           });
-      const started = startPixie(input);
+      const started = startPixie(input, explainer);
       location.hash = `#/run/${started.id}?algo=pixie`;
     } catch (error) {
       running = false; runError = error instanceof Error ? error.message : String(error); render();
     }
   };
-  const go = () => {
-    void runSession();
+  const go = (explainer: "template" | "llm") => {
+    void runSession(explainer);
   };
 
   main.onclick = (e) => {
@@ -230,15 +233,16 @@ export function mountCounter(main: HTMLElement) {
     if (t.closest("[data-action='find']")) { void findSeeds(); return; }
     if (t.closest("[data-action='reset']")) { s.moodSeeds = [...s.proposedSeeds]; return render(); }
     if (t.closest("[data-action='recommend']")) {
-      if (s.mode === "seeds") return go();
-      if (s.algo !== "pixie" && !state.llmConsented && state.provider === "openrouter") {
+      const usesLlm = runUsesLlm(s.algo, state.provider);
+      if (needsConsent(state.llm, state.consent, usesLlm)) {
+        render();
         const dlg = main.querySelector<HTMLDialogElement>("#dlg-llm")!;
         dlg.onclose = () => {
-          if (dlg.returnValue === "ok") { state.llmConsented = true; go(); }
-          else if (dlg.returnValue === "pixie") { s.algo = "pixie"; go(); }
+          if (dlg.returnValue === "ok") { acceptConsent(); go("llm"); }
+          else if (dlg.returnValue === "pixie") { s.algo = "pixie"; go("template"); }
         };
         dlg.showModal();
-      } else go();
+      } else go(usesLlm ? "llm" : "template");
     }
   };
   const renderKeepingFocus = (selector = "#pool-q") => {

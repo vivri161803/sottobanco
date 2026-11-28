@@ -975,6 +975,10 @@ Accettazione:
   Registro:
   - base: b9f25fe
   - caratterizzazione: `privacyState` è fissato dai test di T29 (`web/src/app/privacyState.test.ts`); il dialog del bancone è DOM e T32 ne cambia proprio regola e testo. Nessun test in più.
+  - test congelati: 12b86b4 — web/src/app/consent.test.ts, web/src/screens/consentNote.test.ts (interfacce: `CONSENT_KEY`, `loadConsent`, `saveConsent`, `runUsesLlm`, `needsConsent`; `CONSENT_NOTE`)
+  - esecutore: claude
+  - Scelte: `state.consent` (letto da `sottobanco.consent`) sostituisce `state.llmConsented`; il dialog vale in entrambe le modalità (prima "dai miei libri" lo saltava) e il titolo nomina la funzione (ToG o le note su Pixie) e il servizio; "Continue" salva il consenso per il provider attuale; "Use Pixie only" lancia Pixie con `explainer: "template"` (campo nuovo di `PendingRun`, che userà T33); "Forget everything" cancella anche il consenso (`forgetConsent`).
+  - Prova in Chromium headless (`vite preview`, catalogo reale): OpenRouter senza consenso, Pixie "dai miei libri" → dialog "For the bookseller's notes on Pixie, a few things go to OpenRouter" con la nota sul fornitore; "Use Pixie only" → 10 raccomandazioni, nessuna richiesta LLM, nessun consenso salvato; "Continue" → consenso `{accepted_at, provider: "openrouter"}`; stesso provider, nessun dialog; Custom endpoint remoto → il dialog si riapre; nessun errore JS.
 
 ## T33 · Spiegazioni LLM per Pixie [todo]
 

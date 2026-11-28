@@ -48,11 +48,12 @@ export interface PendingRun {
   input: SessionInput;
   graph: Promise<Neighborhood>;
   result: Promise<RunResult>;
+  explainer: "template" | "llm";
 }
 
 const pending = new Map<string, PendingRun>();
 
-export function startPixie(input: SessionInput): PendingRun {
+export function startPixie(input: SessionInput, explainer: "template" | "llm" = "template"): PendingRun {
   const version = catalogueStatus().version;
   if (!version) throw new Error("The catalogue is not ready yet.");
   const id = nextRunId();
@@ -68,7 +69,7 @@ export function startPixie(input: SessionInput): PendingRun {
       return run;
     })
     .finally(() => pending.delete(id));
-  const entry = { id, input, graph, result };
+  const entry = { id, input, graph, result, explainer };
   pending.set(id, entry);
   return entry;
 }

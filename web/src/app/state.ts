@@ -9,13 +9,47 @@ export type Provider = LlmProvider;
 
 const browserStorage = typeof localStorage === "undefined" ? null : localStorage;
 
+export const CONSENT_KEY = "sottobanco.consent";
+
+export interface Consent {
+  accepted_at: string;
+  provider: Provider;
+}
+
+export function loadConsent(storage: Pick<Storage, "getItem">): Consent | null {
+  try {
+    const raw = storage.getItem(CONSENT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Consent>;
+    return typeof parsed.provider === "string" && typeof parsed.accepted_at === "string"
+      ? { accepted_at: parsed.accepted_at, provider: parsed.provider }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveConsent(
+  storage: Pick<Storage, "setItem">,
+  provider: Provider,
+  now: () => string = () => new Date().toISOString(),
+): Consent {
+  const consent: Consent = { accepted_at: now(), provider };
+  storage.setItem(CONSENT_KEY, JSON.stringify(consent));
+  return consent;
+}
+
+export function runUsesLlm(algo: "pixie" | "tog" | "both", provider: Provider): boolean {
+  return algo !== "pixie" || provider !== "none";
+}
+
 export const state = {
   onboarded: false,                        // first launch + onboarding done
   catalogueReady: false,                   // the snapshot is downloaded and indexed
   llm: (browserStorage ? loadLlmSettings(browserStorage) : { ...DEFAULT_LLM_SETTINGS }) as LlmSettings,
   get provider(): Provider { return this.llm.provider; },
   set provider(provider: Provider) { setLlmSettings({ ...this.llm, provider }); },
-  llmConsented: false,                     // the first-call notice has been accepted
+  consent: (browserStorage ? loadConsent(browserStorage) : null) as Consent | null,
   seedsPerSession: 3,
   languages: ["eng"],
   languagesStrict: false,
@@ -64,6 +98,11 @@ export function forgetLlmSettings(storage: Pick<Storage, "removeItem"> | null = 
   storage?.removeItem(LLM_SETTINGS_KEY);
 }
 
+export function forgetConsent(storage: Pick<Storage, "removeItem"> | null = browserStorage): void {
+  state.consent = null;
+  storage?.removeItem(CONSENT_KEY);
+}
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function isLocalUrl(url: string): boolean {
@@ -72,6 +111,15 @@ function isLocalUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function needsConsent(settings: Pick<LlmSettings, "provider" | "baseUrl">, consent: Consent | null, usesLlm: boolean): boolean {
+  if (!usesLlm || privacyState(settings) !== "remote") return false;
+  return !consent || consent.provider !== settings.provider;
+}
+
+export function acceptConsent(): void {
+  state.consent = browserStorage ? saveConsent(browserStorage, state.provider) : { accepted_at: new Date().toISOString(), provider: state.provider };
 }
 
 export function privacyState(settings: Pick<LlmSettings, "provider" | "baseUrl"> = state.llm): PrivacyState {
