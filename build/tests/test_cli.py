@@ -175,6 +175,6 @@ def test_t1_a1_degrees_and_max_work_degree_match_edges(snapshot):
             assert node["degree"] == per_b[node["key"]]
 
 
-def test_t1_a1_rl_out_is_accepted_and_writes_nothing(build):
-    rl = build["rl"]
-    assert not rl.exists() or list(rl.iterdir()) == []
+def test_t1_a1_rl_out_holds_only_the_catalog_rl(build):
+    names = sorted(p.name for p in build["rl"].iterdir())
+    assert names in ([f"{VERSION}.rl"], [f"{VERSION}.rl.gz"])
