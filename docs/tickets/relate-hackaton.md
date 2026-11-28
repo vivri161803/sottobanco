@@ -680,6 +680,8 @@ Accettazione:
   - agy: conversation 0c4b6524-11b6-4ac8-98c9-1c25e8f32736, status SUCCESS, esito DEVIAZIONE (fondata: test del quasi-duplicato impossibile con la formula di `mmr`, D8 accettata); dopo D8 verificato da me: HEAD invariato, solo file di produzione in `web/src/`, test congelati invariati salvo D8, suite verde (vitest 230, build web ok, Python 146). Ho rimesso i commenti esistenti che Antigravity aveva tolto da `state.ts` e `counter.ts` (righe che non cambiava).
   - esecutore: agy (tentativi 1)
   - Prova in Chromium headless sul dev server: con lo snapshot pubblicato oggi nel repo (quello di prova di T1, 4 libri con embedding tutti a zero) la ricerca per gusto non trova seed e la schermata non dice niente; il modello si scarica da Hugging Face e la frase non compare in nessuna URL. Da rifare sullo snapshot reale (build di T11) insieme a T21-A4.
+  - review: correttezza con 1 IMPORTANTE (frase cambiata dopo la ricerca: `query` nuova con vettore e seed vecchi); conformità con 3 IMPORTANTE (lo stesso; nessun messaggio quando i seed trovati sono meno di 3; D11 descriveva `pickSeeds`, vedi D9, corretto da me nel design doc).
+  - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
@@ -1380,3 +1382,10 @@ La realtà: nel test congelato `web/src/core/taste.test.ts` ("avoids a near dupl
 Proposta: quel solo test usa vettori suoi in cui A non coincide con la query (A e A2 vicini tra loro, B e C vicini alla query in direzioni diverse); gli altri test e la libreria condivisa restano com'erano.
 Impatto: T22.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).
+
+### D9 · T22 · La richiesta per i seed si chiama `tasteSeeds`, non `pickSeeds`   [accettata]
+Il design dice: D11: il worker degli algoritmi risponde a `pickSeeds` (`{candidates, vector, k}` → chiavi scelte con `mmr`).
+La realtà: il contratto dei test di T22, scritto dal master, la chiama `tasteSeeds` con `{vector, candidates: string[] | null, count}` → `{seeds}`; `candidates: null` attiva il coseno esaustivo nel worker (ripiego di D10).
+Proposta: D11 descrive la richiesta com'è nel codice; stesso compito, nome e payload diversi.
+Impatto: T22.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D11 aggiornato nel design doc. Segnalata dalla review di conformità.
