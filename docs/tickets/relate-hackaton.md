@@ -364,7 +364,7 @@ Accettazione:
   - MINORE: un errore di Relate diverso dal pacchetto mancante (disco pieno, query) fa fallire la build; il `.rl` si scrive durante la scelta della finestra, prima dei file di valutazione, quindi un errore successivo lascia un `.rl` senza snapshot completo; senza strumento nativo un `.rl` vecchio della stessa versione resta in `--rl-out`; nessun test controlla il nome `work_emb` dell'indice vettoriale.
   - Decisione dell'autore (2026-11-28): approvate in anticipo le decisioni consigliate da me che non sono di design (es. correzioni ovvie ai test), mentre è assente.
 
-## T12 · Avvio robusto: schede, import interrotto, rete assente [in-corso]
+## T12 · Avvio robusto: schede, import interrotto, rete assente [fatto]
 
 Tipo: fetta verticale
 Fonte: Build e consegna (Primo avvio, Nuova versione: `CatalogVersion` per ultimo); D10 (due schede), D24 (controllo all'avvio), D27, D29; casi di Test "Schede" (seconda scheda)
@@ -387,6 +387,9 @@ Accettazione:
   - esecutore: claude
   - Scelte: la logica del worker Relate è in `core/relateService.ts` (lock, apertura, handler), testabile in Node; il worker la collega a Web Locks, OPFS e WASM. L'import non usa più `db.reset()`: `clearCatalog` cancella `CatalogVersion` e poi i nodi del catalogo a lotti (D24), così i nodi utente restano. Lo snapshot si legge prima da OPFS e si scarica solo se manca, e si carica prima di cancellare il catalogo: se il download fallisce, lo store resta com'era. `persist()` si chiama solo dopo un import, altrimenti si legge `persisted()`.
   - Prova in Chromium headless (Playwright, dev server): seconda scheda con il messaggio di D10 nel riquadro d'errore e senza "Try again"; chiusa la prima e ricaricata la seconda, il catalogo è pronto; Impostazioni mostra lo stato della persistenza (headless: non concessa); nessun errore JS.
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
+  - sha finale: 7f20bec
+  - MINORE: in Impostazioni l'ascolto di `onCatalogueChange` si toglie al primo `hashchange`, anche dentro le Impostazioni, e si accumula se l'hash non cambia; il lock negato resta tale fino al ricaricamento (voluto); se il caricamento del catalogo fallisce, Impostazioni resta su "Checking whether Chrome keeps…"; se la scheda si chiude tra la fine dell'import e `persist()`, gli avvii dopo leggono solo `persisted()` e non lo chiedono più; uno snapshot illeggibile in OPFS non ripiega sul download.
 
 ## T13 · Indice del grafo in cache [fatto]
 
