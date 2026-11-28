@@ -54,7 +54,7 @@ describe("eval/baseline", () => {
     const best = works
       .filter((w) => !seedIds.includes(w))
       .map((w) => ({ w, s: cosine(centroid, vecs.get(w)!) }))
-      .sort((a, b) => b.s - a.s)[0].w;
+      .sort((a, b) => b.s - a.s || (a.w < b.w ? -1 : a.w > b.w ? 1 : 0))[0].w;
     const out = runBaseline(input, ctx, { k: 10, lambda: 0.7 });
     expect(out[0]).toBe(best);
   });
