@@ -122,7 +122,7 @@ export async function explainWithLlm(result: RunResult, client: ExplainerClient,
       const answer = answers.get(rec.book.id);
       if (!answer || rec.claims.length === 0) return rec;
       const text = answer.text.replace(/\[([^\]]+)\]/g, (_, ids: string) =>
-        `[${ids.split(/\s*,\s*/).map((id) => toLocal(rec.book.id, id)).join(", ")}]`);
+        ids.split(/[\s,;]+/).filter(Boolean).map((id) => `[${toLocal(rec.book.id, id)}]`).join(""));
       const explanation: Explanation = { source: "llm", text, cited: answer.cited.map((id) => toLocal(rec.book.id, id)) };
       return { ...rec, explanation };
     }),

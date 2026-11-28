@@ -1006,6 +1006,8 @@ Accettazione:
   - esecutore: claude (fallback: Antigravity senza quota)
   - Scelte: l'explainer gira nel worker degli algoritmi dopo `runPipeline` (D38): la richiesta `run` porta `llm` (le impostazioni) solo quando il bancone ha scelto `explainer: "llm"` (T32); `explainWithLlm` usa `createLlmClient` con i nuovi tentativi di T30. I titoli dei seed nel prompt vengono da `profile.seeds`. Nel run reale il badge della spiegazione segue `explanation.source` (prima diceva sempre "template") e c'è la nota quando l'LLM non ha risposto (`fallback`).
   - Prova in Chromium headless (`vite preview`, catalogo reale, finto endpoint OpenAI-compatibile su `http://localhost:8099/v1` che risponde con `<b>Bold</b> pick for you [r<rank>c1].`): endpoint locale, quindi nessun dialog; una richiesta con `max_tokens` 1.500, `system` + `user` e i libri nel blocco `<data>`; il consiglio selezionato ha il badge "the bookseller's note · LLM", l'HTML appare come testo e il richiamo è un pulsante; nessun errore JS.
+  - review: correttezza con 2 IMPORTANTE (un richiamo con più id, `[c1, c2]`, non diventava cliccabile; la barra del bancone diceva "everything on this device" anche con Pixie e un provider remoto, rimandato da T32); conformità OK (solo MINORE).
+  - fix(T33): ogni id del richiamo va nella sua parentesi (`[r2c1, r2c2]` → `[c1][c2]`) e il prompt lo chiede così; la barra del bancone e la riga "Leaves" del dialog seguono `runUsesLlm` e `privacyState` e dicono cosa esce per Pixie e per ToG; D11 (campo `llm` del messaggio `run`) e D38 (explainer LLM nel worker dopo `runPipeline`) aggiornati nel design doc. Test nuovo `web/src/core/explainerCitations.test.ts`.
 
 ## T34 · Controllo delle citazioni [todo]
 

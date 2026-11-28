@@ -1,5 +1,5 @@
 // New session — "the counter": by mood or from my books, then pick an algorithm.
-import { state, hasLLM, acceptConsent, needsConsent, runUsesLlm, type AlgoChoice } from "../app/state";
+import { state, hasLLM, acceptConsent, needsConsent, privacyState, runUsesLlm, type AlgoChoice } from "../app/state";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { relateClient } from "../core/relateClient";
 import { addToLibrary, userStore } from "../app/userState";
@@ -43,7 +43,10 @@ export function mountCounter(main: HTMLElement) {
 
   function render() {
     const list = seeds(); const w = seedWeights(list.length);
-    const needsLLM = s.algo !== "pixie";
+    const usesLlm = runUsesLlm(s.algo, state.provider);
+    const outflow = !usesLlm || privacyState() !== "remote"
+      ? (usesLlm ? "everything on this device, with your local model" : "everything on this device")
+      : s.algo === "pixie" ? "the model will see titles and the graph's claims, not your profile" : "the model will see titles and paths, not your profile";
     const version = catalogueStatus().version ?? "—";
     main.className = "sb-main sb-main--narrow";
     main.innerHTML = `
@@ -65,7 +68,7 @@ export function mountCounter(main: HTMLElement) {
         </div>
       </section>
       <div class="sb-go">
-        <span class="t-muted">${list.length} starting books · ${ALGOS.find((a) => a.id === s.algo)!.name} · ${needsLLM ? "the LLM will see titles and paths, not your profile" : "everything on this device"}</span>
+        <span class="t-muted">${list.length} starting books · ${ALGOS.find((a) => a.id === s.algo)!.name} · ${outflow}</span>
         <button class="sb-btn sb-btn--primary sb-btn--lg" data-action="recommend" ${list.length < MIN_SEEDS || (s.mode === "taste" && (!s.searchedPhrase || !s.queryVector)) || running || finding ? "disabled" : ""}>${running ? "Recommending…" : "Recommend"}</button>
       </div>
       ${runError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(runError)}</span></p>` : ""}
@@ -126,7 +129,7 @@ export function mountCounter(main: HTMLElement) {
         <span class="sb-dialog__eyebrow g-inline"><span class="sb-icon sb-icon--outbound"></span><span class="sc">Before the first call to the model</span></span>
         <h2 id="dlg-llm-t" class="t-h2">For ${esc(what)}, a few things go to ${esc(provider)}</h2>
         <table class="sb-outflow"><tbody>
-          <tr><th scope="row">Leaves</th><td>your sentence, the titles of your starting books, the paths in the graph, title and short description of the candidates</td></tr>
+          <tr><th scope="row">Leaves</th><td>${s.algo === "pixie" ? "titles, authors and short descriptions of the 10 books, the titles of your starting books, the claims from the graph" : `${s.mode === "taste" ? "your sentence, " : ""}the titles of your starting books, the paths in the graph, title and short description of the candidates`}</td></tr>
           <tr><th scope="row">Stays here</th><td>your full profile, your history, your library, the books you excluded</td></tr>
         </tbody></table>
         <p class="t-small t-muted">${CONSENT_NOTE} I'll ask again if you change service. You can change your mind in Settings › Privacy.</p>
