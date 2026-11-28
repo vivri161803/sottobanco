@@ -1,7 +1,7 @@
 import { PIXIE_DEFAULTS } from "../algo/pixie";
 import { buildExplainerView } from "../core/explainer";
 import { buildGraphIndex } from "../core/graphIndex";
-import { LLM_MAX_TOKENS, type LlmMessage, type WebLlmEngine } from "../core/llm";
+import { LLM_MAX_TOKENS, LLM_TIMEOUT_MS, type LlmMessage, type WebLlmEngine } from "../core/llm";
 import { runPipeline, type PipelineBook } from "../core/pipeline";
 import { pixieExplainerMessages } from "../core/prompts";
 import { mulberry32 } from "../core/rng";
@@ -119,21 +119,33 @@ export async function checkModel(
   prompts: readonly LlmMessage[][],
   now: () => number = () => Date.now(),
   onProgress?: (done: number, total: number, valid: number) => void,
+  timeoutMs = LLM_TIMEOUT_MS,
 ): Promise<ModelCheckResult> {
   let valid = 0;
   let totalMs = 0;
   for (let i = 0; i < prompts.length; i++) {
     const started = now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        engine.interruptGenerate?.();
+        reject(new Error("Timed out."));
+      }, timeoutMs);
+    });
     try {
-      const reply = await engine.chat.completions.create({
+      const pending = engine.chat.completions.create({
         messages: prompts[i],
         temperature: 0,
         max_tokens: LLM_MAX_TOKENS,
         response_format: { type: "json_object" },
       });
+      pending.catch(() => undefined);
+      const reply = await Promise.race([pending, timeout]);
       const content = reply.choices?.[0]?.message?.content ?? null;
       if (isValidExplainerReply(content)) valid++;
     } catch {
+    } finally {
+      clearTimeout(timer);
     }
     totalMs += Math.max(0, now() - started);
     onProgress?.(i + 1, prompts.length, valid);

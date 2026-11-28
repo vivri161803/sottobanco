@@ -205,13 +205,15 @@ async function init(): Promise<void> {
     const counts = promptSets.map((messages, i) => `#${i + 1}: ${booksInPrompt(messages)} books`);
     casesSummary.textContent = counts.length > 0 ? counts.join(" · ") : "No cases with claims could be prepared.";
 
-    if (!gpuStatus.ok) {
+    if (promptSets.length < CHECK_RUNS) {
+      const msg = `Only ${promptSets.length} of ${CHECK_RUNS} prompt sets could be prepared; cannot run the check.`;
+      showError(msg);
+      statusText.textContent = msg;
+      runBtn.disabled = true;
+    } else if (!gpuStatus.ok) {
       statusText.textContent = gpuStatus.reason === "no-adapter"
         ? `Prepared ${promptSets.length} prompt sets, but no WebGPU adapter was found.`
         : `Prepared ${promptSets.length} prompt sets, but WebGPU is unavailable.`;
-      runBtn.disabled = true;
-    } else if (promptSets.length === 0) {
-      statusText.textContent = "No prompt sets available to run.";
       runBtn.disabled = true;
     } else {
       statusText.textContent = `Ready to check ${WEBLLM_CANDIDATES.length} models across ${promptSets.length} prompt sets.`;
@@ -225,7 +227,7 @@ async function init(): Promise<void> {
 }
 
 async function runCheck(): Promise<void> {
-  if (!hasWebGpu || promptSets.length === 0) return;
+  if (!hasWebGpu || promptSets.length < CHECK_RUNS) return;
   clearError();
   verdictBox.hidden = true;
   summarySection.hidden = true;
@@ -323,7 +325,7 @@ async function runCheck(): Promise<void> {
     showError(error instanceof Error ? error.message : String(error));
     statusText.textContent = "Check failed.";
   } finally {
-    if (hasWebGpu) runBtn.disabled = false;
+    if (hasWebGpu && promptSets.length >= CHECK_RUNS) runBtn.disabled = false;
   }
 }
 

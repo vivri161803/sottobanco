@@ -970,6 +970,8 @@ Accettazione:
   - esecutore (pagina di prova): agy (tentativi 2)
   - review (pagina di prova): conformità OK (solo MINORE); correttezza con 1 IMPORTANTE (`checkModel` senza timeout per richiesta né `interruptGenerate`: una generazione che non finisce blocca la prova, e una risposta oltre 30 s conta come valida mentre nell'app scade).
   - agy: tentativo 3 avviato (giro di fix, `AGY_CONV`)
+  - agy: status SUCCESS, esito FATTO; verificato da me: nessun commit di Antigravity, solo `webllmCheck.ts` e `webllmCheckPage.ts`, test congelato invariato, nessun commento, suite verde (vitest 363, build web ok). `checkModel` mette ogni richiesta in corsa con `LLM_TIMEOUT_MS` (parametro opzionale in fondo), alla scadenza chiama `interruptGenerate` e la conta non valida; con meno di 20 casi il pulsante resta disabilitato.
+  - DA FARE alla ripresa: verifica del fix con `gr-correctness-reviewer` (modalità verifica sul rilievo del timeout, diff `git diff ec7a34a..HEAD -- web`); poi T31 torna `attesa-umano` per la prova dell'autore con `webllm-check.html` nel suo Chrome con WebGPU.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
