@@ -958,7 +958,7 @@ Accettazione:
   - MINORE: con un solo motore per la pagina, chiedere un altro modello (es. "Test connection") mentre un run sta generando scarica il motore in uso e il run fallisce con un errore poco chiaro; dopo il timeout la `create` bloccata resta pendente e il nuovo tentativo conta su `interruptGenerate`; con WebLLM ogni errore che non è JSON diventa "WebLLM could not start in this browser"; nessun avanzamento del download del modello in UI; un vecchio id di modello WebLLM salvato non viene migrato.
   - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (es. `SmolLM2-135M`, `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B`, tutti `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
 
-## T32 · Avviso privacy prima delle chiamate LLM [in-corso]
+## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie: avviso in UI); Architettura › Cosa esce dal dispositivo; Rischi (LLM in cloud); D35; casi di Test "`state`", "`counter`"; Piano › Fase 3 (Avviso privacy)
@@ -979,6 +979,9 @@ Accettazione:
   - esecutore: claude
   - Scelte: `state.consent` (letto da `sottobanco.consent`) sostituisce `state.llmConsented`; il dialog vale in entrambe le modalità (prima "dai miei libri" lo saltava) e il titolo nomina la funzione (ToG o le note su Pixie) e il servizio; "Continue" salva il consenso per il provider attuale; "Use Pixie only" lancia Pixie con `explainer: "template"` (campo nuovo di `PendingRun`, che userà T33); "Forget everything" cancella anche il consenso (`forgetConsent`).
   - Prova in Chromium headless (`vite preview`, catalogo reale): OpenRouter senza consenso, Pixie "dai miei libri" → dialog "For the bookseller's notes on Pixie, a few things go to OpenRouter" con la nota sul fornitore; "Use Pixie only" → 10 raccomandazioni, nessuna richiesta LLM, nessun consenso salvato; "Continue" → consenso `{accepted_at, provider: "openrouter"}`; stesso provider, nessun dialog; Custom endpoint remoto → il dialog si riapre; nessun errore JS.
+  - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE. Design doc allineato: `state.llmConsented` → `state.consent` (Piano › Fase 3 e D14).
+  - sha finale: 82836b6
+  - MINORE: la barra sotto gli algoritmi dice ancora "everything on this device" con Pixie e un provider remoto (da sistemare con T33, quando Pixie chiamerà l'LLM); la riga "Leaves" del dialog è quella di ToG anche per le note di Pixie; in Impostazioni non c'è un pulsante per ritirare il consenso, che il dialog promette; il consenso dipende dal provider e non dall'URL, quindi due endpoint remoti diversi non riaprono il dialog (conforme a D35: eventuale cambio di design lasciato all'autore); `CONSENT_NOTE` è verificato solo per la parola "provider" e il cablaggio del dialog non ha test DOM.
 
 ## T33 · Spiegazioni LLM per Pixie [todo]
 

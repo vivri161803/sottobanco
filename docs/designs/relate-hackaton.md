@@ -796,7 +796,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 **Fase 3 — LLM e ToG**
 
 - [ ] Client `llm`: provider OpenRouter, Ollama, URL OpenAI-compatibile e WebLLM; chiave dell'utente, errori e tentativi, controllo degli id (D14, D15).
-- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.llmConsented`, salvato come in D14), con la regola di D35. Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
+- [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.consent`, salvato come in D14), con la regola di D35. Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
 - [ ] Prompt (D16) ed explainer LLM con controllo delle citazioni (D23); scelta del modello OpenRouter con il criterio di D14.
 - [ ] Loop ToG: scelta dei seed se \|Q\| > N, ponti, pre-filtro per coseno con M = 10, potature, ranking finale con citazioni (D18); dopo gli errori il pool si chiude con il template, e solo a pool vuoto si mostra Pixie (D15).
 - [ ] UI: frontiera, rami potati e query eseguite, passo per passo, nel pannello `sb-step` già presente in `run.ts`.
@@ -1040,7 +1040,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: sì (schema dei dati e persistenza)
 
 - **D14: La chiave LLM la porta l'utente (BYOK) e resta nel browser.**
-  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey}`. `provider` vale `openrouter`, `ollama`, `openai-compatible`, `webllm` o `none`. Il consenso alla prima chiamata (`state.llmConsented`) sta sotto `sottobanco.consent`.
+  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey}`. `provider` vale `openrouter`, `ollama`, `openai-compatible`, `webllm` o `none`. Il consenso alla prima chiamata (`state.consent`) sta sotto `sottobanco.consent`.
   - **Deviazione dal prototipo.** Il prototipo suggerisce IndexedDB o OPFS anche per le impostazioni. Qui si sceglie localStorage: sono pochi valori, non servono allo store ispezionabile, e "Dimentica tutto" li cancella.
   - **Chiave:** non entra mai nel repo né nello store Relate.
   - **Criterio sul JSON:** JSON valido in almeno 19 risposte su 20 con i prompt di D16.
