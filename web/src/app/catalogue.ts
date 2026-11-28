@@ -119,19 +119,15 @@ async function readPersistence(requestIt: boolean): Promise<boolean | null> {
 
 async function load(): Promise<void> {
   const relate = relateClient();
-  const stop = relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
-  try {
-    const current = await fetchCurrent();
-    status.current = current;
-    let imported = false;
-    status.version = await syncCatalogue(relate as CatalogueRelate, current, () => { imported = true; });
-    status.persisted = await readPersistence(imported);
-    status.progress = { download: 100, import: 100, index: 100 };
-    status.ready = true;
-    notify();
-  } finally {
-    stop();
-  }
+  relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
+  const current = await fetchCurrent();
+  status.current = current;
+  let imported = false;
+  status.version = await syncCatalogue(relate as CatalogueRelate, current, () => { imported = true; });
+  status.persisted = await readPersistence(imported);
+  status.progress = { download: 100, import: 100, index: 100 };
+  status.ready = true;
+  notify();
 }
 
 export async function checkCatalogueUpdate(): Promise<CurrentCatalogue | null> {
@@ -141,25 +137,6 @@ export async function checkCatalogueUpdate(): Promise<CurrentCatalogue | null> {
     notify();
   }
   return fetched;
-}
-
-export async function updateCatalogue(next: CurrentCatalogue): Promise<void> {
-  const relate = relateClient();
-  const stop = relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
-  status.progress = { download: 0, import: 0, index: 0 };
-  status.error = null;
-  notify();
-  try {
-    await (relate as CatalogueRelate).request("import", { version: next.version, url: dataUrl(`${next.version}/snapshot.json.gz`) });
-    status.current = next;
-    status.version = next.version;
-    status.persisted = await readPersistence(true);
-    status.progress = { download: 100, import: 100, index: 100 };
-    status.ready = true;
-    notify();
-  } finally {
-    stop();
-  }
 }
 
 export function startCatalogue(): Promise<void> {

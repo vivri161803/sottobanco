@@ -3,14 +3,7 @@ import { state, type Provider } from "../app/state";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
-import {
-  catalogueFacts,
-  catalogueStatus,
-  checkCatalogueUpdate,
-  onCatalogueChange,
-  updateCatalogue,
-  type CurrentCatalogue,
-} from "../app/catalogue";
+import { catalogueFacts, catalogueStatus, checkCatalogueUpdate, onCatalogueChange } from "../app/catalogue";
 
 const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string, string][] = [
   ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "https://openrouter.ai/api/v1", "openai/gpt-4.1-mini"],
@@ -26,15 +19,9 @@ export function persistenceText(persisted: boolean | null): string {
 
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
   let test: "idle" | "ok" | "fail" = "idle";
-  let catState: "idle" | "checking" | "available" | "updating" = "idle";
-  let available: CurrentCatalogue | null = null;
+  let checking = false;
   let catNote = "";
   let active = true;
-  const mb = (bytes: number) => Math.max(1, Math.round(bytes / 1_000_000));
-  const updatePct = () => {
-    const p = catalogueStatus().progress;
-    return Math.round((p.download + p.import + p.index) / 3);
-  };
 
   function render() {
     const cur = PROVIDERS.find((p) => p[0] === state.provider);
@@ -50,14 +37,6 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     const w = seedWeights(state.seedsPerSession);
     const st = catalogueStatus();
     const facts = catalogueFacts(st.current, st.version);
-    const pct = updatePct();
-    const catButton = catState === "checking"
-      ? "Checking…"
-      : catState === "available" && available
-        ? `Update to ${esc(available.version)}`
-        : catState === "updating"
-          ? "Updating…"
-          : "Check for updates";
     main.className = "sb-main sb-main--narrow";
     main.innerHTML = `
       <header class="sb-screen-head"><span class="sc sb-eyebrow">Settings</span><h1 class="t-h1">How Sottobanco works for you</h1>
@@ -93,9 +72,8 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
 
       <section id="catalogue" class="g-section sb-rule-top"><h2 class="t-h2">Catalogue</h2>
         <dl class="sb-facts"><div><dt>Version</dt><dd class="t-mono">${esc(facts?.version ?? "—")}</dd></div><div><dt>Built</dt><dd>${esc(facts?.built ?? "—")}</dd></div><div><dt>Books</dt><dd>${esc(facts?.books ?? "—")}</dd></div><div><dt>Nodes · edges</dt><dd>${esc(facts?.nodesEdges ?? "—")}</dd></div></dl>
-        <div class="g-wrap"><button class="sb-btn" data-action="catalogue" ${catState === "checking" || catState === "updating" ? "disabled" : ""}>${catButton}</button>
-          <span role="status" class="t-small t-muted">${esc(catNote)}</span>
-          ${catState === "updating" ? `<span class="sb-replay__track" style="width:200px;flex:none;--p:${pct / 100}" role="progressbar" aria-label="Update progress" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span class="sb-replay__fill"></span></span>` : ""}</div>
+        <div class="g-wrap"><button class="sb-btn" data-action="catalogue" ${checking ? "disabled" : ""}>${checking ? "Checking…" : "Check for updates"}</button>
+          <span role="status" class="t-small t-muted">${esc(catNote)}</span></div>
         <p class="t-small t-muted" role="status" data-persistence>${persistenceText(st.persisted)}</p>
         <p class="t-small t-faint">Updating the catalogue never touches your library or your history.</p>
       </section>
@@ -111,60 +89,21 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     if (t.closest("[data-action='test']")) { test = test === "ok" ? "fail" : "ok"; params.delete("section"); return render(); }
     if (t.closest("[data-action='catalogue']")) {
       params.delete("section");
-      if (catState === "available" && available) {
-        const next = available;
-        catState = "updating";
-        catNote = `Setting up ${next.version} on your device.`;
-        render();
-        void updateCatalogue(next).then(
-          () => {
-            if (!active) return;
-            available = null;
-            catState = "idle";
-            catNote = "You have the latest catalogue.";
-            rerenderShell();
-            render();
-          },
-          (error: unknown) => {
-            if (!active) return;
-            catState = "available";
-            catNote = error instanceof Error ? error.message : String(error);
-            render();
-          },
-        );
-        return;
-      }
-      if (catState !== "idle") return;
-      catState = "checking";
+      if (checking) return;
+      checking = true;
       catNote = "";
       render();
       void checkCatalogueUpdate().then((fetched) => {
         if (!active) return;
-        if (!fetched) {
-          catState = "idle";
-          catNote = "Could not check for updates.";
-        } else if (fetched.version === catalogueStatus().version) {
-          available = null;
-          catState = "idle";
-          catNote = "You have the latest catalogue.";
-        } else {
-          available = fetched;
-          catState = "available";
-          catNote = `A new catalogue is available: ${fetched.version} · ${mb(fetched.size_bytes)} MB.`;
-        }
+        checking = false;
+        if (!fetched) catNote = "Could not check for updates.";
+        else if (fetched.version === catalogueStatus().version) catNote = "You have the latest catalogue.";
+        else catNote = `A new catalogue is available: ${fetched.version}. Updating arrives in a later version.`;
         render();
       });
     }
   };
   const stop = onCatalogueChange(() => {
-    if (catState === "updating") {
-      const track = main.querySelector<HTMLElement>("#catalogue .sb-replay__track");
-      const pct = updatePct();
-      if (track) {
-        track.style.setProperty("--p", String(pct / 100));
-        track.setAttribute("aria-valuenow", String(pct));
-      }
-    }
     const line = main.querySelector<HTMLElement>("[data-persistence]");
     if (line) line.textContent = persistenceText(catalogueStatus().persisted);
   });

@@ -776,6 +776,7 @@ Accettazione:
   - Prova in Chromium headless, in dev e con `vite preview` della build: i font si servono da `/relate-hackaton/fonts/` (Vite aggiunge il base anche nel CSS della build), tutte le famiglie e i pesi usati risultano caricati, nessuna richiesta verso host esterni; il benvenuto mostra il pitch.
   - review: correttezza OK (1 MINORE); conformità con 1 IMPORTANTE (aggiunto un flusso di aggiornamento del catalogo da Impostazioni, che è T44 e senza il backup di D24 cancellerebbe la libreria).
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
+  - agy: conversation c74831e5-f1a2-49e9-a45a-be0fcd3a6a84, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `catalogue.ts` e `settings.ts`, nessun commento, nessun `import` dalla UI fuori dall'avvio, suite verde (vitest 249, build web ok).
 
 ## T26 · Split delle liste e metriche di valutazione [fatto]
 
