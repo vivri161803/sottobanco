@@ -1219,7 +1219,7 @@ Accettazione:
   - MINORE: se la scrittura del run fallisce resta solo un `console.warn` e il run non comparirà nello storico (da valutare in T41 un avviso in UI); dopo un ricaricamento, se un run intermedio del giorno non è stato salvato, `nextRunId` (conteggio dei run del giorno + 1, come da D13) può riemettere un id già presente; il test "statement che fallisce" rifiuta la scrittura prima di eseguirla, l'atomicità reale poggia sullo spike D10.
   - In attesa dell'autore (T40-A2, manuale): aprire `web/relate-check.html` in Chrome e controllare che il caso "runWriter: EVIDENCE edges match the nodes of each path" dia "pass" (in Node lo stesso caso passa). Non blocca i ticket seguenti.
 
-## T41 · Storico delle sessioni [todo]
+## T41 · Storico delle sessioni [in-corso]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (sessioni riviste nel tempo); D13 (Letture: Storico), D30 (history in Fase 4); Piano › Fase 4 (Storico, Uscita)
@@ -1233,7 +1233,11 @@ Accettazione:
 - T41-A2 — Data una sessione, quando la si vede nello storico, allora mostra le copertine dei seed e il numero di "mi piace".
 - T41-A3 — Date più di 50 sessioni, quando si apre lo storico, allora ne mostra 50.
   Fuori scope: confronto (T43).
-  Registro: —
+  Registro:
+  - base: c4c6e8a
+  - caratterizzazione: `userStore` è fissato da `web/src/core/userStore.test.ts` (Relate WASM reale); `history.ts` è DOM senza test in Node e T41 ne cambia proprio i dati; nessun test in più.
+  - test congelati: af272f2 — web/src/core/history.test.ts (interfacce: `createUserStore(relate).history()` → `HistorySession {id, at, mode, query, seeds: {work_key, rank, w}[], algos, liked}[]`; `historyHTML(sessions, titleOf)` esportata da `web/src/screens/history.ts`, pura). Il montaggio di `mountHistory` (lettura asincrona e render) non ha test (serve un DOM).
+  - Deviazione D14 (limite di 50 sulle sessioni, non sulle righe), accettata: D13 aggiornato nel design doc.
 
 ## T42 · "Mi piace" e "non mi piace" [todo]
 
@@ -1619,3 +1623,10 @@ La realtà: nel test congelato `web/src/core/runWriter.test.ts` `withTenRecs` pr
 Proposta: in `withTenRecs` prendere i primi 10 work della fixture senza escludere i seed (`snap.works.map((w) => w.key).slice(0, 10)`); ciò che il test controlla non cambia.
 Impatto: T40, e a cascata tutti i ticket che dipendono da T40.
 Decisione dell'autore (2026-11-28): accettata, correggere il test. Il design doc non cambia.
+
+### D14 · T41 · Il limite di 50 dello storico vale per le sessioni   [accettata]
+Il design dice: D13, Letture › Storico: una query sulle righe sessione-run con `LIMIT 50`.
+La realtà: una sessione "entrambi" ha due run, quindi la query di D13 restituirebbe al massimo 25 sessioni di quel tipo, mentre T41-A3 chiede 50 sessioni.
+Proposta: limitare a 50 le sessioni (ordinate per `at`) e raccogliere poi gli algoritmi dei loro run; il test congelato di T41 lo verifica con 52 sessioni a due run.
+Impatto: T41.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D13 aggiornato nel design doc. Segnalata dall'agente dei test.
