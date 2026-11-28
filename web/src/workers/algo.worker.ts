@@ -9,6 +9,7 @@ import { nearestWorks, pickTasteSeeds, TASTE_CANDIDATES } from "../core/taste";
 import type { PixieParams } from "../algo/pixie";
 import { createLlmClient, type LlmSettings } from "../core/llm";
 import { explainWithLlm } from "../core/explainer";
+import { createWorkerQuery } from "../core/algoQuery";
 import { loadSnapshot } from "./snapshotFile";
 
 interface SnapshotData {
@@ -17,6 +18,7 @@ interface SnapshotData {
 }
 
 const storage = opfsStorage();
+const relate = createWorkerQuery((msg) => self.postMessage(msg));
 const placedBySeeds = new Map<string, NeighborhoodNode[]>();
 let loaded: { graphIndex: GraphIndex; url: string; data: SnapshotData | null } | null = null;
 
@@ -96,8 +98,9 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
   },
 };
 
-self.onmessage = async (event: MessageEvent<Request>) => {
-  const { id, type, payload } = event.data;
+self.onmessage = async (event: MessageEvent<Request | unknown>) => {
+  if (relate.receive(event.data)) return;
+  const { id, type, payload } = event.data as Request;
   let response: Response;
   try {
     const handler = handlers[type];

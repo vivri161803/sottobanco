@@ -60,7 +60,7 @@ export function templateExplanation(
 }
 
 export interface ExplainerClient {
-  chatJson(messages: LlmMessage[], opts?: { candidates?: readonly string[] }): Promise<unknown>;
+  chatJson(messages: LlmMessage[], opts?: { candidates?: readonly string[]; temperature?: number }): Promise<unknown>;
   readonly calls: number;
 }
 

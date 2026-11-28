@@ -49,8 +49,26 @@ export interface AlgoRequests {
 
 export type RelateEvent = WorkerEvent<"importProgress", ImportProgress>;
 
+export interface RelateQueryPayload {
+  reqId: number;
+  cypher: string;
+  params?: Record<string, unknown>;
+}
+
+export type RelateResultPayload =
+  | { reqId: number; ok: true; rows: Record<string, unknown>[] }
+  | { reqId: number; ok: false; error: string };
+
+export interface RelateResultMessage {
+  type: "relateResult";
+  payload: RelateResultPayload;
+}
+
 export type AlgoEvent =
   | WorkerEvent<"visit", { runId: string; keys: string[]; edges: [string, string][] }>
+  | WorkerEvent<"frontier", { hop: number; keys: string[] }>
+  | WorkerEvent<"prune", { hop: number; bridges: string[]; books: string[] }>
+  | WorkerEvent<"relateQuery", RelateQueryPayload>
   | WorkerEvent<"done", { runId: string }>;
 
 export const isResponse = (data: unknown): data is Response =>

@@ -2,6 +2,8 @@ import { state } from "./state";
 import type { AlgoEvent, AlgoRequests } from "../core/protocol";
 import type { RunResult, SessionInput } from "../types";
 import { WorkerClient } from "../core/workerClient";
+import { relateClient } from "../core/relateClient";
+import { forwardRelateQuery } from "../core/algoQuery";
 import { PIXIE_DEFAULTS } from "../algo/pixie";
 import { catalogueStatus, dataUrl } from "./catalogue";
 import { MAX_GRAPH_BOOKS } from "../core/neighborhood";
@@ -15,10 +17,10 @@ let runCounter = 0;
 
 function algoClient(): WorkerClient<AlgoRequests> {
   if (!algo) {
-    algo = new WorkerClient<AlgoRequests>(
-      new Worker(new URL("../workers/algo.worker.ts", import.meta.url), { type: "module", name: "algo" }),
-    );
+    const worker = new Worker(new URL("../workers/algo.worker.ts", import.meta.url), { type: "module", name: "algo" });
+    algo = new WorkerClient<AlgoRequests>(worker);
     algo.onEvent((event) => {
+      if (forwardRelateQuery(event, relateClient(), (msg) => worker.postMessage(msg))) return;
       const msg = event as AlgoEvent;
       if (msg.type === "visit") {
         const list = visitsByRun.get(msg.payload.runId);

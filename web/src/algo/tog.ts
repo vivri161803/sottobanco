@@ -1,0 +1,402 @@
+import type { Candidate, Path, SessionInput } from "../types";
+import type { ExplainerClient } from "../core/explainer";
+import type { GraphIndex } from "../core/graphIndex";
+import { pathText } from "../core/pathText";
+import { bridgeType, type BridgeType } from "../core/snapshot";
+import {
+  togBooksMessages,
+  togBridgesMessages,
+  togSeedsMessages,
+  type TogBookOption,
+  type TogBridgeOption,
+} from "../core/prompts";
+
+const BEAM_WIDTH = 3;
+const MAX_DEPTH = 2;
+const MAX_BOOKS_PER_BRIDGE = 10;
+const PRUNE_TEMPERATURE = 0.4;
+
+const BRIDGES_QUERY = [
+  "UNWIND $frontier AS k",
+  "MATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)",
+  "RETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree",
+].join("\n");
+
+const BRIDGE_CYPHER: Record<BridgeType, { label: string; rel: string }> = {
+  author: { label: "Author", rel: "WRITTEN_BY" },
+  subject: { label: "Subject", rel: "HAS_SUBJECT" },
+  list: { label: "List", rel: "IN_LIST" },
+};
+
+export interface ToGContext {
+  graphIndex: GraphIndex;
+  query: (cypher: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
+  llm: ExplainerClient;
+  vectors?: (id: string) => ArrayLike<number> | undefined;
+  emit?: (event: unknown) => void;
+}
+
+interface BeamPath {
+  seed: string;
+  nodes: string[];
+  score: number;
+}
+
+interface ChosenBridge {
+  from: string;
+  id: string;
+  score: number;
+}
+
+interface BookRow {
+  id: string;
+  title: string;
+  genre: string;
+  languages: string[];
+  blurb: string;
+}
+
+interface ExpandedEntry {
+  beam: BeamPath;
+  bridge: ChosenBridge;
+  book: BookRow;
+}
+
+function booksQueryFor(bridge: string): string | null {
+  const kind = bridgeType(bridge);
+  if (!kind) return null;
+  const { label, rel } = BRIDGE_CYPHER[kind];
+  return [
+    `MATCH (b:${label} {key: $bridge})<-[:${rel}]-(c:Work)`,
+    "WHERE NOT c.key IN $seen",
+    "RETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+  ].join("\n");
+}
+
+function labelOf(graph: GraphIndex, key: string): string {
+  const idx = graph.indexOf(key);
+  return idx >= 0 ? graph.label(idx) : key;
+}
+
+function centroid(
+  ids: readonly string[],
+  vectorOf?: (id: string) => ArrayLike<number> | undefined,
+): Float64Array | null {
+  if (!vectorOf) return null;
+  let sum: Float64Array | null = null;
+  let count = 0;
+  for (const id of ids) {
+    const vec = vectorOf(id);
+    if (!vec || vec.length === 0) continue;
+    if (!sum) sum = new Float64Array(vec.length);
+    if (vec.length !== sum.length) continue;
+    for (let i = 0; i < vec.length; i++) sum[i] += vec[i];
+    count++;
+  }
+  if (!sum || count === 0) return null;
+  for (let i = 0; i < sum.length; i++) sum[i] /= count;
+  return sum;
+}
+
+function cosine(a: ArrayLike<number> | null, b: ArrayLike<number> | undefined): number {
+  if (!a || !b || a.length === 0 || a.length !== b.length) return 0;
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    const av = a[i];
+    const bv = b[i];
+    dot += av * bv;
+    na += av * av;
+    nb += bv * bv;
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / Math.sqrt(na * nb);
+}
+
+function positiveNumber(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function parseSeedChoice(reply: unknown, validSeeds: readonly string[], count: number): string[] {
+  const allowed = new Set(validSeeds);
+  const raw = (reply as { seeds?: unknown } | null)?.seeds;
+  const chosen: string[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && allowed.has(item) && !chosen.includes(item)) {
+        chosen.push(item);
+        if (chosen.length >= count) break;
+      }
+    }
+  }
+  return chosen.length > 0 ? chosen : validSeeds.slice(0, count);
+}
+
+function parseBridgeChoice(
+  reply: unknown,
+  validPairs: Map<string, Set<string>>,
+  usedBridges: ReadonlySet<string>,
+  beamWidth: number,
+): ChosenBridge[] {
+  const raw = (reply as { bridges?: unknown } | null)?.bridges;
+  if (!Array.isArray(raw)) return [];
+  const bestByBridge = new Map<string, ChosenBridge>();
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const rec = item as { from?: unknown; id?: unknown; score?: unknown };
+    if (typeof rec.id !== "string" || typeof rec.from !== "string") continue;
+    if (usedBridges.has(rec.id)) continue;
+    const allowedFrom = validPairs.get(rec.id);
+    if (!allowedFrom || !allowedFrom.has(rec.from)) continue;
+    const score = positiveNumber(rec.score);
+    if (score <= 0) continue;
+    const prev = bestByBridge.get(rec.id);
+    if (!prev || score > prev.score) {
+      bestByBridge.set(rec.id, { from: rec.from, id: rec.id, score });
+    }
+  }
+  return [...bestByBridge.values()]
+    .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, beamWidth);
+}
+
+function parseBookChoice(
+  reply: unknown,
+  validBooks: ReadonlySet<string>,
+): { scores: Map<string, number>; sufficient: boolean } {
+  const obj = (reply ?? {}) as { books?: unknown; sufficient?: unknown };
+  const sufficient = obj.sufficient === true;
+  const scores = new Map<string, number>();
+  if (Array.isArray(obj.books)) {
+    for (const item of obj.books) {
+      if (typeof item !== "object" || item === null) continue;
+      const rec = item as { id?: unknown; score?: unknown };
+      if (typeof rec.id !== "string" || !validBooks.has(rec.id)) continue;
+      const score = positiveNumber(rec.score);
+      if (score <= 0) continue;
+      const prev = scores.get(rec.id) ?? 0;
+      if (score > prev) scores.set(rec.id, score);
+    }
+  }
+  return { scores, sufficient };
+}
+
+function compareBeamPaths(a: BeamPath, b: BeamPath): number {
+  if (b.score !== a.score) return b.score - a.score;
+  const ak = a.nodes.join("|");
+  const bk = b.nodes.join("|");
+  return ak < bk ? -1 : ak > bk ? 1 : 0;
+}
+
+function toCandidates(pool: Map<string, BeamPath[]>): Candidate[] {
+  const out: Candidate[] = [];
+  for (const [id, rawPaths] of pool) {
+    const sorted = [...rawPaths].sort(compareBeamPaths);
+    const seenNodes = new Set<string>();
+    const paths: Path[] = [];
+    for (const p of sorted) {
+      const key = p.nodes.join("|");
+      if (seenNodes.has(key)) continue;
+      seenNodes.add(key);
+      paths.push({ id: `p${paths.length + 1}`, seed: p.seed, nodes: p.nodes, weight: p.score });
+    }
+    if (paths.length === 0) continue;
+    const seedWeight: Record<string, number> = {};
+    const via: Record<string, number> = {};
+    for (const p of paths) {
+      seedWeight[p.seed] = (seedWeight[p.seed] ?? 0) + p.weight;
+      for (const node of p.nodes) {
+        if (bridgeType(node) !== null) {
+          via[node] = (via[node] ?? 0) + 1;
+        }
+      }
+    }
+    out.push({ id, score: paths[0].weight, seedWeight, via, paths });
+  }
+  out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return out;
+}
+
+export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Candidate[]> {
+  const seedIds = input.seeds.map((s) => s.id);
+  if (seedIds.length === 0) return [];
+
+  const seen = new Set<string>([...input.exclude, ...seedIds]);
+  const usedBridges = new Set<string>();
+  const refVector =
+    input.mode === "taste" && input.query_vector && input.query_vector.length > 0
+      ? input.query_vector
+      : centroid(seedIds, ctx.vectors);
+
+  let startingSeeds: string[];
+  if (seedIds.length > BEAM_WIDTH) {
+    const messages = togSeedsMessages({
+      intent: input.intent,
+      seeds: seedIds.map((id) => ({ id, title: labelOf(ctx.graphIndex, id) })),
+      count: BEAM_WIDTH,
+    });
+    const reply = await ctx.llm.chatJson(messages, { candidates: seedIds, temperature: PRUNE_TEMPERATURE });
+    startingSeeds = parseSeedChoice(reply, seedIds, BEAM_WIDTH);
+  } else {
+    startingSeeds = seedIds;
+  }
+
+  let beams: BeamPath[] = startingSeeds.map((seed) => ({ seed, nodes: [seed], score: 1 }));
+  const pool = new Map<string, BeamPath[]>();
+
+  for (let hop = 1; hop <= MAX_DEPTH; hop++) {
+    const beamByEnd = new Map<string, BeamPath>();
+    for (const beam of beams) {
+      const end = beam.nodes[beam.nodes.length - 1];
+      if (!beamByEnd.has(end)) beamByEnd.set(end, beam);
+    }
+    const frontier = [...beamByEnd.keys()];
+    if (frontier.length === 0) break;
+
+    ctx.emit?.({ kind: "frontier", hop, keys: frontier });
+
+    const rawBridges = await ctx.query(BRIDGES_QUERY, { frontier });
+    const bridgeOptions: TogBridgeOption[] = [];
+    const validPairs = new Map<string, Set<string>>();
+    const seenPairs = new Set<string>();
+
+    for (const row of rawBridges) {
+      const from = typeof row.from === "string" ? row.from : "";
+      const id = typeof row.id === "string" ? row.id : "";
+      if (!from || !id || !beamByEnd.has(from) || usedBridges.has(id) || bridgeType(id) === null) continue;
+      const pairKey = `${from}|${id}`;
+      if (seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
+      let fromSet = validPairs.get(id);
+      if (!fromSet) {
+        fromSet = new Set();
+        validPairs.set(id, fromSet);
+      }
+      fromSet.add(from);
+      bridgeOptions.push({
+        from,
+        rel: typeof row.rel === "string" ? row.rel : "",
+        id,
+        label: typeof row.label === "string" ? row.label : labelOf(ctx.graphIndex, id),
+        degree: typeof row.degree === "number" ? row.degree : 0,
+      });
+    }
+
+    if (validPairs.size === 0) break;
+
+    const currentPathTexts = frontier.map((from, i) => {
+      const beam = beamByEnd.get(from)!;
+      return {
+        from,
+        text: pathText({ id: `b${i + 1}`, seed: beam.seed, nodes: beam.nodes, weight: beam.score }, ctx.graphIndex),
+      };
+    });
+
+    const bridgeIds = [...validPairs.keys()];
+    const bridgeMessages = togBridgesMessages({
+      intent: input.intent,
+      paths: currentPathTexts,
+      bridges: bridgeOptions,
+      beamWidth: BEAM_WIDTH,
+    });
+    const bridgeReply = await ctx.llm.chatJson(bridgeMessages, {
+      candidates: [...bridgeIds, ...frontier],
+      temperature: PRUNE_TEMPERATURE,
+    });
+    const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, BEAM_WIDTH);
+    if (chosenBridges.length === 0) break;
+
+    for (const br of chosenBridges) usedBridges.add(br.id);
+
+    const expanded: ExpandedEntry[] = [];
+    const bookOptions: TogBookOption[] = [];
+    const candidateBookIds: string[] = [];
+    const candidateBookSet = new Set<string>();
+    const branchPathTexts: { from: string; bridge: string; text: string }[] = [];
+
+    for (let i = 0; i < chosenBridges.length; i++) {
+      const br = chosenBridges[i];
+      const beam = beamByEnd.get(br.from)!;
+      const cypher = booksQueryFor(br.id);
+      if (!cypher) continue;
+      const rawBooks = await ctx.query(cypher, { bridge: br.id, seen: [...seen] });
+      const uniqueRows = new Map<string, BookRow>();
+      for (const row of rawBooks) {
+        const id = typeof row.id === "string" ? row.id : "";
+        if (!id || seen.has(id) || uniqueRows.has(id)) continue;
+        uniqueRows.set(id, {
+          id,
+          title: typeof row.title === "string" ? row.title : labelOf(ctx.graphIndex, id),
+          genre: typeof row.genre === "string" ? row.genre : "other",
+          languages: Array.isArray(row.languages) ? row.languages.map(String) : [],
+          blurb: typeof row.blurb === "string" ? row.blurb : "",
+        });
+      }
+      const ranked = [...uniqueRows.values()]
+        .map((book) => ({ book, sim: cosine(refVector, ctx.vectors?.(book.id)) }))
+        .sort((a, b) => b.sim - a.sim || (a.book.id < b.book.id ? -1 : a.book.id > b.book.id ? 1 : 0))
+        .slice(0, MAX_BOOKS_PER_BRIDGE);
+
+      if (ranked.length === 0) continue;
+
+      branchPathTexts.push({
+        from: br.from,
+        bridge: br.id,
+        text: pathText(
+          { id: `br${i + 1}`, seed: beam.seed, nodes: [...beam.nodes, br.id], weight: beam.score * br.score },
+          ctx.graphIndex,
+        ),
+      });
+
+      for (const { book } of ranked) {
+        expanded.push({ beam, bridge: br, book });
+        bookOptions.push({ ...book, from: br.from, bridge: br.id });
+        if (!candidateBookSet.has(book.id)) {
+          candidateBookSet.add(book.id);
+          candidateBookIds.push(book.id);
+        }
+      }
+    }
+
+    if (candidateBookIds.length === 0) break;
+
+    for (const id of candidateBookIds) seen.add(id);
+
+    const bookMessages = togBooksMessages({
+      intent: input.intent,
+      paths: branchPathTexts,
+      books: bookOptions,
+      beamWidth: BEAM_WIDTH,
+    });
+    const bookReply = await ctx.llm.chatJson(bookMessages, {
+      candidates: candidateBookIds,
+      temperature: PRUNE_TEMPERATURE,
+    });
+    const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet);
+
+    const nextPaths: BeamPath[] = [];
+    for (const entry of expanded) {
+      const bScore = bookScores.get(entry.book.id);
+      if (!bScore) continue;
+      const path: BeamPath = {
+        seed: entry.beam.seed,
+        nodes: [...entry.beam.nodes, entry.bridge.id, entry.book.id],
+        score: entry.beam.score * entry.bridge.score * bScore,
+      };
+      nextPaths.push(path);
+      const list = pool.get(entry.book.id);
+      if (list) list.push(path);
+      else pool.set(entry.book.id, [path]);
+    }
+
+    ctx.emit?.({ kind: "prune", hop, bridges: chosenBridges.map((b) => b.id), books: [...bookScores.keys()] });
+
+    nextPaths.sort(compareBeamPaths);
+    beams = nextPaths.slice(0, BEAM_WIDTH);
+
+    if (sufficient || beams.length === 0) break;
+  }
+
+  return toCandidates(pool);
+}
