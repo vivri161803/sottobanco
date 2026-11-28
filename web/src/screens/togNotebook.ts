@@ -9,7 +9,7 @@ const KIND_GLYPH = {
 } as const;
 
 function stepSummary(st: TogStepView): string {
-  if (st.bridges.length === 0 && st.books.length === 0 && st.pruned.length === 0) {
+  if (st.pending) {
     return "In progress…";
   }
   const b = `${st.bridges.length} ${st.bridges.length === 1 ? "bridge" : "bridges"}`;

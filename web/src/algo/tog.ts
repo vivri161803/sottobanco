@@ -342,7 +342,10 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       });
     }
 
-    if (validPairs.size === 0) break;
+    if (validPairs.size === 0) {
+      ctx.emit?.({ kind: "prune", hop, bridges: [], books: [], pruned: [] });
+      break;
+    }
 
     const currentPathTexts = frontier.map((from, i) => {
       const beam = beamByEnd.get(from)!;
@@ -367,10 +370,18 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       });
     } catch (error) {
       ctx.onLlmError?.(error);
+      ctx.emit?.({ kind: "prune", hop, bridges: [], books: [], pruned: [] });
       break;
     }
     const chosenBridges = parseBridgeChoice(bridgeReply, validPairs, usedBridges, bridgeIds.length, BEAM_WIDTH);
-    if (chosenBridges.length === 0) break;
+    if (chosenBridges.length === 0) {
+      ctx.emit?.({ kind: "prune", hop, bridges: [], books: [], pruned: bridgeIds });
+      break;
+    }
+
+    const chosenBridgeIds = chosenBridges.map((b) => b.id);
+    const chosenBridgeSet = new Set(chosenBridgeIds);
+    const prunedBridgeIds = bridgeIds.filter((id) => !chosenBridgeSet.has(id));
 
     for (const br of chosenBridges) usedBridges.add(br.id);
 
@@ -429,7 +440,10 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       }
     }
 
-    if (candidateBookIds.length === 0) break;
+    if (candidateBookIds.length === 0) {
+      ctx.emit?.({ kind: "prune", hop, bridges: chosenBridgeIds, books: [], pruned: prunedBridgeIds });
+      break;
+    }
 
     for (const id of candidateBookIds) seen.add(id);
 
@@ -447,6 +461,7 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       });
     } catch (error) {
       ctx.onLlmError?.(error);
+      ctx.emit?.({ kind: "prune", hop, bridges: chosenBridgeIds, books: [], pruned: prunedBridgeIds });
       break;
     }
     const { scores: bookScores, sufficient } = parseBookChoice(bookReply, candidateBookSet, candidateBookIds.length);
@@ -469,12 +484,10 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       else pool.set(entry.book.id, [path]);
     }
 
-    const chosenBridgeIds = chosenBridges.map((b) => b.id);
-    const chosenBridgeSet = new Set(chosenBridgeIds);
     const chosenBookIds = [...bookScores.keys()];
     const chosenBookSet = new Set(chosenBookIds);
     const pruned = [
-      ...bridgeIds.filter((id) => !chosenBridgeSet.has(id)),
+      ...prunedBridgeIds,
       ...candidateBookIds.filter((id) => !chosenBookSet.has(id)),
     ];
     ctx.emit?.({ kind: "prune", hop, bridges: chosenBridgeIds, books: chosenBookIds, pruned });

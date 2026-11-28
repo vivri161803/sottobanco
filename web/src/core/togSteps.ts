@@ -4,6 +4,7 @@ export type TogStepView = ToGStep & {
   frontier: string[];
   bridges: string[];
   books: string[];
+  pending?: boolean;
 };
 
 export interface TogStepsTracker {
@@ -17,8 +18,8 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
 }
 
-function cloneView(v: TogStepView): TogStepView {
-  return {
+function cloneView(v: TogStepView, pending?: boolean): TogStepView {
+  const copy: TogStepView = {
     i: v.i,
     cypher: [...v.cypher],
     chosen: [...v.chosen],
@@ -27,6 +28,8 @@ function cloneView(v: TogStepView): TogStepView {
     bridges: [...v.bridges],
     books: [...v.books],
   };
+  if (pending) copy.pending = true;
+  return copy;
 }
 
 export function createTogSteps(): TogStepsTracker {
@@ -83,7 +86,9 @@ export function createTogSteps(): TogStepsTracker {
       }));
     },
     views(): TogStepView[] {
-      return (open ? [...closed, open] : closed).map(cloneView);
+      const list = closed.map((v) => cloneView(v));
+      if (open) list.push(cloneView(open, true));
+      return list;
     },
   };
 }

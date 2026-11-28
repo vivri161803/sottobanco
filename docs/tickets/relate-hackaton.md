@@ -248,6 +248,7 @@ Accettazione:
   - esecutore: agy (tentativi 1)
   - review: correttezza con 1 IMPORTANTE (`CountVectorizer` senza vocabolario fa fallire la build con un traceback); conformità OK. Giro di fix affidato ad Antigravity: errore esplicito, niente ripiego.
   - agy: tentativo 2 avviato (rilievi della review)
+  - agy: conversation 655eb81d-bec2-4d2c-8602-0f8e66a82e34, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `tog.ts`, `runBoth.ts`, `core/togSteps.ts`, `run.ts`, `togNotebook.ts`; `runTog` emette sempre `prune` (anche vuoto) prima di uscire da un hop aperto, il passo aperto è marcato `pending` e a fine run non resta "In progress…"; ToG parte anche se Pixie fallisce; durante il run il grafo ricarica il vicinato quando un passo porta nodi mancanti. Test congelati invariati, nessun commento, suite verde (vitest 454, build ok, pytest 146).
   - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `cli.py` e `derive.py` toccati, test congelati invariati.
   - verifica del fix: OK da entrambi i revisori.
   - sha finale: 761cfdd
@@ -1167,6 +1168,8 @@ Accettazione:
   - agy: tentativo 1 avviato (ripresa, stessa conversation)
   - agy: conversation 655eb81d-bec2-4d2c-8602-0f8e66a82e34, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/` (in più `run.ts` completato e `counter.ts`), test congelati invariati, nessun commento, suite verde (vitest 454, build web ok, pytest 146). Letto il cablaggio non coperto dai test: `counter.ts` lancia `startTog`/`startBoth` secondo la scelta; `run.ts` aggiorna pannello dei passi e grafo a ogni evento ToG, a fine run ricostruisce i passi dal `trace` se mancano quelli dal vivo, con "entrambi" mostra le schede Pixie/ToG (ToG attiva quando il suo run è pronto).
   - esecutore: agy (tentativi 1)
+  - review: correttezza con 2 IMPORTANTE (grafo incompleto durante il run ToG; con "entrambi" ToG non parte se Pixie fallisce); conformità con 2 IMPORTANTE (passo lasciato aperto quando ToG esce prima di `prune`; stesso rilievo su "entrambi"). Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (rilievi della review)
 
 ## T39 · Prova reale di ToG su OpenRouter [todo]
 

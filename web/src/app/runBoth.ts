@@ -12,6 +12,9 @@ export function runBoth<P extends PendingLike = PendingLike>(
 ): { pixie: Promise<P>; tog: Promise<P> } {
   const pixieRun = deps.startPixie(input);
   const pixie = Promise.resolve(pixieRun);
-  const tog = pixieRun.result.then(() => deps.startTog(input));
+  const tog = pixieRun.result.then(
+    () => deps.startTog(input),
+    () => deps.startTog(input),
+  );
   return { pixie, tog };
 }

@@ -215,16 +215,20 @@ function togGraphState(views: TogStepView[], upTo?: number): TogGraphState | nul
 }
 
 function togBooks(views: TogStepView[]): string[] {
-  return [...new Set(views.flatMap((v) => [...v.frontier, ...v.books, ...v.pruned]))].filter((k) => !bridgeType(k));
+  const chosen = views.flatMap((v) => [...v.frontier, ...v.books]);
+  const pruned = views.flatMap((v) => v.pruned);
+  return [...new Set([...chosen, ...pruned])].filter((k) => !bridgeType(k));
 }
 
 function togBridges(views: TogStepView[]): string[] {
-  return [...new Set(views.flatMap((v) => [...v.bridges, ...v.pruned]))].filter((k) => bridgeType(k) !== null);
+  const chosen = views.flatMap((v) => v.bridges);
+  const pruned = views.flatMap((v) => v.pruned);
+  return [...new Set([...chosen, ...pruned])].filter((k) => bridgeType(k) !== null);
 }
 
 function stepViewsOf(result: RunResult): TogStepView[] {
   const live = getTogSteps(result.run.id);
-  if (live.length > 0) return live;
+  if (live.length > 0) return live.map((v) => (v.pending ? { ...v, pending: false } : v));
   if (result.trace.kind !== "tog") return [];
   let prevFrontier = result.profile.seeds.map((s) => s.id);
   return result.trace.steps.map((st) => {
@@ -428,8 +432,9 @@ function mountRunResult(
       : isTog
         ? `<span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span>`
         : `<span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span>`;
+    const hasPixie = Boolean(pixiePartnerId && (getRun(pixiePartnerId) || getPendingRun(pixiePartnerId)));
     const tabs = isBoth
-      ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : Boolean(pixiePartnerId))
+      ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : hasPixie)
       : "";
     const belowGraph = `${replayBarHTML()}${isTog ? togNotebookHTML(togViews, nodeLabel, openStep ?? undefined) : ""}`;
     const listMeta = shown.run.algo === "tog"
@@ -629,13 +634,22 @@ const graphPanelHTML = (replayBar = "") => `<section class="sb-run__graph" aria-
 
 function runGraph(main: HTMLElement) {
   let data: NeighborhoodData = { nodes: [], edges: [] };
+  let keys = new Set<string>();
   let handle: GraphHandle | null = null;
   let view: CameraView | null = null;
   let canvasEl: HTMLElement | null = null;
+  const set = (next: NeighborhoodData) => {
+    data = next;
+    keys = new Set(data.nodes.map((n) => n.key));
+    cacheBridgeLabels(data.nodes.filter((n) => n.type !== "book").map((n) => ({ id: n.key, label: n.label })));
+  };
   return {
+    set,
+    has(key: string): boolean {
+      return keys.has(key);
+    },
     async load(source: Promise<NeighborhoodData>) {
-      data = await source;
-      cacheBridgeLabels(data.nodes.filter((n) => n.type !== "book").map((n) => ({ id: n.key, label: n.label })));
+      set(await source);
     },
     show(opts: Parameters<typeof buildGraphState>[1]) {
       if (handle) {
@@ -688,6 +702,9 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
   const current = () => active && location.hash === route;
   let failure: string | null = null;
   const seenBooks = new Set<string>(seedIds);
+  const requestedNodes = new Set<string>();
+  let graphLoaded = false;
+  let expandSeq = 0;
   const views = () => (pending.algo === "tog" ? getTogSteps(pending.id) : []);
   const graphOpts = () => ({
     seeds: seedIds,
@@ -703,9 +720,30 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
       if (current()) updateTogView();
     }, () => undefined);
   };
+  const syncGraphNodes = (list: TogStepView[]) => {
+    if (!graphLoaded || !current()) return;
+    const books = togBooks(list);
+    const bridges = togBridges(list);
+    const missing = [...books, ...bridges].some((k) => !graph.has(k) && !requestedNodes.has(k));
+    if (!missing) return;
+    for (const k of books) requestedNodes.add(k);
+    for (const k of bridges) requestedNodes.add(k);
+    const seq = ++expandSeq;
+    void graphNeighborhood(seedIds, books, bridges).then(
+      (nb) => {
+        if (seq !== expandSeq || !current()) return;
+        graph.set(nb);
+        const slot = main.querySelector<HTMLElement>(".sb-notebook-slot");
+        if (slot) slot.innerHTML = togNotebookHTML(views(), nodeLabel);
+        graph.refresh(graphOpts());
+      },
+      () => undefined,
+    );
+  };
   const updateTogView = () => {
     const list = views();
     fetchStepBooks(list);
+    syncGraphNodes(list);
     const slot = main.querySelector<HTMLElement>(".sb-notebook-slot");
     if (slot) slot.innerHTML = togNotebookHTML(list, nodeLabel);
     graph.refresh(graphOpts());
@@ -714,8 +752,9 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     if (!current()) return;
     const list = views();
     if (pending.algo === "tog") fetchStepBooks(list);
+    const hasPixie = Boolean(pixiePartnerId && (getRun(pixiePartnerId) || getPendingRun(pixiePartnerId)));
     const tabs = isBoth
-      ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : Boolean(pixiePartnerId))
+      ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : hasPixie)
       : "";
     const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${togNotebookHTML(list, nodeLabel)}</div>` : "";
     const heading = failure
@@ -769,7 +808,17 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     }, () => undefined);
   }
   paint();
-  void graph.load(pending.graph).then(paint, () => undefined);
+  void graph.load(pending.graph).then(
+    () => {
+      graphLoaded = true;
+      paint();
+      if (pending.algo === "tog") syncGraphNodes(views());
+    },
+    () => {
+      graphLoaded = true;
+      if (pending.algo === "tog") syncGraphNodes(views());
+    },
+  );
   pending.result.then(
     (result) => {
       unsubscribe?.();
