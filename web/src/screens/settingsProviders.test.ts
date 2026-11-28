@@ -20,7 +20,7 @@ describe("T29-A1 impostazioni provider", () => {
   it("T29-A1 il css ha 4 colonne e una colonna su schermo stretto", () => {
     const css = readFileSync(new URL("../styles/app.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.sb-choice--4\s*\{[^}]*repeat\(4,/);
-    const media = css.split("@media").find((b) => b.includes(".sb-choice--3") && b.includes("1fr"));
+    const media = css.split("@media").slice(1).find((b) => b.includes(".sb-choice--3") && b.includes("1fr"));
     expect(media).toBeDefined();
     expect(media).toMatch(/\.sb-choice--4[^{]*\{[^}]*grid-template-columns:\s*1fr/s);
   });
