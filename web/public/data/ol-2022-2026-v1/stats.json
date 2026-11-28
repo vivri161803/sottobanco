@@ -1,0 +1,802 @@
+{
+  "version": "ol-2022-2026-v1",
+  "window": [
+    2022,
+    2026
+  ],
+  "works": 10452,
+  "nodes": 20048,
+  "edges": 55176,
+  "snapshot_bytes": 6023206,
+  "dump_rows": 114380411,
+  "dump_rows_skipped": 0,
+  "dump_rows_skipped_by_file": {},
+  "test_lists_eligible": 71,
+  "test_lists": 34,
+  "test_lists_discarded": 1,
+  "test_lists_near_duplicates": 5,
+  "eval_quantitative": true,
+  "rl": {
+    "written": true,
+    "path": "ol-2022-2026-v1.rl.gz",
+    "bytes": 24556073,
+    "compressed": true
+  },
+  "spike": {
+    "per_year": {
+      "2022": {
+        "works": 3296,
+        "lists": 9
+      },
+      "2023": {
+        "works": 1904,
+        "lists": 7
+      },
+      "2024": {
+        "works": 1916,
+        "lists": 7
+      },
+      "2025": {
+        "works": 2171,
+        "lists": 7
+      },
+      "2026": {
+        "works": 1777,
+        "lists": 1
+      }
+    },
+    "works_without_language_share": 0.3212219812002892,
+    "degree_distribution": {
+      "author": {
+        "1": 11187,
+        "2": 758,
+        "3": 239,
+        "4": 113,
+        "5": 68,
+        "6": 56,
+        "7": 34,
+        "8": 16,
+        "9": 10,
+        "10": 8,
+        "11": 5,
+        "12": 4,
+        "13": 5,
+        "14": 3,
+        "15": 4,
+        "16": 1,
+        "17": 1,
+        "18": 1,
+        "19": 1,
+        "21": 2,
+        "22": 1,
+        "23": 1,
+        "24": 1,
+        "25": 1,
+        "27": 2,
+        "30": 1,
+        "42": 1,
+        "68": 1,
+        "73": 1,
+        "77": 1
+      },
+      "subject": {
+        "1": 21799,
+        "2": 3412,
+        "3": 1431,
+        "4": 759,
+        "5": 1193,
+        "6": 306,
+        "7": 244,
+        "8": 206,
+        "9": 133,
+        "10": 123,
+        "11": 76,
+        "12": 79,
+        "13": 60,
+        "14": 72,
+        "15": 46,
+        "16": 32,
+        "17": 47,
+        "18": 37,
+        "19": 38,
+        "20": 29,
+        "21": 18,
+        "22": 19,
+        "23": 16,
+        "24": 17,
+        "25": 15,
+        "26": 19,
+        "27": 10,
+        "28": 15,
+        "29": 13,
+        "30": 17,
+        "31": 7,
+        "32": 14,
+        "33": 6,
+        "34": 9,
+        "35": 10,
+        "36": 5,
+        "37": 7,
+        "38": 8,
+        "39": 2,
+        "40": 4,
+        "41": 6,
+        "42": 7,
+        "43": 2,
+        "44": 5,
+        "45": 4,
+        "46": 2,
+        "47": 5,
+        "48": 3,
+        "49": 5,
+        "50": 5,
+        "51": 4,
+        "52": 3,
+        "53": 3,
+        "54": 5,
+        "55": 3,
+        "56": 7,
+        "58": 1,
+        "59": 1,
+        "60": 2,
+        "61": 2,
+        "62": 4,
+        "63": 5,
+        "64": 4,
+        "65": 2,
+        "66": 2,
+        "68": 1,
+        "72": 3,
+        "73": 1,
+        "74": 1,
+        "75": 2,
+        "76": 1,
+        "78": 2,
+        "80": 1,
+        "81": 1,
+        "82": 1,
+        "83": 1,
+        "85": 1,
+        "86": 1,
+        "87": 3,
+        "88": 1,
+        "89": 1,
+        "90": 1,
+        "92": 3,
+        "94": 2,
+        "95": 1,
+        "99": 2,
+        "103": 1,
+        "106": 2,
+        "107": 1,
+        "108": 1,
+        "111": 2,
+        "112": 1,
+        "113": 1,
+        "115": 1,
+        "116": 2,
+        "120": 1,
+        "124": 1,
+        "135": 1,
+        "137": 1,
+        "138": 2,
+        "140": 1,
+        "147": 3,
+        "149": 2,
+        "150": 1,
+        "154": 1,
+        "157": 2,
+        "161": 1,
+        "168": 1,
+        "173": 1,
+        "175": 3,
+        "184": 1,
+        "198": 1,
+        "214": 1,
+        "227": 1,
+        "235": 1,
+        "237": 1,
+        "239": 1,
+        "262": 1,
+        "263": 1,
+        "287": 1,
+        "326": 1,
+        "336": 1,
+        "346": 1,
+        "395": 1,
+        "410": 1,
+        "415": 1,
+        "563": 1,
+        "577": 1,
+        "614": 1,
+        "679": 1,
+        "892": 1,
+        "950": 1,
+        "3102": 1
+      },
+      "list": {
+        "1": 2109,
+        "2": 207,
+        "3": 86,
+        "4": 52,
+        "5": 24,
+        "6": 22,
+        "7": 11,
+        "8": 4,
+        "9": 6,
+        "10": 5,
+        "11": 2,
+        "12": 7,
+        "13": 3,
+        "14": 1,
+        "15": 1,
+        "16": 1,
+        "17": 2,
+        "20": 1,
+        "21": 1,
+        "22": 1,
+        "24": 1,
+        "32": 1,
+        "37": 1
+      }
+    },
+    "top_authors": [
+      {
+        "key": "author:OL7294650A",
+        "name": "Dada Bhagwan",
+        "degree": 77
+      },
+      {
+        "key": "author:OL15870263A",
+        "name": "Lori Randolph",
+        "degree": 73
+      },
+      {
+        "key": "author:OL16606816A",
+        "name": "Ravi Vale",
+        "degree": 68
+      },
+      {
+        "key": "author:OL7777251A",
+        "name": "Nicolae Sfetcu",
+        "degree": 42
+      },
+      {
+        "key": "author:OL7522509A",
+        "name": "Chani Lynn Feener",
+        "degree": 30
+      },
+      {
+        "key": "author:OL10544349A",
+        "name": "Mostafa Nawareg",
+        "degree": 27
+      },
+      {
+        "key": "author:OL10805215A",
+        "name": "Arianna Fraser",
+        "degree": 27
+      },
+      {
+        "key": "author:OL15099502A",
+        "name": "Abdel Hernández San Juan",
+        "degree": 25
+      },
+      {
+        "key": "author:OL7994590A",
+        "name": "Willow Winters",
+        "degree": 24
+      },
+      {
+        "key": "author:OL16215875A",
+        "name": "okenki",
+        "degree": 23
+      },
+      {
+        "key": "author:OL7225014A",
+        "name": "Lisa Henry",
+        "degree": 22
+      },
+      {
+        "key": "author:OL16546253A",
+        "name": "Luis Ochoa Siguencia",
+        "degree": 21
+      },
+      {
+        "key": "author:OL7798848A",
+        "name": "Devney Perry",
+        "degree": 21
+      },
+      {
+        "key": "author:OL13986850A",
+        "name": "Steve G. Romaniuk",
+        "degree": 19
+      },
+      {
+        "key": "author:OL3948995A",
+        "name": "Faye Hall",
+        "degree": 18
+      },
+      {
+        "key": "author:OL2997327A",
+        "name": "RJ Scott",
+        "degree": 17
+      },
+      {
+        "key": "author:OL8270810A",
+        "name": "Jacqueline Vayntrub",
+        "degree": 16
+      },
+      {
+        "key": "author:OL10423650A",
+        "name": "Nikki St. Crowe",
+        "degree": 15
+      },
+      {
+        "key": "author:OL2733294A",
+        "name": "尾田栄一郎",
+        "degree": 15
+      },
+      {
+        "key": "author:OL7906621A",
+        "name": "Gary Brin",
+        "degree": 15
+      },
+      {
+        "key": "author:OL8103290A",
+        "name": "Laura Quick",
+        "degree": 15
+      },
+      {
+        "key": "author:OL16518960A",
+        "name": "Alex DeFazio",
+        "degree": 14
+      },
+      {
+        "key": "author:OL8384995A",
+        "name": "Freida McFadden",
+        "degree": 14
+      },
+      {
+        "key": "author:OL8446455A",
+        "name": "Vanessa Vale",
+        "degree": 14
+      },
+      {
+        "key": "author:OL10317898A",
+        "name": "Sarah Honey",
+        "degree": 13
+      },
+      {
+        "key": "author:OL15148975A",
+        "name": "南無第三世多杰羌佛",
+        "degree": 13
+      },
+      {
+        "key": "author:OL6605296A",
+        "name": "Chris Keith",
+        "degree": 13
+      },
+      {
+        "key": "author:OL7763731A",
+        "name": "Chuck Tingle",
+        "degree": 13
+      },
+      {
+        "key": "author:OL9180803A",
+        "name": "Ana Huang",
+        "degree": 13
+      },
+      {
+        "key": "author:OL10077808A",
+        "name": "Sudhir K. Pundir",
+        "degree": 12
+      },
+      {
+        "key": "author:OL15378083A",
+        "name": "Denys Spirin",
+        "degree": 12
+      },
+      {
+        "key": "author:OL6827733A",
+        "name": "Dr. Andrej Poleev",
+        "degree": 12
+      },
+      {
+        "key": "author:OL7904701A",
+        "name": "Kirsty Paxton",
+        "degree": 12
+      },
+      {
+        "key": "author:OL11663168A",
+        "name": "Dr. Nawa Raj Subba",
+        "degree": 11
+      },
+      {
+        "key": "author:OL12724998A",
+        "name": "Kady Ash",
+        "degree": 11
+      },
+      {
+        "key": "author:OL16519596A",
+        "name": "Ruslana Pidsadiuk",
+        "degree": 11
+      },
+      {
+        "key": "author:OL16525489A",
+        "name": "Lucian Cross",
+        "degree": 11
+      },
+      {
+        "key": "author:OL7151450A",
+        "name": "Andrzej Klimczuk",
+        "degree": 11
+      },
+      {
+        "key": "author:OL1394865A",
+        "name": "Brandon Sanderson",
+        "degree": 10
+      },
+      {
+        "key": "author:OL15829084A",
+        "name": "Roulé le Roux",
+        "degree": 10
+      },
+      {
+        "key": "author:OL16017722A",
+        "name": "Наталья Гвелесиани (Natalia Gvelesiani)",
+        "degree": 10
+      },
+      {
+        "key": "author:OL375598A",
+        "name": "K. P. Gupta",
+        "degree": 10
+      },
+      {
+        "key": "author:OL7423822A",
+        "name": "Cat Ellington",
+        "degree": 10
+      },
+      {
+        "key": "author:OL7933673A",
+        "name": "Rina Kent",
+        "degree": 10
+      },
+      {
+        "key": "author:OL8562663A",
+        "name": "VL Locey",
+        "degree": 10
+      },
+      {
+        "key": "author:OL8592861A",
+        "name": "Lori Matthews",
+        "degree": 10
+      },
+      {
+        "key": "author:OL10349113A",
+        "name": "Sadie Kincaid",
+        "degree": 9
+      },
+      {
+        "key": "author:OL10820456A",
+        "name": "Patricia Bieging",
+        "degree": 9
+      },
+      {
+        "key": "author:OL10820457A",
+        "name": "Raul Inácio Busarello",
+        "degree": 9
+      },
+      {
+        "key": "author:OL1436501A",
+        "name": "Ian Bogost",
+        "degree": 9
+      }
+    ],
+    "year_changes": {
+      "changed": 1,
+      "left_window": 1
+    },
+    "genre_sample": [
+      {
+        "subject": "1892",
+        "key": "subject:1892",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Actualisation de soi chez la femme",
+        "key": "subject:actualisation_de_soi_chez_la_femme",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Adolescence",
+        "key": "subject:adolescence",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "African American judges",
+        "key": "subject:african_american_judges",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "age of social",
+        "key": "subject:age_of_social",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Azkaar",
+        "key": "subject:azkaar",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Basmalah",
+        "key": "subject:basmalah",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Béton",
+        "key": "subject:beton",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Black Artists",
+        "key": "subject:black_artists",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Capitalismo (aspectos sociais;aspectos morais e éticos)",
+        "key": "subject:capitalismo_aspectos_sociais_aspectos_morais_e_eticos",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Children: Young Adult (Gr. 10-12)",
+        "key": "subject:children_young_adult_gr_10_12",
+        "genre": "kids",
+        "source": "keyword"
+      },
+      {
+        "subject": "Christianity and literature",
+        "key": "subject:christianity_and_literature",
+        "genre": "poetry",
+        "source": "embedding"
+      },
+      {
+        "subject": "covid poems book",
+        "key": "subject:covid_poems_book",
+        "genre": "poetry",
+        "source": "keyword"
+      },
+      {
+        "subject": "DASH diet",
+        "key": "subject:dash_diet",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "debate",
+        "key": "subject:debate",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Decryptio praesensionum",
+        "key": "subject:decryptio_praesensionum",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Denemeler",
+        "key": "subject:denemeler",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Digital culture",
+        "key": "subject:digital_culture",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "DPA",
+        "key": "subject:dpa",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Entebbe (Uganda)",
+        "key": "subject:entebbe_uganda",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Epistemologias do sul",
+        "key": "subject:epistemologias_do_sul",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Epoca Antigua",
+        "key": "subject:epoca_antigua",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "gang stalking",
+        "key": "subject:gang_stalking",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Gen Z mental health",
+        "key": "subject:gen_z_mental_health",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Internment camps",
+        "key": "subject:internment_camps",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Inventions",
+        "key": "subject:inventions",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Investment risk",
+        "key": "subject:investment_risk",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "King Paimon",
+        "key": "subject:king_paimon",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Massada",
+        "key": "subject:massada",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Music industry",
+        "key": "subject:music_industry",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Music videos",
+        "key": "subject:music_videos",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "New world",
+        "key": "subject:new_world",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "overcoming adversity",
+        "key": "subject:overcoming_adversity",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "padel fundamentals",
+        "key": "subject:padel_fundamentals",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "peer-to-peer economy",
+        "key": "subject:peer_to_peer_economy",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "primal chase",
+        "key": "subject:primal_chase",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Psilocybine",
+        "key": "subject:psilocybine",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Religious aspects of sexuality, gender & relationships",
+        "key": "subject:religious_aspects_of_sexuality_gender_relationships",
+        "genre": "literary",
+        "source": "embedding"
+      },
+      {
+        "subject": "sad novel in urdu",
+        "key": "subject:sad_novel_in_urdu",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Samaritan Hebrew language",
+        "key": "subject:samaritan_hebrew_language",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "sejam eles escolares",
+        "key": "subject:sejam_eles_escolares",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Silla",
+        "key": "subject:silla",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Slavic Cooking",
+        "key": "subject:slavic_cooking",
+        "genre": "nonfiction",
+        "source": "keyword"
+      },
+      {
+        "subject": "small",
+        "key": "subject:small",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Speeches, addresses, etc., Latin",
+        "key": "subject:speeches_addresses_etc_latin",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Stadtarchiv",
+        "key": "subject:stadtarchiv",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Third Reich",
+        "key": "subject:third_reich",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "Timing and choice",
+        "key": "subject:timing_and_choice",
+        "genre": "poetry",
+        "source": "embedding"
+      },
+      {
+        "subject": "Word formation",
+        "key": "subject:word_formation",
+        "genre": "other",
+        "source": "none"
+      },
+      {
+        "subject": "звездолет",
+        "key": "subject:звездолет",
+        "genre": "other",
+        "source": "none"
+      }
+    ]
+  }
+}

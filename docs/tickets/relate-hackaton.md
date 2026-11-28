@@ -831,6 +831,10 @@ Accettazione:
   - base: 3ab17d9
   - caratterizzazione: `baseline.ts`, `runEval.ts` ed `eval.html` non esistono; split e metriche sono fissati dai test congelati di T26, post-filtro e Pixie da quelli di T1, T15, T16, T18. Nessun test in più.
   - Scelta del master: `eval_quantitative` oggi è solo in `build/out/stats.json`, che non si pubblica; la pagina legge `data/<version>/stats.json` se esiste e, se manca, non mostra l'avviso. Per il catalogo reale copio lì le statistiche della build di T11.
+  - test congelati: 3f6ddb6 — web/src/eval/baseline.test.ts, web/src/eval/runEval.test.ts (interfacce: `runBaseline`, `evalCase`, `evaluate`, `markdownTable`, `qualitativeNote`)
+  - `web/public/data/ol-2022-2026-v1/stats.json` copiato da `build/out/stats.json` (build di T11, `eval_quantitative: true`).
+  - Non coperti dai test automatici: la pagina `web/eval.html` e il suo worker (DOM, download).
+  - agy: tentativo 1 avviato
 
 ## T28 · Misure sul catalogo reale [todo]
 
