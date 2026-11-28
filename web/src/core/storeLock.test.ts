@@ -7,7 +7,7 @@ function fakeLocks() {
     request: ((name: string, _options: { ifAvailable?: boolean }, callback: (lock: unknown) => unknown) => {
       if (held.has(name)) return Promise.resolve(callback(null));
       held.add(name);
-      return new Promise(() => {}).then(() => callback({ name }));
+      return Promise.resolve(callback({ name }));
     }) as unknown as LockManager["request"],
   };
   return { locks, held };

@@ -382,6 +382,7 @@ Accettazione:
   Registro:
   - base: f39bb05
   - caratterizzazione: il comportamento che T12 non deve cambiare (scelta tra import e versione salvata in `syncCatalogue`, import dello snapshot) è fissato dai test congelati di T1 (`web/src/app/catalogue.test.ts`, `web/src/core/relateImport.test.ts`); il riquadro d'errore generico della schermata di benvenuto lo fissano i test di T12 (titolo, testo e "Try again" invariati).
+  - test congelati: e5665e2 — web/src/core/storeLock.test.ts, web/src/core/relateService.test.ts, web/src/app/catalogueStart.test.ts, web/src/screens/welcome.test.ts, web/src/screens/settings.test.ts (interfacce: `acquireStoreLock`, `createRelateService` e `STORE_LOCKED_MESSAGE`, `CatalogueStatus.persisted`, `catalogueErrorAlert`, `persistenceText`)
 
 ## T13 · Indice del grafo in cache [fatto]
 
@@ -1320,3 +1321,10 @@ La realtà: il test congelato di T1 `build/tests/test_cli.py::test_t1_a1_rl_out_
 Proposta: in quel test controllare che `--rl-out` contenga solo `<version>.rl` (o `.rl.gz`), oppure toglierlo, perché il `.rl` è verificato dai test di T11; il resto di T1 resta com'è.
 Impatto: T11 (e T49, che aggiunge le sessioni demo allo stesso file).
 Decisione (utente, 2026-11-28): accettata la prima opzione, il test controlla che `--rl-out` contenga solo `<version>.rl` o `.rl.gz`. Il design doc non cambia.
+
+### D6 · T12 · Il lock finto del test non dà mai il lock alla prima scheda   [accettata]
+Il design dice: D10: il worker prende il lock con Web Locks (`navigator.locks.request` con `ifAvailable`); la callback riceve il lock, o `null` se un'altra scheda lo tiene.
+La realtà: nel test congelato `web/src/core/storeLock.test.ts` il `LockManager` finto, quando il lock è libero, non chiama mai la callback: nessuna implementazione può sapere di averlo ottenuto, e il primo test aspetterebbe per sempre.
+Proposta: il finto chiama la callback con `{ name }` quando il lock è libero, come Chrome; il resto del test non cambia.
+Impatto: T12.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia.
