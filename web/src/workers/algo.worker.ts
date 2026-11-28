@@ -10,6 +10,7 @@ import { runTog } from "../algo/tog";
 import { createLlmClient } from "../core/llm";
 import { explainWithLlm } from "../core/explainer";
 import { createWorkerQuery } from "../core/algoQuery";
+import { createTogSteps } from "../core/togSteps";
 import { loadSnapshot } from "./snapshotFile";
 
 interface SnapshotData {
@@ -94,11 +95,20 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       const startedAt = now();
       const client = createLlmClient(llm, (url, init) => fetch(url, init));
       let llmFailed = false;
+      const steps = createTogSteps();
       const pool = await runTog(input, {
         graphIndex,
-        query: relate.query,
+        query: (cypher, params) => {
+          steps.query(cypher);
+          return relate.query(cypher, params);
+        },
         llm: client,
         vectors,
+        emit: (event) => {
+          steps.event(event);
+          const { kind, ...rest } = event;
+          self.postMessage({ type: kind, payload: { runId, ...rest } });
+        },
         onLlmError: () => {
           llmFailed = true;
         },
@@ -112,6 +122,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
         llm: client,
         model: llm.model,
         llmFailed,
+        steps: steps.steps(),
       });
       self.postMessage({ type: "done", payload: { runId } });
       return result;

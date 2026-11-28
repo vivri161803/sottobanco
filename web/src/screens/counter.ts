@@ -5,7 +5,7 @@ import { relateClient } from "../core/relateClient";
 import { addToLibrary, userStore } from "../app/userState";
 import { debounce } from "../lib/debounce";
 import { buildSessionInput } from "../core/session";
-import { readyAlgoClient, startPixie } from "../app/runController";
+import { readyAlgoClient, startBoth, startPixie, startTog } from "../app/runController";
 import { findTasteSeeds } from "../app/taste";
 import { catalogueStatus } from "../app/catalogue";
 import { coverHTML } from "../lib/cover";
@@ -205,8 +205,16 @@ export function mountCounter(main: HTMLElement) {
             graph_version,
             titles: Object.fromEntries(s.mineSeeds.map((id) => [id, bookView(id).title])),
           });
-      const started = startPixie(input, explainer);
-      location.hash = `#/run/${started.id}?algo=pixie`;
+      if (s.algo === "tog") {
+        const started = startTog(input);
+        location.hash = `#/run/${started.id}?algo=tog`;
+      } else if (s.algo === "both") {
+        const started = startBoth(input, explainer);
+        location.hash = `#/run/${started.pixie.id}?algo=both`;
+      } else {
+        const started = startPixie(input, explainer);
+        location.hash = `#/run/${started.id}?algo=pixie`;
+      }
     } catch (error) {
       running = false; runError = error instanceof Error ? error.message : String(error); render();
     }

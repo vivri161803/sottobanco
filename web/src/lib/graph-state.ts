@@ -19,6 +19,14 @@ export interface GraphStateEdge {
   kind: EdgeKind;
   onPath?: boolean;
   heat?: number;
+  pruned?: boolean;
+  chosen?: boolean;
+}
+
+export interface TogGraphState {
+  frontier: string[];
+  chosen: string[];
+  pruned: string[];
 }
 
 export interface GraphState {
@@ -40,9 +48,35 @@ function edgeKind(edge: NeighborhoodEdge): EdgeKind {
 
 export function buildGraphState(
   nb: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] },
-  opts: { seeds: string[]; rec: Recommendation | null; claim: string | null; replay?: ReplayHeat | null },
+  opts: {
+    seeds: string[];
+    rec: Recommendation | null;
+    claim: string | null;
+    replay?: ReplayHeat | null;
+    tog?: TogGraphState | null;
+  },
 ): GraphState {
   const seeds = new Set(opts.seeds);
+  if (opts.tog) {
+    const frontier = new Set(opts.tog.frontier);
+    const chosen = new Set(opts.tog.chosen);
+    const pruned = new Set(opts.tog.pruned);
+    const nodes = nb.nodes.map((n) => {
+      const state: NodeState = { kind: n.type };
+      if (seeds.has(n.key)) state.isSeed = true;
+      if (frontier.has(n.key)) state.tog = "frontier";
+      else if (chosen.has(n.key)) state.tog = "chosen";
+      else if (pruned.has(n.key)) state.tog = "pruned";
+      return { key: n.key, type: n.type, label: n.label, x: n.x, y: n.y, state };
+    });
+    const edges = nb.edges.map((e) => {
+      const edge: GraphStateEdge = { source: e.source, target: e.target, kind: edgeKind(e) };
+      if (pruned.has(e.source) || pruned.has(e.target)) edge.pruned = true;
+      else if (chosen.has(e.source) && chosen.has(e.target)) edge.chosen = true;
+      return edge;
+    });
+    return { mode: "tog", nodes, edges };
+  }
   if (opts.replay) {
     const { nodeHeat, edgeHeat } = opts.replay;
     const bridgeHeat = new Map<string, number>();

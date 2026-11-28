@@ -71,8 +71,8 @@ export interface RelateResultMessage {
 
 export type AlgoEvent =
   | WorkerEvent<"visit", { runId: string; keys: string[]; edges: [string, string][] }>
-  | WorkerEvent<"frontier", { hop: number; keys: string[] }>
-  | WorkerEvent<"prune", { hop: number; bridges: string[]; books: string[] }>
+  | WorkerEvent<"frontier", { runId: string; hop: number; keys: string[] }>
+  | WorkerEvent<"prune", { runId: string; hop: number; bridges: string[]; books: string[]; pruned: string[] }>
   | WorkerEvent<"relateQuery", RelateQueryPayload>
   | WorkerEvent<"done", { runId: string }>;
 

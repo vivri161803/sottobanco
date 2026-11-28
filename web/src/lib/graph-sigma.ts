@@ -64,7 +64,13 @@ function fillGraph(graph: Graph, state: GraphState): void {
     }
     for (const e of state.edges) {
       if (!graph.hasEdge(e.source, e.target)) continue;
-      graph.mergeEdgeAttributes(e.source, e.target, { kind: e.kind, onPath: e.onPath === true, heat: e.heat });
+      graph.mergeEdgeAttributes(e.source, e.target, {
+        kind: e.kind,
+        onPath: e.onPath === true,
+        heat: e.heat,
+        pruned: e.pruned === true,
+        chosen: e.chosen === true,
+      });
     }
     return;
   }
@@ -74,7 +80,13 @@ function fillGraph(graph: Graph, state: GraphState): void {
   }
   for (const e of state.edges) {
     if (!graph.hasNode(e.source) || !graph.hasNode(e.target) || graph.hasEdge(e.source, e.target)) continue;
-    graph.addEdge(e.source, e.target, { kind: e.kind, onPath: e.onPath === true, heat: e.heat });
+    graph.addEdge(e.source, e.target, {
+      kind: e.kind,
+      onPath: e.onPath === true,
+      heat: e.heat,
+      pruned: e.pruned === true,
+      chosen: e.chosen === true,
+    });
   }
 }
 
@@ -107,7 +119,7 @@ export function mountGraph(el: HTMLElement, opts: { mode: "run" | "compare" }): 
           size: look.size * NODE_SCALE,
           color: withOpacity(look.color, look.opacity),
           borderColor: withOpacity(look.borderColor, look.opacity),
-          borderSize: look.borderSize,
+          borderSize: look.borderSize || (look.shape === "dashedRing" ? 0.35 : 0),
           zIndex: look.zIndex,
         };
       },
@@ -116,6 +128,8 @@ export function mountGraph(el: HTMLElement, opts: { mode: "run" | "compare" }): 
           kind: data.kind as EdgeKind,
           heat: data.heat as number | undefined,
           onPath: data.onPath === true,
+          pruned: data.pruned === true,
+          chosen: data.chosen === true,
           algo: opts.mode === "compare" ? data.algo : undefined,
         });
         const thin = look.dashed || look.compareDash !== undefined;

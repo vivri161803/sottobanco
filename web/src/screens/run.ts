@@ -8,14 +8,17 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getFallbackPixie, getPendingRun, getRun, getRunVisits, graphNeighborhood, type PendingRun } from "../app/runController";
+import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunVisits, getTogPartner, getTogSteps, graphNeighborhood, onTogSteps, type PendingRun } from "../app/runController";
+import { togNotebookHTML } from "./togNotebook";
+import type { TogStepView } from "../app/togSteps";
+import type { TogGraphState } from "../lib/graph-state";
 import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
 import { buildGraphState } from "../lib/graph-state";
 import { replayDuration } from "../lib/graph-style";
 import { finalReplayState, replayFrame, type ReplayHeat } from "../core/vizEvents";
 import type { NeighborhoodEdge, NeighborhoodNode } from "../core/neighborhood";
-import { bookView, cacheBridgeLabels, getBooks } from "../core/labels";
+import { bookView, bridgeLabel, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
 import type { Claim, Path, Recommendation, RunResult } from "../types";
 
@@ -202,6 +205,46 @@ function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
 type NeighborhoodData = { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
 type ReplayPhase = "idle" | "playing" | "final";
 
+function togGraphState(views: TogStepView[], upTo?: number): TogGraphState | null {
+  const shown = upTo === undefined ? views : views.filter((v) => v.i <= upTo);
+  if (shown.length === 0) return null;
+  const last = shown[shown.length - 1];
+  const chosen = new Set(shown.flatMap((v) => [...v.frontier, ...v.chosen]));
+  const pruned = new Set(shown.flatMap((v) => v.pruned).filter((k) => !chosen.has(k)));
+  return { frontier: last.frontier, chosen: [...chosen], pruned: [...pruned] };
+}
+
+function togBooks(views: TogStepView[]): string[] {
+  return [...new Set(views.flatMap((v) => [...v.frontier, ...v.books, ...v.pruned]))].filter((k) => !bridgeType(k));
+}
+
+function togBridges(views: TogStepView[]): string[] {
+  return [...new Set(views.flatMap((v) => [...v.bridges, ...v.pruned]))].filter((k) => bridgeType(k) !== null);
+}
+
+function stepViewsOf(result: RunResult): TogStepView[] {
+  const live = getTogSteps(result.run.id);
+  if (live.length > 0) return live;
+  if (result.trace.kind !== "tog") return [];
+  let prevFrontier = result.profile.seeds.map((s) => s.id);
+  return result.trace.steps.map((st) => {
+    const bridges = st.chosen.filter((k) => bridgeType(k) !== null);
+    const books = st.chosen.filter((k) => !bridgeType(k));
+    const view: TogStepView = { ...st, frontier: prevFrontier, bridges, books };
+    if (books.length > 0) prevFrontier = books;
+    return view;
+  });
+}
+
+const nodeLabel = (key: string) => (bridgeType(key) ? bridgeLabel(key) : bookView(key).title);
+
+function bothTabsHTML(active: "pixie" | "tog", otherReady: boolean): string {
+  return `<div class="sb-tabs" role="tablist" aria-label="Algorithm">
+    <button class="sb-tab" role="tab" aria-selected="${active === "pixie"}" data-tab="pixie"${active !== "pixie" && !otherReady ? " disabled" : ""}><span class="sb-icon sb-icon--pixie"></span>Pixie</button>
+    <button class="sb-tab" role="tab" aria-selected="${active === "tog"}" data-tab="tog"${active !== "tog" && !otherReady ? " disabled" : ""}><span class="sb-icon sb-icon--tog"></span>ToG${active === "pixie" && !otherReady ? " · after Pixie" : ""}</button>
+  </div>`;
+}
+
 const FINAL_HOLD_MS = 800;
 
 function mountRunResult(
@@ -218,7 +261,13 @@ function mountRunResult(
   const fallbackPixie = result.run.algo === "tog" ? getFallbackPixie(result.run.id) : undefined;
   const notice = togFallbackNotice(result, fallbackPixie);
   const shown = notice && fallbackPixie ? fallbackPixie : result;
+  const togPartner = result.run.algo === "pixie" ? getTogPartner(result.run.id) : undefined;
+  const pixiePartnerId = result.run.algo === "tog" ? getPixiePartner(result.run.id) : undefined;
+  const isBoth = Boolean(togPartner || pixiePartnerId);
+  let togPartnerId: string | null = null;
+  const togViews = result.run.algo === "tog" ? stepViewsOf(result) : [];
   let selected: number | null = shown.recommendations.length > 0 ? 1 : null;
+  let openStep: number | null = null;
   let claim: string | null = null;
   let phase: ReplayPhase = "idle";
   let replayProgress = 1;
@@ -245,9 +294,10 @@ function mountRunResult(
   const pathNodes = shown.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
   const recBooks = shown.recommendations.map((r) => r.book.id);
   const pathBooks = pathNodes.filter((k) => !bridgeType(k));
-  const extra = [...new Set([...recBooks, ...pathBooks, ...visitedBooks])];
+  const stepBooks = togBooks(togViews);
+  const extra = [...new Set([...recBooks, ...pathBooks, ...visitedBooks, ...stepBooks])];
   const topBooks = [...new Set([...recBooks, ...visitedBooks.slice(0, 20)])];
-  const pathBridges = pathNodes.filter((k) => bridgeType(k));
+  const pathBridges = [...new Set([...pathNodes.filter((k) => bridgeType(k)), ...togBridges(togViews)])];
   const graph = runGraph(main);
   const route = location.hash;
   const current = () => location.hash === route;
@@ -283,6 +333,9 @@ function mountRunResult(
   const graphOpts = () => {
     if (phase !== "idle" && currentHeat) {
       return { seeds: seedIds, rec: null, claim: null, replay: currentHeat };
+    }
+    if (result.run.algo === "tog" && togViews.length > 0 && (openStep !== null || selected === null)) {
+      return { seeds: seedIds, rec: null, claim: null, tog: togGraphState(togViews, openStep ?? undefined) };
     }
     const rec = shown.recommendations.find((r) => r.rank === selected) ?? null;
     return { seeds: seedIds, rec, claim: rec ? claim : null };
@@ -370,9 +423,15 @@ function mountRunResult(
   function render() {
     const recs = shown.recommendations;
     const isTog = result.run.algo === "tog";
-    const badge = isTog
-      ? `<span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span>`
-      : `<span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span>`;
+    const badge = isBoth
+      ? `<span class="sb-badge sb-badge--both"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span><span class="sb-icon sb-icon--16 sb-icon--tog"></span>Both</span>`
+      : isTog
+        ? `<span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span>`
+        : `<span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span>`;
+    const tabs = isBoth
+      ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : Boolean(pixiePartnerId))
+      : "";
+    const belowGraph = `${replayBarHTML()}${isTog ? togNotebookHTML(togViews, nodeLabel, openStep ?? undefined) : ""}`;
     const listMeta = shown.run.algo === "tog"
       ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
       : `Pixie · ${formatNum(shown.run.duration_ms / 1000)} s · on this device`;
@@ -385,8 +444,9 @@ function mountRunResult(
         <div class="sb-run-head__top"><span class="sc sb-eyebrow">From my books · ${esc(date)}</span>${badge}</div>
         <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${result.profile.seeds.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-other)"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(s.title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
       </header>
+      ${tabs}
       <div class="sb-run">
-        ${graphPanelHTML(replayBarHTML())}
+        ${graphPanelHTML(belowGraph)}
         <section class="sb-run__list" aria-labelledby="list-h">
           ${notice ? `<div class="sb-alert" role="status"><span class="sc sb-alert__tag">Fallback</span><span class="sb-alert__body"><span class="sb-alert__title">${esc(notice)}</span></span></div>` : ""}
           <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">${listMeta}</span></div>
@@ -482,6 +542,30 @@ function mountRunResult(
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     if (graph.zoom(t)) return;
+    const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
+    if (tab === "tog" && togPartnerId) {
+      stopTimers();
+      graph.destroy();
+      location.hash = `#/run/${togPartnerId}?algo=both`;
+      return;
+    }
+    if (tab === "pixie" && pixiePartnerId) {
+      stopTimers();
+      graph.destroy();
+      location.hash = `#/run/${pixiePartnerId}?algo=both`;
+      return;
+    }
+    const step = t.closest<HTMLElement>("[data-step]")?.dataset.step;
+    if (step) {
+      const n = Number(step);
+      openStep = openStep === n ? null : n;
+      if (openStep !== null) {
+        selected = null;
+        claim = null;
+      }
+      exitReplayToPath();
+      return;
+    }
     const action = t.closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "replay" && batches.length > 0) {
       startReplay();
@@ -493,6 +577,7 @@ function mountRunResult(
     }
     const ref = t.closest<HTMLElement>("[data-claim]")?.dataset.claim;
     if (ref) {
+      openStep = null;
       claim = claim === ref ? null : ref;
       exitReplayToPath();
       return;
@@ -500,19 +585,35 @@ function mountRunResult(
     const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick;
     if (pick) {
       const n = Number(pick);
+      openStep = null;
       selected = selected === n ? null : n;
       claim = null;
       exitReplayToPath();
     }
   };
   main.onkeydown = null;
+  if (togPartner) {
+    void togPartner.then((p) => {
+      togPartnerId = p.id;
+      if (!current()) return;
+      if (phase === "playing") {
+        const btn = main.querySelector<HTMLButtonElement>('[data-tab="tog"]');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span class="sb-icon sb-icon--tog"></span>ToG`;
+        }
+      } else {
+        paint();
+      }
+    }, () => undefined);
+  }
   if (opts?.autoReplay && batches.length > 0) {
     startReplay(opts.initialGraph);
   } else {
     paint();
     void loadExpanded().then((ok) => { if (ok && current()) paint(); });
   }
-  void getBooks([...seedIds, ...recBooks, ...pathBooks]).then(() => {
+  void getBooks([...seedIds, ...recBooks, ...pathBooks, ...stepBooks]).then(() => {
     if (current() && phase !== "playing") paint();
   });
 }
@@ -577,34 +678,110 @@ function runGraph(main: HTMLElement) {
 
 function mountRunPending(main: HTMLElement, pending: PendingRun) {
   const seedIds = pending.input.seeds.map((s) => s.id);
+  const togPartner = pending.algo === "pixie" ? getTogPartner(pending.id) : undefined;
+  const pixiePartnerId = pending.algo === "tog" ? getPixiePartner(pending.id) : undefined;
+  const isBoth = Boolean(togPartner || pixiePartnerId);
+  let togPartnerId: string | null = null;
   const graph = runGraph(main);
   const route = location.hash;
   let active = true;
   const current = () => active && location.hash === route;
   let failure: string | null = null;
+  const seenBooks = new Set<string>(seedIds);
+  const views = () => (pending.algo === "tog" ? getTogSteps(pending.id) : []);
+  const graphOpts = () => ({
+    seeds: seedIds,
+    rec: null,
+    claim: null,
+    tog: pending.algo === "tog" ? togGraphState(views()) : null,
+  });
+  const fetchStepBooks = (list: TogStepView[]) => {
+    const fresh = togBooks(list).filter((k) => !seenBooks.has(k));
+    if (fresh.length === 0) return;
+    for (const k of fresh) seenBooks.add(k);
+    void getBooks(fresh).then(() => {
+      if (current()) updateTogView();
+    }, () => undefined);
+  };
+  const updateTogView = () => {
+    const list = views();
+    fetchStepBooks(list);
+    const slot = main.querySelector<HTMLElement>(".sb-notebook-slot");
+    if (slot) slot.innerHTML = togNotebookHTML(list, nodeLabel);
+    graph.refresh(graphOpts());
+  };
   const paint = () => {
     if (!current()) return;
+    const list = views();
+    if (pending.algo === "tog") fetchStepBooks(list);
+    const tabs = isBoth
+      ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : Boolean(pixiePartnerId))
+      : "";
+    const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${togNotebookHTML(list, nodeLabel)}</div>` : "";
+    const heading = failure
+      ? "The run did not finish."
+      : pending.algo === "tog"
+        ? "The bookseller is reasoning over the graph…"
+        : "Walking the graph from your books…";
     main.className = "sb-main";
     main.innerHTML = `
+      ${tabs}
       <div class="sb-run">
-        ${graphPanelHTML()}
+        ${graphPanelHTML(belowGraph)}
         <section class="sb-run__list" aria-live="polite">
-          <h2 class="t-h2">${failure ? "The run did not finish." : "Walking the graph from your books…"}</h2>
+          <h2 class="t-h2">${heading}</h2>
           ${failure ? `<p class="sb-alert sb-alert--error">${esc(failure)}</p>` : `<p class="t-small t-muted">${seedIds.map((id) => `<em>${esc(bookView(id).title)}</em>`).join(", ")}</p>`}
         </section>
       </div>`;
-    graph.show({ seeds: seedIds, rec: null, claim: null });
+    graph.show(graphOpts());
   };
-  main.onclick = (e) => { graph.zoom(e.target as HTMLElement); };
+  const unsubscribe = pending.algo === "tog"
+    ? onTogSteps((id) => {
+        if (!current()) {
+          unsubscribe?.();
+          return;
+        }
+        if (id === pending.id) updateTogView();
+      })
+    : null;
+  main.onclick = (e) => {
+    const t = e.target as HTMLElement;
+    if (graph.zoom(t)) return;
+    const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
+    if (tab === "tog" && togPartnerId) {
+      active = false;
+      unsubscribe?.();
+      graph.destroy();
+      location.hash = `#/run/${togPartnerId}?algo=both`;
+      return;
+    }
+    if (tab === "pixie" && pixiePartnerId) {
+      active = false;
+      unsubscribe?.();
+      graph.destroy();
+      location.hash = `#/run/${pixiePartnerId}?algo=both`;
+    }
+  };
+  if (togPartner) {
+    void togPartner.then((p) => {
+      togPartnerId = p.id;
+      paint();
+    }, () => undefined);
+  }
   paint();
   void graph.load(pending.graph).then(paint, () => undefined);
   pending.result.then(
     (result) => {
+      unsubscribe?.();
       if (!current()) return;
       active = false;
       graph.destroy();
       mountRunResult(main, result, undefined, { initialGraph: pending.graph, autoReplay: true });
     },
-    (error: unknown) => { failure = error instanceof Error ? error.message : String(error); paint(); },
+    (error: unknown) => {
+      unsubscribe?.();
+      failure = error instanceof Error ? error.message : String(error);
+      paint();
+    },
   );
 }

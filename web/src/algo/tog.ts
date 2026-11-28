@@ -40,12 +40,16 @@ export const TOG_DEFAULTS: TogParams = {
   tau: 0.15,
 };
 
+export type TogEvent =
+  | { kind: "frontier"; hop: number; keys: string[] }
+  | { kind: "prune"; hop: number; bridges: string[]; books: string[]; pruned: string[] };
+
 export interface ToGContext {
   graphIndex: GraphIndex;
   query: (cypher: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
   llm: ExplainerClient;
   vectors?: (id: string) => ArrayLike<number> | undefined;
-  emit?: (event: unknown) => void;
+  emit?: (event: TogEvent) => void;
   onLlmError?: (error: unknown) => void;
 }
 
@@ -465,7 +469,15 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       else pool.set(entry.book.id, [path]);
     }
 
-    ctx.emit?.({ kind: "prune", hop, bridges: chosenBridges.map((b) => b.id), books: [...bookScores.keys()] });
+    const chosenBridgeIds = chosenBridges.map((b) => b.id);
+    const chosenBridgeSet = new Set(chosenBridgeIds);
+    const chosenBookIds = [...bookScores.keys()];
+    const chosenBookSet = new Set(chosenBookIds);
+    const pruned = [
+      ...bridgeIds.filter((id) => !chosenBridgeSet.has(id)),
+      ...candidateBookIds.filter((id) => !chosenBookSet.has(id)),
+    ];
+    ctx.emit?.({ kind: "prune", hop, bridges: chosenBridgeIds, books: chosenBookIds, pruned });
 
     nextPaths.sort(compareBeamPaths);
     beams = nextPaths.slice(0, BEAM_WIDTH);
