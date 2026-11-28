@@ -513,6 +513,10 @@ Accettazione:
   Registro:
   - base: c5d0519
   - caratterizzazione: l'esclusione della libreria in memoria (`exclude: state.library` in `counter.ts`) e `buildSessionInput` sono fissati dai test congelati di T1 (`web/src/core/session.test.ts`, `pipeline.test.ts`); le schermate sono DOM senza test in Node, e T17 cambia proprio quello che mostrano (libreria reale con origine). Nessun test in più.
+  - test congelati: 7402a65 — web/src/core/userStore.test.ts, web/src/app/userState.test.ts (interfacce: `createUserStore(relate, now)` con `load`, `saveProfile`, `addToLibrary`, `removeFromLibrary`, `exclusions`; `hydrateState(data)` e `state.librarySource`)
+  - esecutore: claude
+  - Scelte: `app/userState.ts` tiene il `userStore` del main thread (via il worker Relate) e copia i dati nello `state`; all'avvio, a catalogo pronto, `main.ts` carica l'utente e manda a `#/new` chi ha già finito l'onboarding (un nodo `User` esiste solo dopo l'onboarding). L'onboarding salva profilo e libreria (`onboarding`); il campo "Search your library or the catalogue" di "From my books" ora cerca anche nel catalogo e aggiunge con origine `search`; Profilo salva lingue, modalità e generi a ogni modifica; la sezione "In your pool" della Libreria mostra la libreria vera con l'origine (le sezioni "Liked" ed "Excluded" restano sui dati finti fino a T42/T48). `exclude` della sessione viene da `userStore().exclusions()`. Le lingue restano i nomi mostrati dall'onboarding: i codici ISO di D13 arrivano con T16.
+  - Prova in Chromium headless (Playwright, dev server, snapshot di prova): onboarding con 3 libri, lingua, modalità e un genere; un libro aggiunto dalla ricerca del catalogo; dopo il ricaricamento la libreria mostra i 4 libri con l'origine, Profilo le stesse scelte, e l'avvio va a `#/new`; nessun errore JS.
 
 ## T18 · Risultati vari: post-filtro completo e diversità [fatto]
 
