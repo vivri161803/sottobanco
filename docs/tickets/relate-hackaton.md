@@ -674,6 +674,9 @@ Accettazione:
   - base: 5f77322
   - caratterizzazione: import dello snapshot, ricerca full-text, `buildSessionInput` in modalità `seeds` e `mmr` sono fissati dai test congelati di T1, T12, T18 (`web/src/core/relateImport.test.ts`, `relateService.test.ts`, `session.test.ts`, `mmr.test.ts`); nessun test in più.
   - Nota del master (da T2): l'import salva ancora `embedding` come lista semplice; T22 lo passa a `vector(r.embedding, 384, INT8)` con l'indice `work_emb` (D10, D27). Uno store importato prima resta senza indice vettoriale: è il caso del ripiego di A3.
+  - test congelati: bd28586 — web/src/core/taste.test.ts, web/src/app/taste.test.ts, web/src/core/sessionTaste.test.ts, web/src/core/relateVector.test.ts (interfacce: `searchVector` in `relateImport`/`relateService`, `nearestWorks`, `pickTasteSeeds`, `TASTE_CANDIDATES`, `findTasteSeeds`, `buildSessionInput` in modalità `taste`, `state.counter.mode` `taste`/`seeds`)
+  - Non coperti dai test automatici: la richiesta `tasteSeeds` del worker degli algoritmi e la schermata "By mood" (DOM).
+  - agy: tentativo 1 avviato
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
