@@ -4,10 +4,19 @@ import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
+import { esc } from "../lib/explain";
 
 const LANGS = ["English", "Italian", "French", "Spanish", "German"];
 
 export function mountProfile(main: HTMLElement) {
+  let saveError: string | null = null;
+  const save = () => {
+    saveError = null;
+    void saveProfile().catch((error: unknown) => {
+      saveError = `Your choice could not be saved: ${error instanceof Error ? error.message : String(error)}`;
+      render();
+    });
+  };
   function group(title: string, glyph: string, items: [string, number][], note: string) {
     const kept = items.filter(([l]) => !state.removedProfile.has(l)); const max = Math.max(...items.map(([, n]) => n));
     return `<div class="sb-summary__card"><h2 class="t-h3 g-inline"><span class="sb-kind ${glyph}"></span>${title}</h2>
@@ -18,6 +27,7 @@ export function mountProfile(main: HTMLElement) {
     main.className = "sb-main sb-main--narrow";
     main.innerHTML = `
       <header class="sb-screen-head"><span class="sc sb-eyebrow">Profile</span><h1 class="t-h1">Your reading profile</h1><p class="t-muted" style="max-width:640px">Built from the books you liked, by counting what they share in the graph. Remove anything that doesn't sound like you: I'll stop leaning on it.</p></header>
+      ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(saveError)}</span></p>` : ""}
       <section class="sb-two">${group("Subjects that keep coming back", "sb-kind--subject", PROFILE_SUBJECTS, "Counted over the books you liked and the books in your pool.")}${group("Authors you return to", "sb-kind--author", PROFILE_AUTHORS, "Removing an author doesn't exclude their books.")}</section>
       <section class="g-section"><h2 class="t-h2">Preferences</h2><div class="sb-two">
         <div class="g-col"><strong class="t-small">Languages</strong><div class="g-wrap">${LANGS.map((l) => `<button class="sb-chip sb-chip--lg" aria-pressed="${state.languages.includes(l)}" data-lang="${l}">${l}</button>`).join("")}</div>
@@ -38,8 +48,8 @@ export function mountProfile(main: HTMLElement) {
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     const item = t.closest<HTMLElement>("[data-forget-item]")?.dataset.forgetItem; if (item) { state.removedProfile.add(item); return render(); }
-    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; void saveProfile(); return render(); }
-    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; void saveProfile(); return render(); }
+    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; save(); return render(); }
+    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; save(); return render(); }
     if (t.closest("[data-action='export']")) {
       const data = { library: state.pool, liked: [...state.liked], excluded: [...state.excluded], languages: state.languages, genres: state.genres };
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = "sottobanco-my-data.json"; a.click(); return;
@@ -51,6 +61,6 @@ export function mountProfile(main: HTMLElement) {
     }
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "forget-confirm") main.querySelector<HTMLButtonElement>("[data-forget-confirm]")!.disabled = t.value.trim().toLowerCase() !== "forget"; };
-  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; void saveProfile(); } };
+  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; save(); } };
   render();
 }
