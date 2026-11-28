@@ -848,7 +848,7 @@ Accettazione:
   - sha finale: d95d96d (codice), cec23cb (documenti)
   - MINORE: la decodifica degli embedding è copiata in `algo.worker.ts` ed `eval.worker.ts`; `evalPage.ts` prende |Q| da `state.seedsPerSession` e così porta nel bundle della pagina i dati finti di `data/mock` (oggi vale 3); pagina e worker senza test automatici (provati in Chromium).
 
-## T28 · Misure sul catalogo reale [todo]
+## T28 · Misure sul catalogo reale [attesa-umano]
 
 Tipo: fetta verticale (_manuale_)
 Fonte: Il grafo › Build e consegna (dimensione misurata); D9 (Budget del primo avvio, Pixie); Piano › Fase 2 (misure di `graphIndex`, taratura di N e α)
@@ -862,7 +862,15 @@ Accettazione:
 - T28-A2 — Dato lo stesso snapshot, quando si costruisce l'indice del grafo, allora resta sotto 100 MB e 10 secondi; altrimenti si rilancia la build con una finestra più stretta.
 - T28-A3 — Dati i risultati della pagina di valutazione, quando l'autore li guarda, allora N e α scelti e il tempo di un run Pixie (sotto 2 secondi) sono annotati nel registro e nei Parametri del design doc.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 0c00b1a
+  - esecutore: claude (solo misure, nessun codice)
+  - Misure del master (2026-11-28, LXC con Intel i7-8665U, 2 core, 6 GB; snapshot reale `ol-2022-2026-v1`, 10.452 libri, 20.048 nodi, 55.176 archi, 6,0 MB):
+    - A1 (parziale, non sul portatile dell'autore): primo avvio in Chromium headless con `vite preview`, import e indici in 12,7 s.
+    - A2: `buildGraphIndex` in 56 ms, circa 9 MB di heap in più; file di cache 1,4 MB, scritto in 40 ms e riletto in 16 ms (limite 100 MB e 10 s): nessun rilancio della build.
+    - A3 (dati per la decisione): con i parametri di oggi (`N` 100.000, `α` 0,5, `n_p` 500, `n_v` 4) un run Pixie in Node dura in mediana 49 ms, al massimo 84 ms su 10 run (limite 2 s); pagina di valutazione (T27) su 34 liste: Recall@10 0,406 [0,273, 0,549], hit rate@10 0,706 [0,529, 0,853], contro la baseline 0,175 [0,103, 0,257] e 0,500 [0,353, 0,647]; senza taglio degli hub 0,415 e 0,735.
+  - Proposta del master per A3: tenere `N` = 100.000 e `α` = 0,5 (stanno larghi nel budget di tempo e Pixie supera già la baseline fuori dagli intervalli); se l'autore vuole, si prova `N` 200.000 o `α` 0,3 dalla pagina di valutazione.
+  - In attesa dell'autore: A1 sul suo portatile (tempo di import, modello, CPU e RAM per il README) e la scelta di N e α per A3, da scrivere nei Parametri del design doc.
 
 ## T29 · Client LLM e impostazioni dei provider [todo]
 
