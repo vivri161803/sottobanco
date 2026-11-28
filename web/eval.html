@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sottobanco — Evaluation</title>
+  <link rel="icon" href="/src/assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/icons.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/app.css">
+</head>
+<body>
+  <main class="sb-main sb-main--narrow">
+    <header class="sb-screen-head">
+      <p class="sc sb-eyebrow">Development evaluation</p>
+      <h1 class="t-h1">Pixie and baseline evaluation</h1>
+      <p class="t-small t-muted">Link prediction on held-out Open Library lists, with 95% bootstrap confidence intervals (2,000 resamples, seed 42).</p>
+    </header>
+
+    <dl class="sb-facts">
+      <div><dt>Catalogue</dt><dd id="fact-version" class="t-mono">—</dd></div>
+      <div><dt>Test lists</dt><dd id="fact-lists" class="t-mono">—</dd></div>
+      <div><dt>Seeds per list (q)</dt><dd id="fact-q" class="t-mono">—</dd></div>
+      <div><dt>Top-k</dt><dd id="fact-k" class="t-mono">—</dd></div>
+    </dl>
+
+    <section class="g-section" aria-label="Controls">
+      <div class="g-wrap">
+        <button id="run-eval" type="button" class="sb-btn sb-btn--primary" disabled>Run evaluation</button>
+        <button id="download-json" type="button" class="sb-btn" disabled>Download eval-results.json</button>
+      </div>
+      <p id="eval-status" class="t-small t-muted" role="status">Loading evaluation metadata...</p>
+      <div id="eval-progress" class="sb-replay" style="--p:0" hidden>
+        <span class="sc">Progress</span>
+        <span id="eval-progress-track" class="sb-replay__track" role="progressbar" aria-label="Evaluation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="sb-replay__fill"></span></span>
+        <span id="eval-progress-count" class="sb-replay__time">0 / 0</span>
+      </div>
+      <div id="eval-error" class="sb-alert sb-alert--error" role="alert" hidden>
+        <span class="sc sb-alert__tag">Error</span>
+        <span class="sb-alert__body"><span id="eval-error-text" class="sb-alert__text"></span></span>
+      </div>
+    </section>
+
+    <section class="g-section" aria-labelledby="h-results">
+      <h2 id="h-results" class="t-h2">Results</h2>
+      <div id="qualitative-note" class="sb-alert" role="status" hidden>
+        <span class="sc sb-alert__tag">Note</span>
+        <span class="sb-alert__body"><span id="qualitative-note-text" class="sb-alert__text"></span></span>
+      </div>
+      <table class="sb-table">
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Lists</th>
+            <th scope="col">Recall@10</th>
+            <th scope="col">Hit rate@10</th>
+          </tr>
+        </thead>
+        <tbody id="results-body">
+          <tr><td colspan="4" class="t-muted">Run the evaluation to compute metrics.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="markdown-section" class="g-section" aria-labelledby="h-markdown" hidden>
+      <div class="g-between">
+        <h2 id="h-markdown" class="t-h2">Markdown table</h2>
+        <button id="copy-md" type="button" class="sb-btn sb-btn--sm" disabled>Copy markdown</button>
+      </div>
+      <div class="sb-cypher">
+        <pre id="markdown-output" class="t-mono"></pre>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/evalPage.ts"></script>
+</body>
+</html>

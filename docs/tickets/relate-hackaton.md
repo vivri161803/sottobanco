@@ -835,6 +835,14 @@ Accettazione:
   - `web/public/data/ol-2022-2026-v1/stats.json` copiato da `build/out/stats.json` (build di T11, `eval_quantitative: true`).
   - Non coperti dai test automatici: la pagina `web/eval.html` e il suo worker (DOM, download).
   - agy: tentativo 1 avviato
+  - agy: conversation 68d12758-f398-4b56-a21f-ef966de88c6d, status SUCCESS, esito DEVIAZIONE (fondata: due test della baseline si contraddicevano su due libri con embedding uguali, D10 accettata); dopo D10 verificato da me: HEAD invariato, solo file di produzione (`web/eval.html`, `web/src/evalPage.ts`, `web/src/eval/*.ts`, `web/src/workers/eval.worker.ts`, `web/vite.config.ts`), test congelati invariati salvo D10, nessun commento, suite verde (vitest 263, build web ok).
+  - esecutore: agy (tentativi 1)
+  - Prova in Chromium headless (`vite preview`, catalogo reale di T11): 34 liste, |Q| = 3, k = 10, valutazione in 3,3 s, `eval-results.json` scaricato (copia in `.egm/relate-hackaton/eval-results.json`). Con `stats.json` che dice `eval_quantitative: false` (risposta simulata) l'avviso compare sopra la tabella. Risultati:
+    | Method | Lists | Recall@10 | Hit rate@10 |
+    | --- | ---: | --- | --- |
+    | Pixie | 34 | 0.406 [0.273, 0.549] | 0.706 [0.529, 0.853] |
+    | Pixie (no hub cut) | 34 | 0.415 [0.284, 0.554] | 0.735 [0.588, 0.882] |
+    | Baseline | 34 | 0.175 [0.103, 0.257] | 0.500 [0.353, 0.647] |
 
 ## T28 · Misure sul catalogo reale [todo]
 
@@ -1420,3 +1428,10 @@ La realtà: il contratto dei test di T22, scritto dal master, la chiama `tasteSe
 Proposta: D11 descrive la richiesta com'è nel codice; stesso compito, nome e payload diversi.
 Impatto: T22.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D11 aggiornato nel design doc. Segnalata dalla review di conformità.
+
+### D10 · T27 · Il test della baseline non spareggia due libri uguali   [accettata]
+Il design dice: D19: la baseline applica il post-filtro completo, che a parità di score ordina per chiave.
+La realtà: nella fixture OL9W e OL10W hanno embedding identici; il test congelato "il primo risultato è il non-seed più vicino al centroide" in `web/src/eval/baseline.test.ts` ordina per coseno senza spareggio e si aspetta OL9W, mentre il test successivo (post-filtro completo) si aspetta OL10W: nessuna implementazione li soddisfa entrambi.
+Proposta: il primo test spareggia per chiave come il post-filtro; il resto non cambia.
+Impatto: T27.
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).
