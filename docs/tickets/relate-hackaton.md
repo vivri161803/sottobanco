@@ -496,7 +496,7 @@ Accettazione:
   Fuori scope: uso di lingue e generi in ToG (T35).
   Registro: —
 
-## T17 · Libreria e profilo salvati in Relate [in-corso]
+## T17 · Libreria e profilo salvati in Relate [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (schema, Ciclo dei seed punto 1); Fondamenta › Ingresso (`exclude`); D13 (Schema, Valori, Esclusioni); caso di Test "`userStore`" (onboarding e mi piace, parte onboarding)
@@ -519,6 +519,9 @@ Accettazione:
   - Prova in Chromium headless (Playwright, dev server, snapshot di prova): onboarding con 3 libri, lingua, modalità e un genere; un libro aggiunto dalla ricerca del catalogo; dopo il ricaricamento la libreria mostra i 4 libri con l'origine, Profilo le stesse scelte, e l'avvio va a `#/new`; nessun errore JS.
   - review: correttezza OK (solo MINORE); conformità con 2 IMPORTANTE (nodo `User` creato da Profilo prima dell'onboarding o da un `finish()` interrotto; errori di scrittura non gestiti in onboarding, bancone e Libreria), corretti in fix(T17) (b80c5de). Verifica: correttezza OK; conformità con 1 IMPORTANTE rimasto aperto (Profilo senza gestione degli errori di `saveProfile`).
   - Rilievo aperto chiuso con l'approvazione anticipata dell'autore (2026-11-28, decisioni consigliate non di design): Profilo mostra un avviso quando il salvataggio fallisce, come Libreria e bancone; verifica del solo punto con il revisore di conformità.
+  - verifica del punto aperto: OK.
+  - sha finale: 155e922
+  - MINORE: `addToLibrary` aggiorna lo stato anche se il `Work` non c'è o manca il nodo `User` (lo store non scrive); `saveProfile` da Profilo parte a ogni clic senza serializzare; un `finishOnboarding` interrotto dopo 1–2 libri lascia una libreria parziale considerata finita; se `loadUser` fallisce per un errore temporaneo l'utente va all'onboarding; l'avviso d'errore in Profilo resta dopo un salvataggio riuscito dalla casella "Only show"; nessun test DOM per gli avvisi d'errore.
 
 ## T18 · Risultati vari: post-filtro completo e diversità [fatto]
 
