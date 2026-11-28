@@ -1027,7 +1027,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
     1. crea il `Run` collegato alla `Session`;
     2. crea gli `Step` con `FOREACH`;
     3. con `UNWIND $recs` crea ogni `Rec` con `OF` verso il suo `Work`;
-    4. con un secondo `UNWIND` su `rec.evidence` crea gli archi `EVIDENCE {path, order}` verso i nodi trovati per `key` e label (dal prefisso). `rec.evidence` lo prepara `runWriter` da `paths[].nodes`: una riga per nodo, con l'id del cammino e la posizione nel cammino.
+    4. crea gli archi `EVIDENCE {path, order}` verso i nodi trovati per `key` e label (dal prefisso). Le righe le prepara `runWriter` da `paths[].nodes`, una per nodo con l'id del cammino e la posizione nel cammino, divise per label in `rec.ev_work`, `rec.ev_author`, `rec.ev_subject`, `rec.ev_list`: in Cypher la label non può essere un parametro, quindi c'è un `CALL { UNWIND … }` per label.
     `params`, `claims`, `paths` del `Rec` e `Step.cypher/chosen/pruned` si salvano come stringhe JSON. `Rec.explanation` è il testo; `cited` e `fallback` vanno in `Rec.explanation_meta`, stringa JSON. Un run di ToG con `recommendations: []` si scrive lo stesso, senza `Rec`.
   - **Letture.**
     - Storico: `MATCH (:User {id: "me"})-[:HAD]->(s:Session)-[:RAN]->(r:Run) RETURN s.id, s.at, s.mode, s.query, r.id, r.algo ORDER BY s.at DESC LIMIT 50`; poi, per le sessioni restituite, `UNWIND $sids AS sid MATCH (s:Session {id: sid})-[sb:SEEDED_BY]->(w:Work) RETURN sid, w.key, sb.rank` per le copertine dei seed e `UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: "like"}]-(:User) RETURN sid, count(f)` per il numero di "mi piace".

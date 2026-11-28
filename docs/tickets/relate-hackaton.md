@@ -1191,7 +1191,7 @@ Accettazione:
   - base: 065700d
   - In attesa dell'autore (2026-11-28): il ticket è manuale e serve una chiave OpenRouter con credito, che in questa sessione non c'è; ogni prova costa (20 risposte per modello, più un run ToG reale). Opzioni: (a) l'autore prova a mano i modelli con JSON mode dal più economico con i prompt di ToG, annota in D14 il primo con almeno 19 JSON validi su 20 e lancia un run ToG reale controllando che faccia al massimo 5 chiamate; (b) come per T31, si prepara una pagina di sviluppo che con la sua chiave prova i modelli in ordine sui prompt veri e si ferma al primo che supera la soglia, e poi l'autore la lancia; (c) si rimanda e si tiene il modello di default attuale.
 
-## T40 · Sessioni e run salvati in Relate [in-corso]
+## T40 · Sessioni e run salvati in Relate [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (schema, Dettagli tecnici); Fondamenta › Moduli (`runWriter`); D13 (Identificatori, Scrittura di un run), D38; caso di Test "`runWriter`"; Piano › Fase 4 (`runWriter`)
@@ -1213,6 +1213,11 @@ Accettazione:
   - esecutore: claude. Implementazione: `core/runWriter.ts` (statement di sessione e di run costruiti da funzioni pure; run, `Step` con `FOREACH`, `Rec` con `OF`, `EVIDENCE` per label dal prefisso con un `CALL` per label, tutto in uno statement; id del run dal numero dei run del giorno nello store), `check/runWriterCases.ts` e il caso nel worker di `relate-check.html`, `runController` (sessione all'avvio, id dallo store, run scritto a fine run, "entrambi" e ripiego di Pixie nella stessa sessione), `counter.ts` (attende l'avvio). Suite dopo D13: vitest 466, build ok, pytest 146.
   - Fermo su D13: il test congelato costruiva 9 Rec invece di 10; la correzione del test era stata bloccata dal controllo dei permessi.
   - D13 accettata dall'autore (2026-11-28): `withTenRecs` prende i primi 10 work della fixture; test congelato di nuovo.
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - Design doc: D13, punto 4 della Scrittura di un run, aggiornato con gli `EVIDENCE` divisi per label (rilievo MINORE della conformità).
+  - sha finale: bd60efe
+  - MINORE: se la scrittura del run fallisce resta solo un `console.warn` e il run non comparirà nello storico (da valutare in T41 un avviso in UI); dopo un ricaricamento, se un run intermedio del giorno non è stato salvato, `nextRunId` (conteggio dei run del giorno + 1, come da D13) può riemettere un id già presente; il test "statement che fallisce" rifiuta la scrittura prima di eseguirla, l'atomicità reale poggia sullo spike D10.
+  - In attesa dell'autore (T40-A2, manuale): aprire `web/relate-check.html` in Chrome e controllare che il caso "runWriter: EVIDENCE edges match the nodes of each path" dia "pass" (in Node lo stesso caso passa). Non blocca i ticket seguenti.
 
 ## T41 · Storico delle sessioni [todo]
 
