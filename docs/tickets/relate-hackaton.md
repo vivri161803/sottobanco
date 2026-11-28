@@ -690,6 +690,7 @@ Accettazione:
   - sha finale (parte automatica): 178a6a8
   - MINORE: `findTasteSeeds` passa al ripiego per qualsiasi errore di `searchVector`, non solo per l'indice mancante; con "ToG" o "Both" in modalità per gusto parte solo Pixie (ToG è T35); il ripiego usa i vettori dello snapshot nel worker, non `graphIndex`; un errore di ricerca arrivato dopo un cambio di frase si mostra lo stesso; nessun test DOM per "meno di 3 seed" e per l'azzeramento dei seed.
   - In attesa (manuale): T22-A4 (rete staccata dopo il primo avvio, run Pixie in entrambe le modalità) e T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10). Servono lo snapshot reale (build di T11 in corso) e, per T21-A4, il giudizio dell'autore.
+  - T22-A4 (prova del master, 2026-11-28, Chromium headless con `vite preview` della build e snapshot reale di T11): primo avvio con import in 12,7 s; onboarding con 3 libri; per gusto ("I feel lonely today, I want a warm story about friendship") seed proposti "If only I had told her", "You're Ours Now", "Lonely Crowds" e 10 raccomandazioni con spiegazione a template; dai miei libri 10 raccomandazioni; poi rete staccata senza ricaricare (`setOffline`): stessi risultati in entrambe le modalità, nessun errore JS. Da confermare nel Chrome dell'autore.
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
@@ -754,7 +755,7 @@ Accettazione:
   - MINORE: con la riduzione del movimento la schermata resta nella fase finale del replay e non torna alla vista dei cammini senza un clic; l'evento `done` del worker non lo legge nessuno; `visitsByRun` in `runController` non si svuota mai; `FINAL_HOLD_MS = 800` (lo stato finale resta 0,8 s prima di tornare ai cammini) non è nel design.
   - Prova in Chromium headless (catalogo della fixture): il replay parte a fine run e la barra va da 0 a 100 in circa 4 s; con `prefers-reduced-motion: reduce` è subito a 100 (stato finale); nessun errore in pagina. La schermata ha anche "Skip" e "Replay"; i libri più visitati sono quelli contati nei lotti di visite (più le raccomandazioni) e arrivano con la seconda chiamata a `neighborhood`.
 
-## T25 · Testi reali del catalogo e font locali [in-corso]
+## T25 · Testi reali del catalogo e font locali [fatto]
 
 Tipo: fetta verticale
 Fonte: Idea e confini (pitch); Vincoli (Lingua); Struttura del repo (`base.css`, `shell.ts`, `welcome.ts`, font); D30 (Testi del catalogo)
@@ -780,6 +781,9 @@ Accettazione:
   - review: correttezza OK (1 MINORE); conformità con 1 IMPORTANTE (aggiunto un flusso di aggiornamento del catalogo da Impostazioni, che è T44 e senza il backup di D24 cancellerebbe la libreria).
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
   - agy: conversation c74831e5-f1a2-49e9-a45a-be0fcd3a6a84, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `catalogue.ts` e `settings.ts`, nessun commento, nessun `import` dalla UI fuori dall'avvio, suite verde (vitest 249, build web ok).
+  - verifica del fix: OK (revisore di conformità).
+  - sha finale: 5e4f562
+  - MINORE: se `checkCatalogueUpdate()` rifiutasse invece di restituire `null`, il pulsante resterebbe su "Checking…" (oggi `fetchCurrent` non rifiuta); la nota "Updating arrives in a later version." è provvisoria e va sostituita in T44.
 
 ## T26 · Split delle liste e metriche di valutazione [fatto]
 
