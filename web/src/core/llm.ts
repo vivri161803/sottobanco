@@ -104,9 +104,11 @@ class RetryableError extends Error {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function retryAfterMs(response: Response): number {
-  const seconds = Number(response.headers.get("Retry-After"));
-  return Number.isFinite(seconds) && seconds >= 0 && response.headers.has("Retry-After") ? seconds * 1000 : DEFAULT_RETRY_AFTER_MS;
+export function retryAfterMs(header: string | null): number {
+  const raw = header?.trim() ?? "";
+  const seconds = raw === "" ? Number.NaN : Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 0) return DEFAULT_RETRY_AFTER_MS;
+  return Math.min(seconds * 1000, LLM_TIMEOUT_MS);
 }
 
 export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, options: LlmClientOptions = {}) {
@@ -127,7 +129,7 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
       } catch (error) {
         throw new RetryableError(error);
       }
-      if (response.status === 429) throw new RetryableError(new LlmHttpError(429, "The model service is busy (HTTP 429)."), retryAfterMs(response));
+      if (response.status === 429) throw new RetryableError(new LlmHttpError(429, "The model service is busy (HTTP 429)."), retryAfterMs(response.headers.get("Retry-After")));
       if (response.status >= 500) throw new RetryableError(new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`));
       if (!response.ok) throw new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`);
       const payload = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };

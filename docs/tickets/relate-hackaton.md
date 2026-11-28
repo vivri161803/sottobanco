@@ -925,6 +925,7 @@ Accettazione:
   - agy: conversation a37760e2-80a4-4f4d-ab8c-7f44a08e32c6, status ERROR (quota individuale di Antigravity esaurita, `RESOURCE_EXHAUSTED` 429, si riattiva dopo circa un'ora), nessuna modifica; un nuovo tentativo subito sarebbe fallito allo stesso modo.
   - esecutore: claude (fallback: Antigravity senza quota)
   - Scelte: ogni richiesta ha il suo `AbortController` con timeout; si ritentano una volta rete/timeout, 429 (attesa `Retry-After` o 2 s, tramite `sleep`), 5xx e contenuto non JSON o assente; gli altri 4xx no; al secondo errore si rilancia l'errore originale (così `testConnection` dà gli stessi messaggi di T29). `calls` è un getter cumulato sul client.
+  - review: correttezza con 1 IMPORTANTE (`Retry-After` senza limite: con 3600 l'app aspettava un'ora; vuoto → nessuna attesa), conformità OK con lo stesso punto come MINORE. Corretto in fix(T30): attesa limitata a 30 s (`LLM_TIMEOUT_MS`), 2 s per valori mancanti, vuoti o non validi; test nuovo `web/src/core/llmRetryAfter.test.ts`.
 
 ## T31 · WebLLM come provider locale [todo]
 
