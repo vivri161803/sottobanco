@@ -383,6 +383,10 @@ Accettazione:
   - base: f39bb05
   - caratterizzazione: il comportamento che T12 non deve cambiare (scelta tra import e versione salvata in `syncCatalogue`, import dello snapshot) è fissato dai test congelati di T1 (`web/src/app/catalogue.test.ts`, `web/src/core/relateImport.test.ts`); il riquadro d'errore generico della schermata di benvenuto lo fissano i test di T12 (titolo, testo e "Try again" invariati).
   - test congelati: e5665e2 — web/src/core/storeLock.test.ts, web/src/core/relateService.test.ts, web/src/app/catalogueStart.test.ts, web/src/screens/welcome.test.ts, web/src/screens/settings.test.ts (interfacce: `acquireStoreLock`, `createRelateService` e `STORE_LOCKED_MESSAGE`, `CatalogueStatus.persisted`, `catalogueErrorAlert`, `persistenceText`)
+  - D6 (accettata): il `LockManager` finto di `storeLock.test.ts` ora chiama la callback quando il lock è libero (b4aef55).
+  - esecutore: claude
+  - Scelte: la logica del worker Relate è in `core/relateService.ts` (lock, apertura, handler), testabile in Node; il worker la collega a Web Locks, OPFS e WASM. L'import non usa più `db.reset()`: `clearCatalog` cancella `CatalogVersion` e poi i nodi del catalogo a lotti (D24), così i nodi utente restano. Lo snapshot si legge prima da OPFS e si scarica solo se manca, e si carica prima di cancellare il catalogo: se il download fallisce, lo store resta com'era. `persist()` si chiama solo dopo un import, altrimenti si legge `persisted()`.
+  - Prova in Chromium headless (Playwright, dev server): seconda scheda con il messaggio di D10 nel riquadro d'errore e senza "Try again"; chiusa la prima e ricaricata la seconda, il catalogo è pronto; Impostazioni mostra lo stato della persistenza (headless: non concessa); nessun errore JS.
 
 ## T13 · Indice del grafo in cache [fatto]
 
