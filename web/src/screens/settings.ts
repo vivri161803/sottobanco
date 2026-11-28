@@ -1,14 +1,16 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
-import { state, type Provider } from "../app/state";
+import { state, privacyState, setLlmSettings, type Provider } from "../app/state";
+import { endpointOf, testConnection } from "../core/llm";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { catalogueFacts, catalogueStatus, checkCatalogueUpdate, onCatalogueChange } from "../app/catalogue";
 
-const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string, string][] = [
-  ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "https://openrouter.ai/api/v1", "openai/gpt-4.1-mini"],
-  ["ollama", "on-device", "Ollama", "A model running on this computer. Nothing leaves.", "http://localhost:11434/v1", "qwen2.5:7b-instruct"],
-  ["webllm", "on-device", "WebLLM", "A small model inside the browser. Slowest; nothing leaves.", "webllm://local", "Llama-3.2-3B-Instruct-q4f16"],
+export const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string][] = [
+  ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "openai/gpt-4.1-mini"],
+  ["ollama", "on-device", "Ollama", "A model running on this computer. Nothing leaves.", "qwen2.5:7b-instruct"],
+  ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. On this computer, nothing leaves.", ""],
+  ["webllm", "on-device", "WebLLM", "A small model inside the browser. Slowest; nothing leaves.", "Llama-3.2-3B-Instruct-q4f16"],
 ];
 
 export function persistenceText(persisted: boolean | null): string {
@@ -18,15 +20,18 @@ export function persistenceText(persisted: boolean | null): string {
 }
 
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
-  let test: "idle" | "ok" | "fail" = "idle";
+  let test: { state: "idle" | "testing" } | { state: "ok"; model: string; ms: number } | { state: "fail"; error: string } = { state: "idle" };
   let checking = false;
   let catNote = "";
   let active = true;
 
   function render() {
     const cur = PROVIDERS.find((p) => p[0] === state.provider);
-    const remote = state.provider === "openrouter"; const none = state.provider === "none";
-    const to = remote ? "OpenRouter" : "This device";
+    const remote = privacyState() === "remote"; const none = state.provider === "none";
+    const to = remote ? (cur?.[2] ?? "The model service") : "This device";
+    const llm = state.llm;
+    const needsKey = state.provider === "openrouter" || state.provider === "openai-compatible";
+    const placeholder = state.provider === "openai-compatible" ? "https://…/v1" : endpointOf({ provider: state.provider, baseUrl: "" });
     const rows: [string, string, string][] = [
       ["Pixie, notes from the graph", "Nothing", "—"],
       ["The bookseller's notes on Pixie", "Titles, authors, short descriptions of the 10 books, your starting books, the claims", none ? "— (no model)" : to],
@@ -50,24 +55,24 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
       </section>
 
       <section id="llm" class="g-section sb-rule-top"><h2 class="t-h2 g-inline"><span class="sb-icon sb-icon--24 sb-icon--tog"></span>Language model</h2>
-        <div class="sb-choice sb-choice--3" role="radiogroup" aria-label="Provider">${PROVIDERS.map(([id, icon, name, desc]) => `
+        <div class="sb-choice sb-choice--4" role="radiogroup" aria-label="Provider">${PROVIDERS.map(([id, icon, name, desc]) => `
           <button class="sb-choice__opt" role="radio" aria-checked="${state.provider === id}" data-provider="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--${icon}"></span>${name}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
         ${none ? `<p class="t-muted">No model is set up: Pixie and the notes from the graph work as usual. <button class="sb-link-btn" data-provider="openrouter">Set one up</button></p>` : `
         <div class="sb-three">
-          <div class="sb-field"><label class="sb-field__label" for="ep">Endpoint</label><input id="ep" class="sb-input t-mono" value="${cur![4]}"></div>
-          ${remote ? `<div class="sb-field"><label class="sb-field__label" for="key">Key · saved only in this browser</label><input id="key" class="sb-input t-mono" type="password" value="sk-or-v1-example"></div>` : "<span></span>"}
-          <div class="sb-field"><label class="sb-field__label" for="model">Model</label><select id="model" class="sb-input"><option>${cur![5]}</option></select></div>
+          <div class="sb-field"><label class="sb-field__label" for="ep">Endpoint</label><input id="ep" class="sb-input t-mono" data-llm-field="baseUrl" value="${esc(llm.baseUrl)}" placeholder="${esc(placeholder)}" autocomplete="off"></div>
+          ${needsKey ? `<div class="sb-field"><label class="sb-field__label" for="key">Key · saved only in this browser</label><input id="key" class="sb-input t-mono" type="password" data-llm-field="apiKey" value="${esc(llm.apiKey)}" autocomplete="off"></div>` : "<span></span>"}
+          <div class="sb-field"><label class="sb-field__label" for="model">Model</label><input id="model" class="sb-input t-mono" data-llm-field="model" value="${esc(llm.model)}" placeholder="${esc(cur?.[4] ?? "")}" autocomplete="off"></div>
         </div>
-        <div class="g-wrap"><button class="sb-btn" data-action="test">Test connection</button>
-          ${test === "ok" ? `<span role="status" class="g-inline t-small"><span class="sb-kind sb-kind--subject" style="background:var(--node-subject)"></span>Connected · ${cur![5]} · ${remote ? "420 ms" : "1.9 s"}</span>` : ""}
-          ${test === "fail" ? `<span role="alert" class="t-small" style="color:var(--accent-strong)">${remote ? "That key isn't valid. Nothing was sent apart from the check itself." : `Nothing is answering on ${cur![4]}. Start it, then test again.`}</span>` : ""}
+        <div class="g-wrap"><button class="sb-btn" data-action="test" ${test.state === "testing" ? "disabled" : ""}>${test.state === "testing" ? "Testing…" : "Test connection"}</button>
+          ${test.state === "ok" ? `<span role="status" class="g-inline t-small"><span class="sb-kind sb-kind--subject" style="background:var(--node-subject)"></span>Connected · ${esc(test.model || "default model")} · ${test.ms} ms</span>` : ""}
+          ${test.state === "fail" ? `<span role="alert" class="t-small" style="color:var(--accent-strong)">${esc(test.error)}</span>` : ""}
           <button class="sb-link-btn" style="color:var(--ink-2)" data-provider="none">Turn the model off</button></div>`}
       </section>
 
       <section id="privacy" class="g-section sb-rule-top"><h2 class="t-h2 g-inline"><span class="sb-icon sb-icon--24 sb-icon--${remote ? "outbound" : "on-device"}"></span>What leaves this device</h2>
-        <p class="t-small t-muted">${remote ? "With OpenRouter, some features send text out of this device. Pixie and the search never do." : "Nothing leaves this device."}</p>
+        <p class="t-small t-muted">${remote ? `With ${esc(to)}, some features send text out of this device. Pixie and the search never do.` : "Nothing leaves this device."}</p>
         <div style="overflow-x:auto"><table class="sb-table"><thead><tr><th scope="col">Feature</th><th scope="col">What leaves</th><th scope="col">To</th></tr></thead>
-        <tbody>${rows.map(([f, what, t]) => `<tr><td>${f}</td><td class="t-muted">${what}</td><td ${t === "OpenRouter" ? 'style="color:var(--accent-strong);font-weight:500"' : ""}>${t}</td></tr>`).join("")}</tbody></table></div>
+        <tbody>${rows.map(([f, what, t]) => `<tr><td>${f}</td><td class="t-muted">${what}</td><td ${remote && t === to ? 'style="color:var(--accent-strong);font-weight:500"' : ""}>${esc(t)}</td></tr>`).join("")}</tbody></table></div>
       </section>
 
       <section id="catalogue" class="g-section sb-rule-top"><h2 class="t-h2">Catalogue</h2>
@@ -85,8 +90,21 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     const seeds = t.closest<HTMLElement>("[data-seeds]")?.dataset.seeds;
     if (seeds) { state.seedsPerSession = Math.min(MAX_SEEDS, Math.max(MIN_SEEDS, state.seedsPerSession + Number(seeds))); params.delete("section"); return render(); }
     const p = t.closest<HTMLElement>("[data-provider]")?.dataset.provider as Provider | undefined;
-    if (p) { state.provider = p; test = "idle"; params.delete("section"); rerenderShell(); return render(); }
-    if (t.closest("[data-action='test']")) { test = test === "ok" ? "fail" : "ok"; params.delete("section"); return render(); }
+    if (p) {
+      if (p !== state.provider) setLlmSettings({ provider: p, baseUrl: "", model: PROVIDERS.find((x) => x[0] === p)?.[4] ?? "", apiKey: "" });
+      test = { state: "idle" }; params.delete("section"); rerenderShell(); return render();
+    }
+    if (t.closest("[data-action='test']")) {
+      params.delete("section");
+      test = { state: "testing" };
+      render();
+      void testConnection(state.llm, (input, init) => fetch(input, init)).then((result) => {
+        if (!active) return;
+        test = result.ok ? { state: "ok", model: result.model, ms: result.ms } : { state: "fail", error: result.error };
+        render();
+      });
+      return;
+    }
     if (t.closest("[data-action='catalogue']")) {
       params.delete("section");
       if (checking) return;
@@ -102,6 +120,12 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
         render();
       });
     }
+  };
+  main.oninput = (e) => {
+    const field = (e.target as HTMLElement).dataset?.llmField as "baseUrl" | "model" | "apiKey" | undefined;
+    if (!field) return;
+    setLlmSettings({ ...state.llm, [field]: (e.target as HTMLInputElement).value.trim() });
+    if (field === "baseUrl") rerenderShell();
   };
   const stop = onCatalogueChange(() => {
     const line = main.querySelector<HTMLElement>("[data-persistence]");

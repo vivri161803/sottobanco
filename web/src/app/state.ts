@@ -2,14 +2,19 @@
 import type { GenreId, PrivacyState } from "../types";
 import { LIBRARY } from "../data/mock";
 import type { LibrarySource } from "../core/userStore";
+import { DEFAULT_LLM_SETTINGS, loadLlmSettings, saveLlmSettings, type LlmProvider, type LlmSettings } from "../core/llm";
 
 export type AlgoChoice = "pixie" | "tog" | "both";
-export type Provider = "openrouter" | "ollama" | "webllm" | "none";
+export type Provider = LlmProvider;
+
+const browserStorage = typeof localStorage === "undefined" ? null : localStorage;
 
 export const state = {
   onboarded: false,                        // first launch + onboarding done
   catalogueReady: false,                   // the snapshot is downloaded and indexed
-  provider: "openrouter" as Provider,      // an OpenRouter key is set up in the demo
+  llm: (browserStorage ? loadLlmSettings(browserStorage) : { ...DEFAULT_LLM_SETTINGS }) as LlmSettings,
+  get provider(): Provider { return this.llm.provider; },
+  set provider(provider: Provider) { setLlmSettings({ ...this.llm, provider }); },
   llmConsented: false,                     // the first-call notice has been accepted
   seedsPerSession: 3,
   languages: ["eng"],
@@ -33,6 +38,28 @@ export const state = {
   removedProfile: new Set<string>(),
 };
 
-export const privacyState = (): PrivacyState =>
-  state.provider === "openrouter" ? "remote" : state.provider === "none" ? "device" : "local-llm";
+export function setLlmSettings(next: LlmSettings): void {
+  state.llm = next;
+  if (browserStorage) saveLlmSettings(browserStorage, next);
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function isLocalUrl(url: string): boolean {
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function privacyState(settings: Pick<LlmSettings, "provider" | "baseUrl"> = state.llm): PrivacyState {
+  switch (settings.provider) {
+    case "openrouter": return "remote";
+    case "openai-compatible": return isLocalUrl(settings.baseUrl) ? "local-llm" : "remote";
+    case "ollama":
+    case "webllm": return "local-llm";
+    default: return "device";
+  }
+}
 export const hasLLM = () => state.provider !== "none";

@@ -890,6 +890,11 @@ Accettazione:
   Registro:
   - base: 221dca1
   - caratterizzazione: `llm.ts` non esiste; Impostazioni e barra laterale sono DOM senza test in Node e T29 ne cambia proprio provider e campi; `persistenceText` e lo stato del catalogo restano fissati dai test di T12 e T25. Nessun test in più.
+  - test congelati: f3a6d93 — web/src/core/llm.test.ts, web/src/app/privacyState.test.ts, web/src/screens/settingsProviders.test.ts (interfacce: `loadLlmSettings`, `saveLlmSettings`, `endpointOf`, `createLlmClient().chatJson`, `testConnection`; `privacyState({provider, baseUrl})`; `PROVIDERS` esportato con 4 voci; `.sb-choice--4`)
+  - D12 (accettata): il test della media query ora riconosce la media query dalla regola a una colonna di `.sb-choice--3`.
+  - esecutore: claude
+  - Scelte: `state.llm` tiene le impostazioni lette da `localStorage` (`sottobanco.llm`) e `state.provider` è un getter/setter su di esse; `setLlmSettings` salva. Un utente nuovo parte da `none` (il prototipo partiva da OpenRouter con una chiave finta). Cambiare provider azzera URL e chiave e propone il modello di default del provider; i campi si salvano a ogni battuta. L'onboarding non precompila più la chiave finta e salva quella inserita. Il test di connessione è vero (`testConnection`). Il dialog del consenso resta com'era (T32).
+  - Prova in Chromium headless (`vite preview`): 4 provider con "Custom endpoint", 4 colonne a 1400 px e 1 a 600 px; URL, modello e chiave del Custom endpoint dopo il ricaricamento ancora lì, in `localStorage` solo `sottobanco.llm`; barra laterale "LLM on · Custom endpoint"; "Test connection" con Ollama senza URL manda `POST http://localhost:11434/v1/chat/completions` in JSON mode senza `Authorization` e, senza Ollama in ascolto, mostra "Nothing is answering on http://localhost:11434/v1."; nessun errore JS.
 
 ## T30 · Errori e nuovi tentativi del client LLM [todo]
 

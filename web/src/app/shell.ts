@@ -14,7 +14,7 @@ const NAV: [NavKey, string, string, string][] = [
 
 function privacyHTML(compact = false) {
   const p = privacyState();
-  const name = { openrouter: "OpenRouter", ollama: "Ollama", webllm: "WebLLM", none: "" }[state.provider];
+  const name = { openrouter: "OpenRouter", ollama: "Ollama", "openai-compatible": "Custom endpoint", webllm: "WebLLM", none: "" }[state.provider];
   const [icon, label] = p === "remote" ? ["outbound", `LLM on · ${name}`] : p === "local-llm" ? ["on-device", `Local LLM · ${name}`] : ["on-device", "Everything on device"];
   const version = catalogueStatus().version;
   return `<a class="sb-privacy ${compact ? "sb-privacy--compact" : ""}" data-state="${p}" href="#/settings?section=privacy" aria-label="Privacy: ${label}. Open privacy settings.">

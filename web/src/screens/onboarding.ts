@@ -1,5 +1,5 @@
 // Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
-import { state, type Provider } from "../app/state";
+import { state, setLlmSettings, type Provider } from "../app/state";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { GENRES, languageOptions } from "../data/genres";
@@ -48,7 +48,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       <table class="sb-outflow"><tbody><tr><th scope="row">Leaves</th><td>the titles of your starting books, the paths in the graph, short descriptions of the candidates</td></tr><tr><th scope="row">Stays here</th><td>your full profile, your history, your library</td></tr></tbody></table>
       <div class="sb-choice sb-choice--3" role="radiogroup" aria-label="Language model">${opts.map(([id, icon, title, desc]) => `
         <button class="sb-choice__opt" role="radio" aria-checked="${choice === id}" data-llm="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--24 sb-icon--${icon}"></span>${title}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
-      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="sk-or-v1-example"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
+      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
   }
 
   function render() {
@@ -75,7 +75,9 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     if (t.closest("[data-action='finish']")) void finish();
   };
   const finish = async () => {
-    state.provider = choice;
+    const key = main.querySelector<HTMLInputElement>("#onb-key")?.value.trim() ?? "";
+    const model = choice === "openrouter" ? "openai/gpt-4.1-mini" : choice === "ollama" ? "qwen2.5:7b-instruct" : "";
+    setLlmSettings({ provider: choice, baseUrl: "", model, apiKey: choice === "openrouter" ? key : "" });
     saveError = null;
     try {
       await finishOnboarding(picked);
