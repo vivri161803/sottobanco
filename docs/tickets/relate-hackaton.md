@@ -1110,7 +1110,7 @@ Accettazione:
   - sha finale: 381deea
   - MINORE: `BeamPath.score` del beam iniziale vale 1 ma non entra più nel calcolo (serve solo a ordinare).
 
-## T37 · ToG: chiusura del run e ripieghi [todo]
+## T37 · ToG: chiusura del run e ripieghi [in-corso]
 
 Tipo: fetta verticale
 Fonte: Agente ToG › Algoritmo (Uscita); Post-filtro comune (punto 4 per ToG); Spiegazione (ToG nella chiamata finale); D15, D18 (meno di k id), D23, D26, D38 (ripiego); casi di Test "ToG" (modalità hard, pool vuoto, ranking fallito, errori con pool, pool vuoto senza Pixie)
@@ -1125,7 +1125,11 @@ Accettazione:
 - T37-A3 — Dato un pool vuoto, quando si chiude il run, allora ToG non ha raccomandazioni e la UI mostra quelle di Pixie con l'avviso "ToG found no books on this graph; showing Pixie instead."; se nella sessione Pixie non aveva girato, l'app lo lancia con lo stesso ingresso.
 - T37-A4 — Data una risposta del ranking con citazioni non valide per un libro, quando si controlla, allora quel libro prende il template.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 4ab1a66
+  - caratterizzazione: `runTog` (T35, T36), `runPipeline` di Pixie, explainer e controlli delle citazioni sono fissati dai test esistenti (`tog.test.ts`, `togScores.test.ts`, `pipeline.test.ts`, `explainer*.test.ts`); nessun test in più.
+  - test congelati: a1b31fe — web/src/core/togClose.test.ts, web/src/app/togSession.test.ts, web/src/lib/togNotice.test.ts (interfacce: `closeTogRun(input, pool, params, runId, ctx)` in `pipeline.ts`, asincrona, fuori da `runTog`; `pixieForEmptyTog(tog, input, sessionRuns, launchPixie)`; `togFallbackNotice(tog, pixie)`). Il cablaggio nel worker, in `runController.startTog` e in `run.ts` non ha test (serve un Worker o un DOM); il lancio di ToG dal bancone resta a T38.
+  - agy: tentativo 1 avviato
 
 ## T38 · ToG passo per passo nella UI [todo]
 
