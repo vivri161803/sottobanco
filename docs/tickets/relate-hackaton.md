@@ -1057,7 +1057,7 @@ Accettazione:
   - sha finale: 9a50d3f
   - MINORE: il separatore di frase spezza anche abbreviazioni come "e.g. " e una prosa tra parentesi (`[a novel]`) non passa il controllo: in entrambi i casi il libro prende il template (prudente, coerente con D23); un libro assente dalla risposta prende il template senza `fallback: true`, mentre un controllo fallito lo segna: non si distinguono i due casi nelle misure di fedeltà. Il test congelato di T33 (`explainerLlm.test.ts`, libro mancante con explanation invariata) fissa questo comportamento.
 
-## T35 · ToG: esplorazione del grafo a meta-hop [in-corso]
+## T35 · ToG: esplorazione del grafo a meta-hop [fatto]
 
 Tipo: fetta verticale
 Fonte: Agente ToG (intro, Da ToG originale, Algoritmo: Ingresso, Ogni meta-hop, Stop), Query Cypher, Chiamate LLM, Costi; Decisioni fissate (Passo di ToG); D11 (Query dal worker), D16, D18; casi di Test "ToG" (|Q| = 3, |Q| = 5, sufficient, id sconosciuto)
@@ -1080,6 +1080,9 @@ Accettazione:
   - agy: conversation ebb329f9-4ce3-43cb-b043-260ef66c0179, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione (`algo/tog.ts`, `core/algoQuery.ts` nuovi; `prompts.ts`, `protocol.ts`, `explainer.ts` per l'opzione `temperature` di `ExplainerClient`, `algo.worker.ts`, `runController.ts`), test congelati invariati, nessun commento, suite verde (vitest 393, build web ok, pytest 146).
   - esecutore: agy (tentativi 1)
   - Scelte: punteggio provvisorio del cammino = prodotto dei punteggi grezzi (T36 lo sostituisce); i prompt di ToG (`togSeedsMessages`, `togBridgesMessages`, `togBooksMessages`) hanno lo stesso schema di D16; eventi `frontier` e `prune` emessi con `ctx.emit` e tipi aggiunti in `AlgoEvent`, senza consumatore per ora (T38).
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: 5aced0c
+  - MINORE: le query in attesa nel worker (`createWorkerQuery`) non hanno timeout e `forwardRelateQuery` non intercetta un'eccezione sincrona di `request`: se il main thread non risponde, `runTog` aspetta per sempre (da valutare con i ripieghi di T37); un errore di Relate o dell'LLM esce da `runTog` senza ripiego (T37); `togBridgesMessages` accetta `memory` ma `tog.ts` non lo passa (T47); i tre prompt di ToG non hanno un test sulla forma D16; gli eventi emessi hanno la forma `{kind, hop, …}`, da adattare agli eventi `viz` in T38.
 
 ## T36 · ToG: punteggi confrontabili tra cammini [todo]
 
