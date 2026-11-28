@@ -104,6 +104,8 @@ export interface WebLlmEngine {
       create(request: LlmRequest): Promise<{ choices: { message: { content: string | null } }[] }>;
     };
   };
+  unload?(): Promise<void>;
+  interruptGenerate?(): void;
 }
 
 export interface LlmClientOptions {
@@ -112,7 +114,25 @@ export interface LlmClientOptions {
   webllm?: (model: string) => Promise<WebLlmEngine>;
 }
 
-const webLlmEngines = new Map<string, Promise<WebLlmEngine>>();
+interface EngineSlot {
+  model: string;
+  create: (model: string) => Promise<WebLlmEngine>;
+  engine: Promise<WebLlmEngine>;
+}
+
+let activeEngine: EngineSlot | null = null;
+
+function engineFor(model: string, create: (model: string) => Promise<WebLlmEngine>): Promise<WebLlmEngine> {
+  const slot = activeEngine;
+  if (slot && slot.model === model && slot.create === create) return slot.engine;
+  const unloadPrevious = slot ? slot.engine.then((old) => old.unload?.(), () => undefined) : Promise.resolve();
+  const next: EngineSlot = { model, create, engine: unloadPrevious.then(() => create(model)) };
+  activeEngine = next;
+  next.engine.catch(() => {
+    if (activeEngine === next) activeEngine = null;
+  });
+  return next.engine;
+}
 
 async function loadWebLlmEngine(model: string): Promise<WebLlmEngine> {
   const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
@@ -138,17 +158,7 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
   const sleep = options.sleep ?? defaultSleep;
   const timeoutMs = options.timeoutMs ?? LLM_TIMEOUT_MS;
   let calls = 0;
-  const engines = new Map<string, Promise<WebLlmEngine>>();
-  const engineFor = (model: string): Promise<WebLlmEngine> => {
-    const cache = options.webllm ? engines : webLlmEngines;
-    let engine = cache.get(model);
-    if (!engine) {
-      engine = (options.webllm ?? loadWebLlmEngine)(model);
-      engine.catch(() => cache.delete(model));
-      cache.set(model, engine);
-    }
-    return engine;
-  };
+  const createEngine = options.webllm ?? loadWebLlmEngine;
 
   function parseContent(content: unknown): unknown {
     if (typeof content !== "string") throw new RetryableError(new SyntaxError("The model service sent no answer."));
@@ -161,9 +171,20 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
 
   async function attemptLocal(request: LlmRequest): Promise<unknown> {
     calls++;
-    const engine = await engineFor(settings.model);
-    const reply = await engine.chat.completions.create(request);
-    return parseContent(reply.choices?.[0]?.message?.content);
+    const engine = await engineFor(settings.model, createEngine);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        engine.interruptGenerate?.();
+        reject(new RetryableError(new Error(`The local model did not answer within ${Math.round(timeoutMs / 1000)} seconds.`)));
+      }, timeoutMs);
+    });
+    try {
+      const reply = await Promise.race([engine.chat.completions.create(request), timeout]);
+      return parseContent(reply.choices?.[0]?.message?.content);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function attempt(request: LlmRequest): Promise<unknown> {

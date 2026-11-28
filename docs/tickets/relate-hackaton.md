@@ -951,6 +951,8 @@ Accettazione:
   - esecutore: claude
   - Dipendenza `@mlc-ai/web-llm` ^0.2.89 (D14), caricata solo al primo uso con un import dinamico (chunk a parte nella build). Con WebLLM `chatJson` chiama `engine.chat.completions.create` con la stessa richiesta degli altri provider (messaggi, temperatura, `max_tokens`, JSON mode), mai `fetch`; stessi nuovi tentativi per contenuto non JSON, stesso scarto degli id, `calls` incluso; un motore per modello. In Impostazioni WebLLM ha solo il campo del modello (default provvisorio `Qwen2.5-1.5B-Instruct-q4f16_1-MLC`, da confermare con T31-A3) e "Test connection" carica il modello.
   - Prova in Chromium headless (`vite preview`): barra laterale "Local LLM · WebLLM"; senza WebGPU "Test connection" dice "WebLLM could not start in this browser: Unable to find a compatible GPU…"; le sole richieste esterne sono i file del modello (Hugging Face, GitHub di mlc-ai), nessuna verso un endpoint LLM; nessun errore JS.
+  - review: correttezza con 2 IMPORTANTE (nessun timeout sulla generazione WebLLM; un motore per ogni modello provato senza `unload`, rischio di esaurire la memoria GPU); conformità con 1 IMPORTANTE (lo stesso timeout, deviazione da D15 non dichiarata).
+  - fix(T31): timeout di 30 s sulla sola generazione (il caricamento dei pesi resta fuori), con `interruptGenerate` e un nuovo tentativo come per gli altri provider; un solo motore attivo per tutta la pagina: cambiando modello si fa `unload` del precedente. Test nuovo `web/src/core/llmWebllmLimits.test.ts`.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [todo]
 
