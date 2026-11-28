@@ -364,7 +364,7 @@ Accettazione:
   - MINORE: un errore di Relate diverso dal pacchetto mancante (disco pieno, query) fa fallire la build; il `.rl` si scrive durante la scelta della finestra, prima dei file di valutazione, quindi un errore successivo lascia un `.rl` senza snapshot completo; senza strumento nativo un `.rl` vecchio della stessa versione resta in `--rl-out`; nessun test controlla il nome `work_emb` dell'indice vettoriale.
   - Decisione dell'autore (2026-11-28): approvate in anticipo le decisioni consigliate da me che non sono di design (es. correzioni ovvie ai test), mentre è assente.
 
-## T12 · Avvio robusto: schede, import interrotto, rete assente [todo]
+## T12 · Avvio robusto: schede, import interrotto, rete assente [in-corso]
 
 Tipo: fetta verticale
 Fonte: Build e consegna (Primo avvio, Nuova versione: `CatalogVersion` per ultimo); D10 (due schede), D24 (controllo all'avvio), D27, D29; casi di Test "Schede" (seconda scheda)
@@ -379,7 +379,9 @@ Accettazione:
 - T12-A3 — Dato un catalogo già caricato e la rete assente, quando si riapre l'app, allora parte con la versione già caricata, senza errori.
 - T12-A4 — Dato il primo avvio, quando l'import finisce, allora l'app ha chiesto lo storage persistente e le Impostazioni mostrano se Chrome l'ha concesso.
   Fuori scope: aggiornamento a una nuova versione (T44).
-  Registro: —
+  Registro:
+  - base: f39bb05
+  - caratterizzazione: il comportamento che T12 non deve cambiare (scelta tra import e versione salvata in `syncCatalogue`, import dello snapshot) è fissato dai test congelati di T1 (`web/src/app/catalogue.test.ts`, `web/src/core/relateImport.test.ts`); il riquadro d'errore generico della schermata di benvenuto lo fissano i test di T12 (titolo, testo e "Try again" invariati).
 
 ## T13 · Indice del grafo in cache [fatto]
 
