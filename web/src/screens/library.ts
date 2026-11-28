@@ -16,7 +16,7 @@ const ORIGIN: Record<LibrarySource, string> = {
 };
 
 export function mountLibrary(main: HTMLElement) {
-  let q = ""; let sort: Sort = "recent";
+  let q = ""; let sort: Sort = "recent"; let saveError: string | null = null;
   const filt = (ids: string[]) => {
     const s = q.trim().toLowerCase();
     const list = ids.filter((id) => { const b = bookById(id); return !s || b.title.toLowerCase().includes(s) || b.authors.some((a) => authorName(a).toLowerCase().includes(s)); });
@@ -59,6 +59,7 @@ export function mountLibrary(main: HTMLElement) {
           <div class="sb-field"><label class="sb-field__label" for="lib-q">Search your library</label><input id="lib-q" class="sb-input" placeholder="Title or author" value="${esc(q)}" autocomplete="off"></div>
           <div class="sb-field"><label class="sb-field__label" for="lib-sort">Sort by</label><select id="lib-sort" class="sb-input">${(["recent", "title", "author"] as Sort[]).map((s) => `<option value="${s}" ${s === sort ? "selected" : ""}>${{ recent: "Recently added", title: "Title", author: "Author" }[s]}</option>`).join("")}</select></div>
         </div></header>
+      ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(saveError)}</span></p>` : ""}
       ${nothing ? `<div class="sb-empty"><span class="sb-icon sb-icon--64 sb-icon--stamp sb-empty__glyph"></span><h2 class="t-h3">The shelf is empty</h2><p class="t-muted">Books you liked end up here. You'll need them to start from your own books.</p><a class="sb-btn sb-btn--primary" href="#/new"><span class="sb-icon sb-icon--add-book"></span>Add a book</a></div>` : `
       ${section("In your pool", "stamp", "The books you start from when you pick «From my books».", filtLibrary([...state.library]), "pool", "Your pool is empty. Add books you liked to start from them.")}
       ${section("Liked", "add-book", "Marked «I like it» in a session; they also join your pool.", filt([...state.liked]), "liked", "Nothing here yet.")}
@@ -69,7 +70,13 @@ export function mountLibrary(main: HTMLElement) {
     const t = e.target as HTMLElement;
     const use = t.closest<HTMLElement>("[data-use]")?.dataset.use;
     if (use) { const c = state.counter; c.mode = "mine"; if (!c.mineSeeds.includes(use)) c.mineSeeds = [use, ...c.mineSeeds].slice(0, 10); location.hash = "#/new"; return; }
-    const drop = t.closest<HTMLElement>("[data-drop]")?.dataset.drop; if (drop) { void removeFromLibrary(drop).then(render); return; }
+    const drop = t.closest<HTMLElement>("[data-drop]")?.dataset.drop; if (drop) {
+      saveError = null;
+      void removeFromLibrary(drop)
+        .catch((error: unknown) => { saveError = `The book could not be removed: ${error instanceof Error ? error.message : String(error)}`; })
+        .then(render);
+      return;
+    }
     const restore = t.closest<HTMLElement>("[data-restore]")?.dataset.restore; if (restore) { state.excluded.delete(restore); return render(); }
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "lib-q") { q = t.value; render(); const el = main.querySelector<HTMLInputElement>("#lib-q")!; el.focus(); el.setSelectionRange(q.length, q.length); } };

@@ -18,9 +18,23 @@ export function hydrateState(data: UserData | null): void {
 
 export async function loadUser(): Promise<void> {
   hydrateState(await userStore().load());
+  if (!state.library.length) state.onboarded = false;
+}
+
+export async function finishOnboarding(picked: string[]): Promise<void> {
+  state.onboarded = true;
+  try {
+    await saveProfile();
+    for (const key of state.library.filter((k) => !picked.includes(k))) await removeFromLibrary(key);
+    for (const key of picked) await addToLibrary(key, "onboarding");
+  } catch (error) {
+    state.onboarded = false;
+    throw error;
+  }
 }
 
 export async function saveProfile(): Promise<void> {
+  if (!state.onboarded) return;
   await userStore().saveProfile({
     languages: state.languages,
     language_mode: state.languagesStrict ? "hard" : "soft",

@@ -60,7 +60,11 @@ window.addEventListener("hashchange", route);
 async function start() {
   await startCatalogue();
   if (!catalogueStatus().ready) return;
-  await loadUser();
+  try {
+    await loadUser();
+  } catch {
+    state.onboarded = false;
+  }
   if (state.onboarded && ["", "#/welcome", "#/onboarding"].includes(location.hash.split("?")[0])) location.replace("#/new");
   else route();
 }

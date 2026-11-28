@@ -1,6 +1,6 @@
 // Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
 import { state, type Provider } from "../app/state";
-import { addToLibrary, removeFromLibrary, saveProfile } from "../app/userState";
+import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { GENRES } from "../data/genres";
 import type { GenreId } from "../types";
@@ -17,6 +17,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let results: BookView[] = [];
   let searchSeq = 0;
   let choice: Provider = "openrouter";
+  let saveError: string | null = null;
 
   const chip = (on: boolean, attrs: string, label: string, extra = "") => `<button class="sb-chip sb-chip--lg" aria-pressed="${on}" ${attrs}>${extra}${label}</button>`;
 
@@ -59,6 +60,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       <header class="g-between" style="align-items:center"><span class="sb-brand"><span class="sb-icon sb-icon--logo"></span><span class="sb-brand__name">Sottobanco</span></span><span class="sc t-faint">Step ${step} of 4</span></header>
       <div class="sb-steps" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${step}">${[1, 2, 3, 4].map((i) => `<span ${i <= step ? 'class="on"' : ""}></span>`).join("")}</div>
       <section class="sb-onb__body">${stepHTML()}</section>
+      ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">Your choices could not be saved: ${esc(saveError)} Try again.</span></p>` : ""}
       <footer class="sb-onb__foot">${step > 1 ? `<button class="sb-btn sb-btn--quiet" data-nav="-1">Back</button>` : "<span></span>"}
         ${step < 4 ? `<button class="sb-btn sb-btn--primary sb-btn--lg" data-nav="1" ${blocked ? "disabled" : ""}>Next</button>` : `<button class="sb-btn sb-btn--primary sb-btn--lg" data-action="finish">${choice === "none" ? "Start without a model" : "Start"}</button>`}</footer>
     </div>`;
@@ -76,10 +78,14 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   };
   const finish = async () => {
     state.provider = choice;
-    await saveProfile();
-    for (const key of state.library.filter((k) => !picked.includes(k))) await removeFromLibrary(key);
-    for (const key of picked) await addToLibrary(key, "onboarding");
-    state.onboarded = true;
+    saveError = null;
+    try {
+      await finishOnboarding(picked);
+    } catch (error) {
+      saveError = error instanceof Error ? error.message : String(error);
+      render();
+      return;
+    }
     location.hash = "#/new";
   };
   const renderKeepingFocus = () => {

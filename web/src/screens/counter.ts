@@ -152,7 +152,13 @@ export function mountCounter(main: HTMLElement) {
     const rm = t.closest<HTMLElement>("[data-remove]")?.dataset.remove;
     if (rm) { if (s.mode === "mood") s.moodSeeds = s.moodSeeds.filter((x) => x !== rm); else s.mineSeeds = s.mineSeeds.filter((x) => x !== rm); return render(); }
     const add = t.closest<HTMLElement>("[data-add]")?.dataset.add;
-    if (add) { void addToLibrary(add, "search").then(renderKeepingFocus); return; }
+    if (add) {
+      runError = null;
+      void addToLibrary(add, "search")
+        .catch((error: unknown) => { runError = `The book could not be added: ${error instanceof Error ? error.message : String(error)}`; })
+        .then(renderKeepingFocus);
+      return;
+    }
     const use = t.closest<HTMLElement>("[data-use]")?.dataset.use;
     if (use && s.mineSeeds.length < MAX_SEEDS) { s.mineSeeds = [...s.mineSeeds, use]; return render(); }
     if (t.closest("[data-action='reset']")) { s.moodSeeds = ["OL1013W", "OL1001W", "OL1004W", "OL1024W", "OL1009W"]; return render(); }
