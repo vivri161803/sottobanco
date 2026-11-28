@@ -1136,6 +1136,8 @@ Accettazione:
   - review: correttezza con 1 IMPORTANTE (se il Pixie di ripiego fallisce, il run di ToG va perso e la UI mostra un errore); conformità con 2 IMPORTANTE (lo stesso; gli errori dell'LLM nell'esplorazione non hanno test e, contro D15, dopo un errore la chiusura fa comunque la chiamata finale invece di chiudere con il template).
   - test nuovo per il giro di fix: 780446e — web/src/algo/togErrors.test.ts (interfacce: `ToGContext.onLlmError`, `TogCloseContext.llmFailed`), rosso prima del fix.
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
+  - agy: status SUCCESS, esito FATTO; verificato da me: nessun commit di Antigravity, solo `tog.ts`, `pipeline.ts`, `runController.ts`, `run.ts`, `algo.worker.ts`, test congelati invariati, nessun commento, suite verde (vitest 433, build web ok, pytest 146).
+  - fix(T37): il ripiego su Pixie è isolato (se fallisce, il run di ToG resta e la UI mostra lo stato vuoto); `runTog` segnala gli errori dell'LLM con `onLlmError` e il worker chiude con `llmFailed: true`: niente chiamata finale, pool in ordine di punteggio con il template e `fallback: true` (D15); la barra di replay compare solo per un run di Pixie.
 
 ## T38 · ToG passo per passo nella UI [todo]
 
