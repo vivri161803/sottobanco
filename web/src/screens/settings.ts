@@ -1,6 +1,6 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
-import { state, privacyState, setLlmSettings, type Provider } from "../app/state";
-import { endpointOf, testConnection, type LlmSettings } from "../core/llm";
+import { state, privacyState, setLlmSettings, switchProvider, type Provider } from "../app/state";
+import { endpointOf, testConnection } from "../core/llm";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
@@ -17,19 +17,6 @@ export function persistenceText(persisted: boolean | null): string {
   if (persisted === true) return "Chrome keeps Sottobanco's data on this device, even when space runs low.";
   if (persisted === false) return "Chrome has not made storage persistent: it may clear Sottobanco's data if the disk fills up.";
   return "Checking whether Chrome keeps Sottobanco's data…";
-}
-
-const remembered = new Map<Provider, LlmSettings>();
-
-function switchProvider(next: Provider): LlmSettings {
-  const current = state.llm;
-  if (current.provider !== "none") remembered.set(current.provider, current);
-  if (next === "none") return { ...current, provider: "none" };
-  const back = remembered.get(next);
-  if (back) return { ...back, provider: next };
-  const lastReal = [...remembered.keys()].pop();
-  if (current.provider === "none" && lastReal === next) return { ...current, provider: next };
-  return { provider: next, baseUrl: "", model: PROVIDERS.find((x) => x[0] === next)?.[4] ?? "", apiKey: "" };
 }
 
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
@@ -104,7 +91,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     if (seeds) { state.seedsPerSession = Math.min(MAX_SEEDS, Math.max(MIN_SEEDS, state.seedsPerSession + Number(seeds))); params.delete("section"); return render(); }
     const p = t.closest<HTMLElement>("[data-provider]")?.dataset.provider as Provider | undefined;
     if (p) {
-      if (p !== state.provider) setLlmSettings(switchProvider(p));
+      if (p !== state.provider) setLlmSettings(switchProvider(state.llm, p, (x) => PROVIDERS.find((row) => row[0] === x)?.[4] ?? ""));
       test = { state: "idle" }; params.delete("section"); rerenderShell(); return render();
     }
     if (t.closest("[data-action='test']")) {
