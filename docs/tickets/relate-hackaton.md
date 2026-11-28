@@ -1103,6 +1103,9 @@ Accettazione:
   - caratterizzazione: esplorazione, chiamate, `seen`, stop e scarto degli id di `runTog` sono fissati dai test di T35 (`web/src/algo/tog.test.ts`); nessun test in più.
   - test congelati: 109a6b4 — web/src/algo/togScores.test.ts (interfacce: `rescaleScores(scores, sent)`, `pathScore(rescaled)`; i due test di A3 su `runTog` erano già verdi: non regressione)
   - agy: tentativo 1 avviato
+  - agy: conversation 1dcaa4f4-abb5-4c27-9301-946ddd2263ba, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/algo/tog.ts`, test congelato invariato, nessun commento, suite verde (vitest 405, build web ok, pytest 146).
+  - esecutore: agy (tentativi 1)
+  - Scelte: ogni cammino tiene la lista dei punteggi riscalati di ponti e libri; per i ponti la riscalatura usa il numero di ponti offerti e si fa prima di tenere i primi N; un punteggio non positivo o mancante dà 0 e il cammino cade.
 
 ## T37 · ToG: chiusura del run e ripieghi [todo]
 
