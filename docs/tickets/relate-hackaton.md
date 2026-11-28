@@ -498,6 +498,9 @@ Accettazione:
   - base: 5df8ae0
   - caratterizzazione: pesi di Pixie, post-filtro e generi sono fissati dai test congelati di T1, T15 e T18 (`web/src/algo/pixie.test.ts`, `web/src/core/postfilter.test.ts`, `postfilterRange.test.ts`, `pipeline.test.ts`); nessun test in più.
   - Nota del master: oggi `counter.ts` passa `languages: []` e `genres: []` alla sessione, quindi le preferenze non arrivano a Pixie; T16 le collega (file non elencato in "Codice esistente toccato", ma necessario all'obiettivo).
+  - test congelati: 090837a — web/src/algo/pixieWeights.test.ts, web/src/core/postfilterHard.test.ts, web/src/data/genres.test.ts, web/src/app/stateDefaults.test.ts (interfacce: `bookWeight`, `chooseBook`, `PixieContext.attributes`; `language_mode`/`languages`/`languagesOf` del post-filtro; `LANGS`, `langName`, `langLabel`, `languageOptions`; `seedsPerSession` 3)
+  - Non coperti dai test automatici: i chip di onboarding e Profilo e la UI delle Impostazioni (DOM).
+  - agy: tentativo 1 avviato
 
 ## T17 · Libreria e profilo salvati in Relate [fatto]
 
