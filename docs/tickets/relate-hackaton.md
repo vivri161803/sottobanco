@@ -1030,7 +1030,7 @@ Accettazione:
   - sha finale: cc50257
   - MINORE: una parentesi qualsiasi nella prosa dell'LLM viene spezzata (`[a novel]` → `[a][novel]`); con "Both" la riga "Leaves" del dialog descrive solo ToG; con WebLLM il motore dell'explainer si carica nel worker degli algoritmi, separato da quello del test di connessione (memoria GPU doppia se restano entrambi); `via` non va nel prompt (la tabella "Cosa esce dal dispositivo" e il ticket non lo elencano, il punto 1 di Spiegazione sì); il cablaggio worker → `explainWithLlm` non ha test; il test congelato non verifica i titoli dei seed né il blurb nel prompt.
 
-## T34 · Controllo delle citazioni [in-corso]
+## T34 · Controllo delle citazioni [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (Controlli); D15 (explainer), D23 (Controllo, Frasi); casi di Test "`explainer`" (frase senza id, prova di un altro libro, libro mancante), "`llm`" (due errori di rete)
@@ -1050,6 +1050,12 @@ Accettazione:
   - caratterizzazione: la risposta a lotti, il rinomino degli id, il ripiego su errore e i richiami con più id sono fissati dai test di T33 (`web/src/core/explainerLlm.test.ts`, `explainerCitations.test.ts`); nessun test in più.
   - test congelati: c7636e3 — web/src/core/explainerChecks.test.ts (A3 e A4 già verdi: non regressione; il test di A4 usa `createLlmClient` con due errori di rete)
   - agy: tentativo 1 avviato
+  - agy: conversation 1f2fc4b1-0e0d-4913-a625-77db496c00b1, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/core/explainer.ts`, test congelato invariato, nessun commento, suite verde (vitest 372, build web ok, pytest 146).
+  - esecutore: agy (tentativi 1)
+  - Scelte: ogni id di `cited` e di ogni richiamo nel testo deve essere un'affermazione di quel libro; le frasi si separano con `(?<=[.!?])\s+` dopo aver spostato prima della punteggiatura i richiami che la seguono; un controllo fallito dà il template con `fallback: true`; un libro mancante resta template senza `fallback` (come in T33).
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: 9a50d3f
+  - MINORE: il separatore di frase spezza anche abbreviazioni come "e.g. " e una prosa tra parentesi (`[a novel]`) non passa il controllo: in entrambi i casi il libro prende il template (prudente, coerente con D23); un libro assente dalla risposta prende il template senza `fallback: true`, mentre un controllo fallito lo segna: non si distinguono i due casi nelle misure di fedeltà. Il test congelato di T33 (`explainerLlm.test.ts`, libro mancante con explanation invariata) fissa questo comportamento.
 
 ## T35 · ToG: esplorazione del grafo a meta-hop [todo]
 
