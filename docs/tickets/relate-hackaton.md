@@ -947,6 +947,10 @@ Accettazione:
   Registro:
   - base: 795e691
   - caratterizzazione: il client HTTP (OpenRouter, Ollama, Custom endpoint), i nuovi tentativi e lo stato privacy sono fissati dai test di T29 e T30; nessun test in più.
+  - test congelati: d87c102 — web/src/core/llmWebllm.test.ts (interfacce: `WebLlmEngine`, opzione `webllm` di `createLlmClient`, quarto argomento di `testConnection`)
+  - esecutore: claude
+  - Dipendenza `@mlc-ai/web-llm` ^0.2.89 (D14), caricata solo al primo uso con un import dinamico (chunk a parte nella build). Con WebLLM `chatJson` chiama `engine.chat.completions.create` con la stessa richiesta degli altri provider (messaggi, temperatura, `max_tokens`, JSON mode), mai `fetch`; stessi nuovi tentativi per contenuto non JSON, stesso scarto degli id, `calls` incluso; un motore per modello. In Impostazioni WebLLM ha solo il campo del modello (default provvisorio `Qwen2.5-1.5B-Instruct-q4f16_1-MLC`, da confermare con T31-A3) e "Test connection" carica il modello.
+  - Prova in Chromium headless (`vite preview`): barra laterale "Local LLM · WebLLM"; senza WebGPU "Test connection" dice "WebLLM could not start in this browser: Unable to find a compatible GPU…"; le sole richieste esterne sono i file del modello (Hugging Face, GitHub di mlc-ai), nessuna verso un endpoint LLM; nessun errore JS.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [todo]
 

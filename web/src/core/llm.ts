@@ -91,9 +91,32 @@ export const LLM_TIMEOUT_MS = 30_000;
 export const LLM_MAX_TOKENS = 1500;
 const DEFAULT_RETRY_AFTER_MS = 2000;
 
+export interface LlmRequest {
+  messages: LlmMessage[];
+  temperature: number;
+  max_tokens: number;
+  response_format: { type: "json_object" };
+}
+
+export interface WebLlmEngine {
+  chat: {
+    completions: {
+      create(request: LlmRequest): Promise<{ choices: { message: { content: string | null } }[] }>;
+    };
+  };
+}
+
 export interface LlmClientOptions {
   sleep?: (ms: number) => Promise<void>;
   timeoutMs?: number;
+  webllm?: (model: string) => Promise<WebLlmEngine>;
+}
+
+const webLlmEngines = new Map<string, Promise<WebLlmEngine>>();
+
+async function loadWebLlmEngine(model: string): Promise<WebLlmEngine> {
+  const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
+  return (await CreateMLCEngine(model)) as unknown as WebLlmEngine;
 }
 
 class RetryableError extends Error {
@@ -115,8 +138,37 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
   const sleep = options.sleep ?? defaultSleep;
   const timeoutMs = options.timeoutMs ?? LLM_TIMEOUT_MS;
   let calls = 0;
+  const engines = new Map<string, Promise<WebLlmEngine>>();
+  const engineFor = (model: string): Promise<WebLlmEngine> => {
+    const cache = options.webllm ? engines : webLlmEngines;
+    let engine = cache.get(model);
+    if (!engine) {
+      engine = (options.webllm ?? loadWebLlmEngine)(model);
+      engine.catch(() => cache.delete(model));
+      cache.set(model, engine);
+    }
+    return engine;
+  };
 
-  async function attempt(body: string): Promise<unknown> {
+  function parseContent(content: unknown): unknown {
+    if (typeof content !== "string") throw new RetryableError(new SyntaxError("The model service sent no answer."));
+    try {
+      return JSON.parse(content);
+    } catch (error) {
+      throw new RetryableError(error);
+    }
+  }
+
+  async function attemptLocal(request: LlmRequest): Promise<unknown> {
+    calls++;
+    const engine = await engineFor(settings.model);
+    const reply = await engine.chat.completions.create(request);
+    return parseContent(reply.choices?.[0]?.message?.content);
+  }
+
+  async function attempt(request: LlmRequest): Promise<unknown> {
+    if (settings.provider === "webllm") return attemptLocal(request);
+    const body = JSON.stringify({ model: settings.model, ...request });
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`;
     const controller = new AbortController();
@@ -133,13 +185,7 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
       if (response.status >= 500) throw new RetryableError(new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`));
       if (!response.ok) throw new LlmHttpError(response.status, `The model service answered HTTP ${response.status}.`);
       const payload = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
-      const content = payload.choices?.[0]?.message?.content;
-      if (typeof content !== "string") throw new RetryableError(new SyntaxError("The model service sent no answer."));
-      try {
-        return JSON.parse(content);
-      } catch (error) {
-        throw new RetryableError(error);
-      }
+      return parseContent(payload.choices?.[0]?.message?.content);
     } finally {
       clearTimeout(timer);
     }
@@ -150,14 +196,15 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
       return calls;
     },
     async chatJson(messages: LlmMessage[], opts: { candidates?: readonly string[]; temperature?: number } = {}): Promise<unknown> {
-      if (!hasHttpEndpoint(settings)) throw new LlmEndpointError("Set the endpoint URL first: it must start with http:// or https://.");
-      const body = JSON.stringify({
-        model: settings.model,
+      if (settings.provider !== "webllm" && !hasHttpEndpoint(settings)) {
+        throw new LlmEndpointError("Set the endpoint URL first: it must start with http:// or https://.");
+      }
+      const body: LlmRequest = {
         messages,
         temperature: opts.temperature ?? 0,
         max_tokens: LLM_MAX_TOKENS,
         response_format: { type: "json_object" },
-      });
+      };
       let parsed: unknown;
       try {
         parsed = await attempt(body);
@@ -181,16 +228,20 @@ export async function testConnection(
   settings: LlmSettings,
   fetchFn: typeof fetch,
   now: () => number = () => Date.now(),
+  options: LlmClientOptions = {},
 ): Promise<{ ok: true; model: string; ms: number } | { ok: false; error: string }> {
   const started = now();
   try {
-    await createLlmClient(settings, fetchFn).chatJson([
+    await createLlmClient(settings, fetchFn, options).chatJson([
       { role: "system", content: 'Reply with the JSON object {"ok": true} and nothing else.' },
       { role: "user", content: "ping" },
     ]);
     return { ok: true, model: settings.model, ms: Math.round(now() - started) };
   } catch (error) {
     if (error instanceof LlmHttpError || error instanceof LlmEndpointError) return { ok: false, error: error.message };
+    if (settings.provider === "webllm" && !(error instanceof SyntaxError)) {
+      return { ok: false, error: `WebLLM could not start in this browser: ${error instanceof Error ? error.message : String(error)}` };
+    }
     if (error instanceof SyntaxError) return { ok: false, error: "The model service did not answer in JSON." };
     return { ok: false, error: `Nothing is answering on ${endpointOf(settings) || "this endpoint"}.` };
   }
