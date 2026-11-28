@@ -983,7 +983,7 @@ Accettazione:
   - sha finale: 82836b6
   - MINORE: la barra sotto gli algoritmi dice ancora "everything on this device" con Pixie e un provider remoto (da sistemare con T33, quando Pixie chiamerà l'LLM); la riga "Leaves" del dialog è quella di ToG anche per le note di Pixie; in Impostazioni non c'è un pulsante per ritirare il consenso, che il dialog promette; il consenso dipende dal provider e non dall'URL, quindi due endpoint remoti diversi non riaprono il dialog (conforme a D35: eventuale cambio di design lasciato all'autore); `CONSENT_NOTE` è verificato solo per la parola "provider" e il cablaggio del dialog non ha test DOM.
 
-## T33 · Spiegazioni LLM per Pixie [in-corso]
+## T33 · Spiegazioni LLM per Pixie [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (LLM); Architettura › Sicurezza; Cosa esce dal dispositivo (Explainer LLM); D16, D23 (Risposta, Id); caso di Test "`explainer`" (sessione per gusto)
@@ -1008,6 +1008,9 @@ Accettazione:
   - Prova in Chromium headless (`vite preview`, catalogo reale, finto endpoint OpenAI-compatibile su `http://localhost:8099/v1` che risponde con `<b>Bold</b> pick for you [r<rank>c1].`): endpoint locale, quindi nessun dialog; una richiesta con `max_tokens` 1.500, `system` + `user` e i libri nel blocco `<data>`; il consiglio selezionato ha il badge "the bookseller's note · LLM", l'HTML appare come testo e il richiamo è un pulsante; nessun errore JS.
   - review: correttezza con 2 IMPORTANTE (un richiamo con più id, `[c1, c2]`, non diventava cliccabile; la barra del bancone diceva "everything on this device" anche con Pixie e un provider remoto, rimandato da T32); conformità OK (solo MINORE).
   - fix(T33): ogni id del richiamo va nella sua parentesi (`[r2c1, r2c2]` → `[c1][c2]`) e il prompt lo chiede così; la barra del bancone e la riga "Leaves" del dialog seguono `runUsesLlm` e `privacyState` e dicono cosa esce per Pixie e per ToG; D11 (campo `llm` del messaggio `run`) e D38 (explainer LLM nel worker dopo `runPipeline`) aggiornati nel design doc. Test nuovo `web/src/core/explainerCitations.test.ts`.
+  - verifica del fix: OK (revisore di correttezza).
+  - sha finale: cc50257
+  - MINORE: una parentesi qualsiasi nella prosa dell'LLM viene spezzata (`[a novel]` → `[a][novel]`); con "Both" la riga "Leaves" del dialog descrive solo ToG; con WebLLM il motore dell'explainer si carica nel worker degli algoritmi, separato da quello del test di connessione (memoria GPU doppia se restano entrambi); `via` non va nel prompt (la tabella "Cosa esce dal dispositivo" e il ticket non lo elencano, il punto 1 di Spiegazione sì); il cablaggio worker → `explainWithLlm` non ha test; il test congelato non verifica i titoli dei seed né il blurb nel prompt.
 
 ## T34 · Controllo delle citazioni [todo]
 
