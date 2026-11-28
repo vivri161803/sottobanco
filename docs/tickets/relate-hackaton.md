@@ -1084,7 +1084,7 @@ Accettazione:
   - sha finale: 5aced0c
   - MINORE: le query in attesa nel worker (`createWorkerQuery`) non hanno timeout e `forwardRelateQuery` non intercetta un'eccezione sincrona di `request`: se il main thread non risponde, `runTog` aspetta per sempre (da valutare con i ripieghi di T37); un errore di Relate o dell'LLM esce da `runTog` senza ripiego (T37); `togBridgesMessages` accetta `memory` ma `tog.ts` non lo passa (T47); i tre prompt di ToG non hanno un test sulla forma D16; gli eventi emessi hanno la forma `{kind, hop, …}`, da adattare agli eventi `viz` in T38.
 
-## T36 · ToG: punteggi confrontabili tra cammini [in-corso]
+## T36 · ToG: punteggi confrontabili tra cammini [fatto]
 
 Tipo: fetta verticale
 Fonte: Agente ToG › Algoritmo (Perché la media geometrica), Chiamate LLM (riscalatura); Interfaccia degli algoritmi (`Candidate` di ToG); D18; casi di Test "ToG" (media geometrica, riscalatura)
@@ -1106,6 +1106,9 @@ Accettazione:
   - agy: conversation 1dcaa4f4-abb5-4c27-9301-946ddd2263ba, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `web/src/algo/tog.ts`, test congelato invariato, nessun commento, suite verde (vitest 405, build web ok, pytest 146).
   - esecutore: agy (tentativi 1)
   - Scelte: ogni cammino tiene la lista dei punteggi riscalati di ponti e libri; per i ponti la riscalatura usa il numero di ponti offerti e si fa prima di tenere i primi N; un punteggio non positivo o mancante dà 0 e il cammino cade.
+  - review: correttezza OK, conformità OK.
+  - sha finale: 381deea
+  - MINORE: `BeamPath.score` del beam iniziale vale 1 ma non entra più nel calcolo (serve solo a ordinare).
 
 ## T37 · ToG: chiusura del run e ripieghi [todo]
 
