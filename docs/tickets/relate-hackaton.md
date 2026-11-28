@@ -1030,7 +1030,7 @@ Accettazione:
   - sha finale: cc50257
   - MINORE: una parentesi qualsiasi nella prosa dell'LLM viene spezzata (`[a novel]` → `[a][novel]`); con "Both" la riga "Leaves" del dialog descrive solo ToG; con WebLLM il motore dell'explainer si carica nel worker degli algoritmi, separato da quello del test di connessione (memoria GPU doppia se restano entrambi); `via` non va nel prompt (la tabella "Cosa esce dal dispositivo" e il ticket non lo elencano, il punto 1 di Spiegazione sì); il cablaggio worker → `explainWithLlm` non ha test; il test congelato non verifica i titoli dei seed né il blurb nel prompt.
 
-## T34 · Controllo delle citazioni [todo]
+## T34 · Controllo delle citazioni [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Spiegazione (Controlli); D15 (explainer), D23 (Controllo, Frasi); casi di Test "`explainer`" (frase senza id, prova di un altro libro, libro mancante), "`llm`" (due errori di rete)
@@ -1045,7 +1045,11 @@ Accettazione:
 - T34-A3 — Data una risposta senza uno dei libri, quando si controlla, allora quel libro ha il template e gli altri la spiegazione LLM.
 - T34-A4 — Dati due errori di rete di fila, quando si chiude il run, allora tutti i libri hanno il template, segnato come ripiego, e il run conta 2 chiamate.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 9bfbd20
+  - caratterizzazione: la risposta a lotti, il rinomino degli id, il ripiego su errore e i richiami con più id sono fissati dai test di T33 (`web/src/core/explainerLlm.test.ts`, `explainerCitations.test.ts`); nessun test in più.
+  - test congelati: c7636e3 — web/src/core/explainerChecks.test.ts (A3 e A4 già verdi: non regressione; il test di A4 usa `createLlmClient` con due errori di rete)
+  - agy: tentativo 1 avviato
 
 ## T35 · ToG: esplorazione del grafo a meta-hop [todo]
 
