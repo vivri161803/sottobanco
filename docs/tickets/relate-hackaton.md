@@ -1174,7 +1174,7 @@ Accettazione:
   - sha finale: 811c919
   - MINORE: se `graphNeighborhood` fallisce durante il run, i nodi restano segnati come richiesti e non si riprovano (grafo incompleto solo in caso di errore); le query `relateQuery` sono attribuite al run tramite il valore globale `activeTogRunId` (con un solo run alla volta va bene; se il run fallisce senza `done` l'id resta fino al `frontier` successivo); `startBoth` usa due mappe globali dei partner mai svuotate e dopo un reload la scheda "Both" sparisce (da considerare in T40); gli eventi `frontier`/`prune` portano `runId` e `prune` anche `pruned`, in più rispetto alla forma di D11 (da riportare nel design doc); le correzioni del giro di fix non hanno test di regressione nuovi.
 
-## T39 · Prova reale di ToG su OpenRouter [todo]
+## T39 · Prova reale di ToG su OpenRouter [attesa-umano]
 
 Tipo: fetta verticale (_manuale_)
 Fonte: Punti aperti (modello OpenRouter); D14 (Criterio sul JSON, Modello OpenRouter); Piano › Fase 3 (Uscita)
@@ -1187,7 +1187,9 @@ Accettazione:
 - T39-A1 — Dati i modelli OpenRouter con JSON mode dal più economico, quando l'autore li prova con i prompt reali, allora vince il primo con JSON valido in almeno 19 risposte su 20, annotato in D14.
 - T39-A2 — Dato il modello scelto e i parametri di default, quando l'autore lancia un run ToG reale, allora fa al massimo 5 chiamate senza errori e ogni spiegazione passa i controlli o mostra il template.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 065700d
+  - In attesa dell'autore (2026-11-28): il ticket è manuale e serve una chiave OpenRouter con credito, che in questa sessione non c'è; ogni prova costa (20 risposte per modello, più un run ToG reale). Opzioni: (a) l'autore prova a mano i modelli con JSON mode dal più economico con i prompt di ToG, annota in D14 il primo con almeno 19 JSON validi su 20 e lancia un run ToG reale controllando che faccia al massimo 5 chiamate; (b) come per T31, si prepara una pagina di sviluppo che con la sua chiave prova i modelli in ordine sui prompt veri e si ferma al primo che supera la soglia, e poi l'autore la lancia; (c) si rimanda e si tiene il modello di default attuale.
 
 ## T40 · Sessioni e run salvati in Relate [todo]
 
