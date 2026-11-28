@@ -903,7 +903,7 @@ Accettazione:
   - sha finale: dba771b
   - MINORE: nessun test verifica che il dialogo "Forget everything" di `profile.ts` chiami `forgetLlmSettings`; una stringa libera che inizia con `subject:` o `author:` e non è tra i candidati viene scartata come id; la sezione privacy si aggiorna al `change` dell'URL, non a ogni battuta.
 
-## T30 · Errori e nuovi tentativi del client LLM [todo]
+## T30 · Errori e nuovi tentativi del client LLM [in-corso]
 
 Tipo: fetta verticale
 Fonte: Rischi (endpoint che fallisce); D15; casi di Test "`llm`" (429, 503 o timeout)
@@ -917,7 +917,9 @@ Accettazione:
 - T30-A2 — Dati due 503 di fila, oppure nessuna risposta per 30 secondi, quando il client chiama, allora dopo un solo nuovo tentativo restituisce un errore, e la richiesta senza risposta viene annullata.
 - T30-A3 — Dato un run con un tentativo ripetuto, quando si legge il risultato, allora il conteggio delle chiamate include anche il tentativo, e ogni richiesta chiede al massimo 1.500 token.
   Fuori scope: cosa fanno explainer e ToG dopo l'errore (T34, T37).
-  Registro: —
+  Registro:
+  - base: 2c3d46a
+  - caratterizzazione: il comportamento del client senza errori (URL, header, JSON mode, scarto degli id, endpoint vuoto) è fissato dai test di T29 (`web/src/core/llm.test.ts`, `llmSafety.test.ts`); nessun test in più.
 
 ## T31 · WebLLM come provider locale [todo]
 
