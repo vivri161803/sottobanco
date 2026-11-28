@@ -920,6 +920,8 @@ Accettazione:
   Registro:
   - base: 2c3d46a
   - caratterizzazione: il comportamento del client senza errori (URL, header, JSON mode, scarto degli id, endpoint vuoto) è fissato dai test di T29 (`web/src/core/llm.test.ts`, `llmSafety.test.ts`); nessun test in più.
+  - test congelati: 8fac2d3 — web/src/core/llmRetry.test.ts (interfacce: terzo argomento `{sleep, timeoutMs}` di `createLlmClient`, `client.calls`, `signal` e `max_tokens` nelle richieste)
+  - agy: tentativo 1 avviato
 
 ## T31 · WebLLM come provider locale [todo]
 
