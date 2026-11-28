@@ -1238,6 +1238,9 @@ Accettazione:
   - caratterizzazione: `userStore` è fissato da `web/src/core/userStore.test.ts` (Relate WASM reale); `history.ts` è DOM senza test in Node e T41 ne cambia proprio i dati; nessun test in più.
   - test congelati: af272f2 — web/src/core/history.test.ts (interfacce: `createUserStore(relate).history()` → `HistorySession {id, at, mode, query, seeds: {work_key, rank, w}[], algos, liked}[]`; `historyHTML(sessions, titleOf)` esportata da `web/src/screens/history.ts`, pura). Il montaggio di `mountHistory` (lettura asincrona e render) non ha test (serve un DOM).
   - Deviazione D14 (limite di 50 sulle sessioni, non sulle righe), accettata: D13 aggiornato nel design doc.
+  - agy: tentativo 1 avviato
+  - agy: conversation 5854ec1f-9cad-465d-88a1-a0f47c3b0328, status ERROR (quota individuale esaurita, si riattiva fra circa 116 ore), nessuna modifica: HEAD invariato, working tree pulito.
+  - Fermato su richiesta dell'autore (2026-11-28): si aspetta la quota di Antigravity (circa 2026-12-03 10:16 UTC) invece di passare a Claude. Alla ripresa: rilanciare il tentativo 1 con `.claude/bin/gr-agy .egm/relate-hackaton/agy/T41-task.md .egm/relate-hackaton/agy/T41-r1b.json` (task già scritto, test congelati in af272f2).
 
 ## T42 · "Mi piace" e "non mi piace" [todo]
 
