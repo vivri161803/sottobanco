@@ -930,7 +930,7 @@ Accettazione:
   - sha finale: e0e114b
   - MINORE: un corpo 200 che non è JSON (`response.json()`) o un timeout durante la lettura del corpo non si ritentano; i test di T30 controllano solo che arrivi un `Error`, non `LlmHttpError` con lo stato; con contenuto mancante `testConnection` dice "did not answer in JSON" invece di "Nothing is answering".
 
-## T31 · WebLLM come provider locale [todo]
+## T31 · WebLLM come provider locale [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura (Cosa esce dal dispositivo); D14 (WebLLM); caso di Test "`llm`" (provider webllm)
@@ -944,7 +944,9 @@ Accettazione:
 - T31-A2 — Dato WebLLM scelto nelle Impostazioni, quando si lancia una funzione LLM, allora l'indicatore privacy dice che il modello è locale e nessuna richiesta parte verso un endpoint LLM remoto.
 - T31-A3 — Dati i modelli della lista di WebLLM dal più piccolo, quando l'autore li prova con i prompt reali, allora vince il primo con JSON valido in almeno 19 risposte su 20, ed è annotato in D14. _manuale_
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 795e691
+  - caratterizzazione: il client HTTP (OpenRouter, Ollama, Custom endpoint), i nuovi tentativi e lo stato privacy sono fissati dai test di T29 e T30; nessun test in più.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [todo]
 
