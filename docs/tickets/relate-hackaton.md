@@ -1084,7 +1084,7 @@ Accettazione:
   - sha finale: 5aced0c
   - MINORE: le query in attesa nel worker (`createWorkerQuery`) non hanno timeout e `forwardRelateQuery` non intercetta un'eccezione sincrona di `request`: se il main thread non risponde, `runTog` aspetta per sempre (da valutare con i ripieghi di T37); un errore di Relate o dell'LLM esce da `runTog` senza ripiego (T37); `togBridgesMessages` accetta `memory` ma `tog.ts` non lo passa (T47); i tre prompt di ToG non hanno un test sulla forma D16; gli eventi emessi hanno la forma `{kind, hop, …}`, da adattare agli eventi `viz` in T38.
 
-## T36 · ToG: punteggi confrontabili tra cammini [todo]
+## T36 · ToG: punteggi confrontabili tra cammini [in-corso]
 
 Tipo: fetta verticale
 Fonte: Agente ToG › Algoritmo (Perché la media geometrica), Chiamate LLM (riscalatura); Interfaccia degli algoritmi (`Candidate` di ToG); D18; casi di Test "ToG" (media geometrica, riscalatura)
@@ -1098,7 +1098,11 @@ Accettazione:
 - T36-A2 — Dati un cammino di un passo con punteggi 0,5 e 0,5 e uno di due passi con 0,5 quattro volte, quando ToG calcola il punteggio, allora valgono entrambi 0,5.
 - T36-A3 — Dato un cammino il cui id manca nella risposta, quando ToG calcola i punteggi, allora vale 0 e cade; un libro senza cammini sopra 0 esce dal pool.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 7aac3a9
+  - caratterizzazione: esplorazione, chiamate, `seen`, stop e scarto degli id di `runTog` sono fissati dai test di T35 (`web/src/algo/tog.test.ts`); nessun test in più.
+  - test congelati: 109a6b4 — web/src/algo/togScores.test.ts (interfacce: `rescaleScores(scores, sent)`, `pathScore(rescaled)`; i due test di A3 su `runTog` erano già verdi: non regressione)
+  - agy: tentativo 1 avviato
 
 ## T37 · ToG: chiusura del run e ripieghi [todo]
 
