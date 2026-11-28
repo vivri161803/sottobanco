@@ -812,7 +812,7 @@ Accettazione:
   - review: OK da entrambi i revisori, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: non c'è una funzione per le medie per lista (servirà in T27); il punto 2 di Valutazione nel design doc diceva di rimescolare prima dello split, in contrasto con D19: allineato a D19 da me.
 
-## T27 · Pagina di valutazione: Pixie e baseline [in-corso]
+## T27 · Pagina di valutazione: Pixie e baseline [fatto]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (grafo vs testi); Il grafo › Pruning (effetto misurato); Valutazione (punti 3, 5, 6, Baseline); D19 (Grafi, Liste, Baseline, Uscita); casi di Test "`eval/baseline`", "`eval/runEval`"; Piano › Fase 2 (Valutazione)
@@ -844,6 +844,9 @@ Accettazione:
     | Pixie (no hub cut) | 34 | 0.415 [0.284, 0.554] | 0.735 [0.588, 0.882] |
     | Baseline | 34 | 0.175 [0.103, 0.257] | 0.500 [0.353, 0.647] |
   - review: correttezza OK (solo MINORE); conformità con 1 IMPORTANTE (worker dedicato non dichiarato rispetto a D19): registrato come D11 e D19 aggiornato da me; nessun cambio di codice.
+  - verifica: OK (revisore di conformità).
+  - sha finale: d95d96d (codice), cec23cb (documenti)
+  - MINORE: la decodifica degli embedding è copiata in `algo.worker.ts` ed `eval.worker.ts`; `evalPage.ts` prende |Q| da `state.seedsPerSession` e così porta nel bundle della pagina i dati finti di `data/mock` (oggi vale 3); pagina e worker senza test automatici (provati in Chromium).
 
 ## T28 · Misure sul catalogo reale [todo]
 
