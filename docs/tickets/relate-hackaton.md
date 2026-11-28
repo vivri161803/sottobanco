@@ -682,6 +682,7 @@ Accettazione:
   - Prova in Chromium headless sul dev server: con lo snapshot pubblicato oggi nel repo (quello di prova di T1, 4 libri con embedding tutti a zero) la ricerca per gusto non trova seed e la schermata non dice niente; il modello si scarica da Hugging Face e la frase non compare in nessuna URL. Da rifare sullo snapshot reale (build di T11) insieme a T21-A4.
   - review: correttezza con 1 IMPORTANTE (frase cambiata dopo la ricerca: `query` nuova con vettore e seed vecchi); conformità con 3 IMPORTANTE (lo stesso; nessun messaggio quando i seed trovati sono meno di 3; D11 descriveva `pickSeeds`, vedi D9, corretto da me nel design doc).
   - agy: tentativo 2 avviato (giro di fix, `AGY_CONV`)
+  - agy: conversation 0c4b6524-11b6-4ac8-98c9-1c25e8f32736, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo `counter.ts` e `state.ts`, nessun commento, test congelati invariati, suite verde (vitest 230, build web ok).
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]

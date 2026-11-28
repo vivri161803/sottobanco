@@ -18,6 +18,7 @@ export const state = {
   counter: {
     mode: "taste" as "taste" | "seeds",
     phrase: "",
+    searchedPhrase: "",
     moodSeeds: [] as string[],
     proposedSeeds: [] as string[],
     queryVector: null as number[] | null,

@@ -33,6 +33,12 @@ export function mountCounter(main: HTMLElement) {
   let searchSeq = 0;
   s.mineSeeds = s.mineSeeds.filter((id) => state.library.includes(id));
   if (!s.mineSeeds.length) s.mineSeeds = state.library.slice(0, 3);
+  if (s.phrase.trim() !== s.searchedPhrase) {
+    s.moodSeeds = [];
+    s.proposedSeeds = [];
+    s.queryVector = null;
+    s.searchedPhrase = "";
+  }
 
   function render() {
     const list = seeds(); const w = seedWeights(list.length);
@@ -59,7 +65,7 @@ export function mountCounter(main: HTMLElement) {
       </section>
       <div class="sb-go">
         <span class="t-muted">${list.length} starting books · ${ALGOS.find((a) => a.id === s.algo)!.name} · ${needsLLM ? "the LLM will see titles and paths, not your profile" : "everything on this device"}</span>
-        <button class="sb-btn sb-btn--primary sb-btn--lg" data-action="recommend" ${list.length < MIN_SEEDS || running || finding ? "disabled" : ""}>${running ? "Recommending…" : "Recommend"}</button>
+        <button class="sb-btn sb-btn--primary sb-btn--lg" data-action="recommend" ${list.length < MIN_SEEDS || (s.mode === "taste" && (!s.searchedPhrase || !s.queryVector)) || running || finding ? "disabled" : ""}>${running ? "Recommending…" : "Recommend"}</button>
       </div>
       ${runError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(runError)}</span></p>` : ""}
       <footer class="colophon"><span class="sc">Colophon</span><span>Everything above runs on this device — catalogue <span class="t-mono">${esc(version)}</span></span></footer>
@@ -126,6 +132,13 @@ export function mountCounter(main: HTMLElement) {
     </dialog>`;
   }
 
+  const clearTasteResult = () => {
+    s.moodSeeds = [];
+    s.proposedSeeds = [];
+    s.queryVector = null;
+    s.searchedPhrase = "";
+  };
+
   const findSeeds = async () => {
     const phrase = s.phrase.trim();
     if (!phrase || finding) return;
@@ -136,10 +149,18 @@ export function mountCounter(main: HTMLElement) {
         relate: relateClient(),
         algo,
       });
+      if (s.phrase.trim() !== phrase) return;
+      if (proposed.length < MIN_SEEDS) {
+        clearTasteResult();
+        runError = "I couldn't find enough starting books for this sentence. Try describing it differently.";
+        return;
+      }
       await getBooks(proposed);
+      if (s.phrase.trim() !== phrase) return;
       s.moodSeeds = proposed;
       s.proposedSeeds = [...proposed];
       s.queryVector = vector;
+      s.searchedPhrase = phrase;
     } catch (error) {
       runError = error instanceof Error ? error.message : String(error);
     } finally {
@@ -159,7 +180,7 @@ export function mountCounter(main: HTMLElement) {
       const input = s.mode === "taste"
         ? buildSessionInput({
             mode: "taste",
-            query: s.phrase.trim(),
+            query: s.searchedPhrase,
             query_vector: s.queryVector ?? [],
             seeds: s.moodSeeds,
             languages,
@@ -201,7 +222,7 @@ export function mountCounter(main: HTMLElement) {
       runError = null;
       void addToLibrary(add, "search")
         .catch((error: unknown) => { runError = `The book could not be added: ${error instanceof Error ? error.message : String(error)}`; })
-        .then(renderKeepingFocus);
+        .then(() => renderKeepingFocus());
       return;
     }
     const use = t.closest<HTMLElement>("[data-use]")?.dataset.use;
@@ -220,13 +241,17 @@ export function mountCounter(main: HTMLElement) {
       } else go();
     }
   };
-  const renderKeepingFocus = () => {
-    const input = main.querySelector<HTMLInputElement>("#pool-q");
+  const renderKeepingFocus = (selector = "#pool-q") => {
+    const input = main.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
     const focused = input !== null && document.activeElement === input;
-    const pos = input?.selectionStart ?? null;
+    const start = input?.selectionStart ?? null;
+    const end = input?.selectionEnd ?? null;
     render();
-    const el = main.querySelector<HTMLInputElement>("#pool-q");
-    if (el && focused) { el.focus(); el.setSelectionRange(pos, pos); }
+    const el = main.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+    if (el && focused) {
+      el.focus();
+      if (start !== null && end !== null) el.setSelectionRange(start, end);
+    }
   };
   const searchCatalogue = async () => {
     const seq = ++searchSeq;
@@ -240,8 +265,15 @@ export function mountCounter(main: HTMLElement) {
     const t = e.target as HTMLElement;
     if (t.id === "mood") {
       s.phrase = (t as HTMLTextAreaElement).value;
-      const btn = main.querySelector<HTMLButtonElement>("[data-action='find']");
-      if (btn) btn.disabled = !s.phrase.trim() || finding;
+      const stale = (s.moodSeeds.length > 0 || s.proposedSeeds.length > 0 || s.queryVector !== null || s.searchedPhrase !== "") && s.phrase.trim() !== s.searchedPhrase;
+      if (stale) {
+        clearTasteResult();
+        runError = null;
+        renderKeepingFocus("#mood");
+      } else {
+        const btn = main.querySelector<HTMLButtonElement>("[data-action='find']");
+        if (btn) btn.disabled = !s.phrase.trim() || finding;
+      }
     }
     if (t.id === "pool-q") { poolQuery = (t as HTMLInputElement).value; renderKeepingFocus(); scheduleSearch(); }
   };
