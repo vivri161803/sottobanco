@@ -872,7 +872,7 @@ Accettazione:
   - Proposta del master per A3: tenere `N` = 100.000 e `α` = 0,5 (stanno larghi nel budget di tempo e Pixie supera già la baseline fuori dagli intervalli); se l'autore vuole, si prova `N` 200.000 o `α` 0,3 dalla pagina di valutazione.
   - In attesa dell'autore: A1 sul suo portatile (tempo di import, modello, CPU e RAM per il README) e la scelta di N e α per A3, da scrivere nei Parametri del design doc.
 
-## T29 · Client LLM e impostazioni dei provider [in-corso]
+## T29 · Client LLM e impostazioni dei provider [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura › Sicurezza; Fondamenta › Moduli (`llm`); D14, D35 (Nomi); Piano › Fase 3 (Client `llm`)
@@ -899,6 +899,9 @@ Accettazione:
   - fix(T29): "Forget everything" chiama `forgetLlmSettings` (toglie `sottobanco.llm`); `chatJson` non chiama `fetch` se l'endpoint non è un URL http(s) assoluto e `testConnection` dice "Set the endpoint URL first"; per WebLLM niente test di connessione fino a T31; lo scarto degli id riconosce le chiavi del catalogo dalla forma (`OL…W/A/M`, `author:`, `subject:`, `list:`) in qualsiasi campo, toglie gli oggetti con `id` sconosciuto e lascia stare gli altri id (cammini) e i testi; cambiare provider ricorda i valori di ciascuno per la sessione e "Turn the model off" non cancella la chiave; un risultato del test arrivato dopo un cambio non si mostra; la sezione privacy si aggiorna al `change` dell'URL. Test nuovi: `web/src/core/llmSafety.test.ts`, `web/src/app/forgetLlm.test.ts`. Prova in Chromium: chiave conservata dopo spento/acceso e dopo il giro tra provider, Custom endpoint senza URL nessuna richiesta, WebLLM senza pulsante di test.
   - verifica del fix: endpoint vuoto e controllo degli id chiusi; aperti 1 BLOCCANTE (la memoria dei provider in `settings.ts` sopravviveva a "Forget everything" e poteva riportare la chiave) e 2 IMPORTANTE (ramo morto in `switchProvider`, chiave persa dopo un ricaricamento con il modello spento; nessun test su `switchProvider`).
   - Rilievi aperti chiusi con l'approvazione anticipata dell'autore (2026-11-28, decisioni consigliate non di design): `switchProvider` è una funzione pura in `state.ts` con la sua memoria, che `forgetLlmSettings` svuota; tolto il ramo morto; test nuovi in `web/src/app/switchProvider.test.ts` (spento e riacceso, giro tra provider, forget e riscelta). Limite accettato: la memoria dei provider vale per la sessione; dopo un ricaricamento con il modello spento, riaccendendolo i campi ripartono dai default, perché il record di D14 (`{provider, baseUrl, model, apiKey}`) non dice a quale provider appartenevano. Conservarli richiederebbe un campo in più in D14: decisione di design lasciata all'autore.
+  - verifica dei punti aperti: OK (revisore di correttezza).
+  - sha finale: dba771b
+  - MINORE: nessun test verifica che il dialogo "Forget everything" di `profile.ts` chiami `forgetLlmSettings`; una stringa libera che inizia con `subject:` o `author:` e non è tra i candidati viene scartata come id; la sezione privacy si aggiorna al `change` dell'URL, non a ogni battuta.
 
 ## T30 · Errori e nuovi tentativi del client LLM [todo]
 
