@@ -903,7 +903,7 @@ Accettazione:
   - sha finale: dba771b
   - MINORE: nessun test verifica che il dialogo "Forget everything" di `profile.ts` chiami `forgetLlmSettings`; una stringa libera che inizia con `subject:` o `author:` e non è tra i candidati viene scartata come id; la sezione privacy si aggiorna al `change` dell'URL, non a ogni battuta.
 
-## T30 · Errori e nuovi tentativi del client LLM [in-corso]
+## T30 · Errori e nuovi tentativi del client LLM [fatto]
 
 Tipo: fetta verticale
 Fonte: Rischi (endpoint che fallisce); D15; casi di Test "`llm`" (429, 503 o timeout)
@@ -926,6 +926,9 @@ Accettazione:
   - esecutore: claude (fallback: Antigravity senza quota)
   - Scelte: ogni richiesta ha il suo `AbortController` con timeout; si ritentano una volta rete/timeout, 429 (attesa `Retry-After` o 2 s, tramite `sleep`), 5xx e contenuto non JSON o assente; gli altri 4xx no; al secondo errore si rilancia l'errore originale (così `testConnection` dà gli stessi messaggi di T29). `calls` è un getter cumulato sul client.
   - review: correttezza con 1 IMPORTANTE (`Retry-After` senza limite: con 3600 l'app aspettava un'ora; vuoto → nessuna attesa), conformità OK con lo stesso punto come MINORE. Corretto in fix(T30): attesa limitata a 30 s (`LLM_TIMEOUT_MS`), 2 s per valori mancanti, vuoti o non validi; test nuovo `web/src/core/llmRetryAfter.test.ts`.
+  - verifica del fix: OK (revisore di correttezza).
+  - sha finale: e0e114b
+  - MINORE: un corpo 200 che non è JSON (`response.json()`) o un timeout durante la lettura del corpo non si ritentano; i test di T30 controllano solo che arrivi un `Error`, non `LlmHttpError` con lo stato; con contenuto mancante `testConnection` dice "did not answer in JSON" invece di "Nothing is answering".
 
 ## T31 · WebLLM come provider locale [todo]
 
