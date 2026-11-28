@@ -768,6 +768,9 @@ Accettazione:
   Registro:
   - base: d0f2035
   - caratterizzazione: le schermate toccate sono DOM senza test in Node e T25 ne cambia proprio i testi; la logica del catalogo (`syncCatalogue`, `startCatalogue`) è fissata dai test di T1 e T12. Nessun test in più.
+  - test congelati: 7d9f2d2 — web/src/app/catalogueFacts.test.ts, web/src/screens/welcomePitch.test.ts, web/src/prototypeTexts.test.ts, web/src/styles/fonts.test.ts (interfacce: `catalogueFacts`, `PITCH`, `@font-face` verso `web/public/fonts/`)
+  - Font preparati dal master (prima del lancio di Antigravity): Newsreader roman e italic variabili (opsz, wght) e IBM Plex Mono 400/500 dal repository google/fonts; IBM Plex Sans è ora solo variabile, quindi 400/500/600 sono istanze statiche (wdth 100) fatte con fonttools; tutti convertiti in woff2; `OFL.txt` con le due licenze.
+  - agy: tentativo 1 avviato
 
 ## T26 · Split delle liste e metriche di valutazione [fatto]
 
