@@ -843,6 +843,7 @@ Accettazione:
     | Pixie | 34 | 0.406 [0.273, 0.549] | 0.706 [0.529, 0.853] |
     | Pixie (no hub cut) | 34 | 0.415 [0.284, 0.554] | 0.735 [0.588, 0.882] |
     | Baseline | 34 | 0.175 [0.103, 0.257] | 0.500 [0.353, 0.647] |
+  - review: correttezza OK (solo MINORE); conformità con 1 IMPORTANTE (worker dedicato non dichiarato rispetto a D19): registrato come D11 e D19 aggiornato da me; nessun cambio di codice.
 
 ## T28 · Misure sul catalogo reale [todo]
 
@@ -1435,3 +1436,10 @@ La realtà: nella fixture OL9W e OL10W hanno embedding identici; il test congela
 Proposta: il primo test spareggia per chiave come il post-filtro; il resto non cambia.
 Impatto: T27.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le correzioni ovvie ai test): accettata. Il design doc non cambia. Segnalata da Antigravity (esito DEVIAZIONE, tentativo 1).
+
+### D11 · T27 · La valutazione gira in un worker suo   [accettata]
+Il design dice: D19: la pagina usa il worker degli algoritmi e lo stesso codice della demo; `graphIndex` da `eval.json.gz` con gli embedding dello snapshot della demo.
+La realtà: `algo.worker.ts` tiene un solo `graphIndex` ed è legato a OPFS e allo snapshot della demo, mentre la valutazione ne usa due; il task di T27 ha permesso un worker dedicato (`eval.worker.ts`), che riusa `buildGraphIndex` e `runPipeline` e prende gli embedding da `eval.json.gz` (che li contiene, D2), con ripiego sullo snapshot della demo.
+Proposta: D19 descrive il worker dedicato e l'origine degli embedding; la decodifica degli embedding resta copiata in due worker (MINORE).
+Impatto: T27, T50 (ToG in valutazione).
+Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D19 aggiornato nel design doc. Segnalata dalla review di conformità.
