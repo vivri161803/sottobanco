@@ -655,7 +655,7 @@ Accettazione:
   - sha finale: cb5a333
   - MINORE: se mancano i file del runtime attesi, `copy-ort.mjs` non copia nulla e non dà errore; il nome del runtime è scritto sia in `encoder.ts` sia in `copy-ort.mjs`; `encode` converte il vettore in `number[]` invece di trasferirlo; copia doppia del `.wasm` in `dist/assets/`.
 
-## T22 · Modalità per gusto [todo]
+## T22 · Modalità per gusto [in-corso]
 
 Tipo: fetta verticale
 Fonte: Idea e confini › Problema; Fondamenta comuni › Due modalità di ingresso; Parametri (Candidati semantici); D10 (ripiego indice vettoriale), D30 (Modalità); Piano › Fase 2 (Uscita)
@@ -671,6 +671,9 @@ Accettazione:
 - T22-A4 — Dati il primo avvio e una ricerca per gusto fatta online, quando si stacca la rete senza ricaricare, allora un run Pixie in entrambe le modalità dà 10 raccomandazioni con spiegazione a template. _manuale_
   Fuori scope: ToG con intento per gusto (T35).
   Registro:
+  - base: 5f77322
+  - caratterizzazione: import dello snapshot, ricerca full-text, `buildSessionInput` in modalità `seeds` e `mmr` sono fissati dai test congelati di T1, T12, T18 (`web/src/core/relateImport.test.ts`, `relateService.test.ts`, `session.test.ts`, `mmr.test.ts`); nessun test in più.
+  - Nota del master (da T2): l'import salva ancora `embedding` come lista semplice; T22 lo passa a `vector(r.embedding, 384, INT8)` con l'indice `work_emb` (D10, D27). Uno store importato prima resta senza indice vettoriale: è il caso del ripiego di A3.
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
