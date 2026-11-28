@@ -1,6 +1,6 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
 import { state, privacyState, setLlmSettings, type Provider } from "../app/state";
-import { endpointOf, testConnection } from "../core/llm";
+import { endpointOf, testConnection, type LlmSettings } from "../core/llm";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
@@ -17,6 +17,19 @@ export function persistenceText(persisted: boolean | null): string {
   if (persisted === true) return "Chrome keeps Sottobanco's data on this device, even when space runs low.";
   if (persisted === false) return "Chrome has not made storage persistent: it may clear Sottobanco's data if the disk fills up.";
   return "Checking whether Chrome keeps Sottobanco's data…";
+}
+
+const remembered = new Map<Provider, LlmSettings>();
+
+function switchProvider(next: Provider): LlmSettings {
+  const current = state.llm;
+  if (current.provider !== "none") remembered.set(current.provider, current);
+  if (next === "none") return { ...current, provider: "none" };
+  const back = remembered.get(next);
+  if (back) return { ...back, provider: next };
+  const lastReal = [...remembered.keys()].pop();
+  if (current.provider === "none" && lastReal === next) return { ...current, provider: next };
+  return { provider: next, baseUrl: "", model: PROVIDERS.find((x) => x[0] === next)?.[4] ?? "", apiKey: "" };
 }
 
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
@@ -63,7 +76,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
           ${needsKey ? `<div class="sb-field"><label class="sb-field__label" for="key">Key · saved only in this browser</label><input id="key" class="sb-input t-mono" type="password" data-llm-field="apiKey" value="${esc(llm.apiKey)}" autocomplete="off"></div>` : "<span></span>"}
           <div class="sb-field"><label class="sb-field__label" for="model">Model</label><input id="model" class="sb-input t-mono" data-llm-field="model" value="${esc(llm.model)}" placeholder="${esc(cur?.[4] ?? "")}" autocomplete="off"></div>
         </div>
-        <div class="g-wrap"><button class="sb-btn" data-action="test" ${test.state === "testing" ? "disabled" : ""}>${test.state === "testing" ? "Testing…" : "Test connection"}</button>
+        <div class="g-wrap">${state.provider === "webllm" ? `<span class="t-small t-muted">WebLLM runs inside the browser; it arrives in a later version.</span>` : `<button class="sb-btn" data-action="test" ${test.state === "testing" ? "disabled" : ""}>${test.state === "testing" ? "Testing…" : "Test connection"}</button>`}
           ${test.state === "ok" ? `<span role="status" class="g-inline t-small"><span class="sb-kind sb-kind--subject" style="background:var(--node-subject)"></span>Connected · ${esc(test.model || "default model")} · ${test.ms} ms</span>` : ""}
           ${test.state === "fail" ? `<span role="alert" class="t-small" style="color:var(--accent-strong)">${esc(test.error)}</span>` : ""}
           <button class="sb-link-btn" style="color:var(--ink-2)" data-provider="none">Turn the model off</button></div>`}
@@ -91,15 +104,16 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     if (seeds) { state.seedsPerSession = Math.min(MAX_SEEDS, Math.max(MIN_SEEDS, state.seedsPerSession + Number(seeds))); params.delete("section"); return render(); }
     const p = t.closest<HTMLElement>("[data-provider]")?.dataset.provider as Provider | undefined;
     if (p) {
-      if (p !== state.provider) setLlmSettings({ provider: p, baseUrl: "", model: PROVIDERS.find((x) => x[0] === p)?.[4] ?? "", apiKey: "" });
+      if (p !== state.provider) setLlmSettings(switchProvider(p));
       test = { state: "idle" }; params.delete("section"); rerenderShell(); return render();
     }
     if (t.closest("[data-action='test']")) {
       params.delete("section");
       test = { state: "testing" };
       render();
-      void testConnection(state.llm, (input, init) => fetch(input, init)).then((result) => {
-        if (!active) return;
+      const tested = state.llm;
+      void testConnection(tested, (input, init) => fetch(input, init)).then((result) => {
+        if (!active || state.llm !== tested) return;
         test = result.ok ? { state: "ok", model: result.model, ms: result.ms } : { state: "fail", error: result.error };
         render();
       });
@@ -125,7 +139,13 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     const field = (e.target as HTMLElement).dataset?.llmField as "baseUrl" | "model" | "apiKey" | undefined;
     if (!field) return;
     setLlmSettings({ ...state.llm, [field]: (e.target as HTMLInputElement).value.trim() });
+    test = { state: "idle" };
     if (field === "baseUrl") rerenderShell();
+  };
+  main.onchange = (e) => {
+    if ((e.target as HTMLElement).dataset?.llmField !== "baseUrl") return;
+    params.delete("section");
+    render();
   };
   const stop = onCatalogueChange(() => {
     const line = main.querySelector<HTMLElement>("[data-persistence]");

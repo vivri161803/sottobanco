@@ -21,7 +21,8 @@ const DEFAULT_ENDPOINTS: Partial<Record<LlmProvider, string>> = {
   ollama: "http://localhost:11434/v1",
 };
 
-const ID_LIST_FIELDS = new Set(["ids", "cited"]);
+const CATALOGUE_ID = /^(OL\d+[WAM]|author:.+|subject:.+|list:.+)$/;
+const DROP = Symbol("drop");
 
 export const DEFAULT_LLM_SETTINGS: LlmSettings = { provider: "none", baseUrl: "", model: "", apiKey: "" };
 
@@ -49,25 +50,36 @@ export function endpointOf(settings: Pick<LlmSettings, "provider" | "baseUrl">):
   return base.replace(/\/+$/, "");
 }
 
-function keepKnown(value: unknown, known: ReadonlySet<string>, field?: string): unknown {
-  if (Array.isArray(value)) {
-    const listOfIds = field !== undefined && ID_LIST_FIELDS.has(field);
-    return value
-      .filter((item) => {
-        if (listOfIds && typeof item === "string") return known.has(item);
-        if (item && typeof item === "object" && !Array.isArray(item)) {
-          const id = (item as { id?: unknown }).id;
-          if (typeof id === "string") return known.has(id);
-        }
-        return true;
-      })
-      .map((item) => keepKnown(item, known));
-  }
+export function isCatalogueId(value: string): boolean {
+  return CATALOGUE_ID.test(value);
+}
+
+function keepKnown(value: unknown, known: ReadonlySet<string>): unknown {
+  if (typeof value === "string") return isCatalogueId(value) && !known.has(value) ? DROP : value;
+  if (Array.isArray(value)) return value.map((item) => keepKnown(item, known)).filter((item) => item !== DROP);
   if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keepKnown(inner, known, key)]));
+    const id = (value as { id?: unknown }).id;
+    if (typeof id === "string" && isCatalogueId(id) && !known.has(id)) return DROP;
+    const kept: [string, unknown][] = [];
+    for (const [key, inner] of Object.entries(value)) {
+      const next = keepKnown(inner, known);
+      if (next !== DROP) kept.push([key, next]);
+    }
+    return Object.fromEntries(kept);
   }
   return value;
 }
+
+export function hasHttpEndpoint(settings: Pick<LlmSettings, "provider" | "baseUrl">): boolean {
+  try {
+    const url = new URL(endpointOf(settings));
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export class LlmEndpointError extends Error {}
 
 export class LlmHttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -78,6 +90,7 @@ export class LlmHttpError extends Error {
 export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch) {
   return {
     async chatJson(messages: LlmMessage[], opts: { candidates?: readonly string[]; temperature?: number } = {}): Promise<unknown> {
+      if (!hasHttpEndpoint(settings)) throw new LlmEndpointError("Set the endpoint URL first: it must start with http:// or https://.");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`;
       const response = await fetchFn(`${endpointOf(settings)}/chat/completions`, {
@@ -95,7 +108,9 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch) {
       const content = body.choices?.[0]?.message?.content;
       if (typeof content !== "string") throw new Error("The model service sent no answer.");
       const parsed: unknown = JSON.parse(content);
-      return opts.candidates ? keepKnown(parsed, new Set(opts.candidates)) : parsed;
+      if (!opts.candidates) return parsed;
+      const kept = keepKnown(parsed, new Set(opts.candidates));
+      return kept === DROP ? null : kept;
     },
   };
 }
@@ -113,7 +128,7 @@ export async function testConnection(
     ]);
     return { ok: true, model: settings.model, ms: Math.round(now() - started) };
   } catch (error) {
-    if (error instanceof LlmHttpError) return { ok: false, error: error.message };
+    if (error instanceof LlmHttpError || error instanceof LlmEndpointError) return { ok: false, error: error.message };
     if (error instanceof SyntaxError) return { ok: false, error: "The model service did not answer in JSON." };
     return { ok: false, error: `Nothing is answering on ${endpointOf(settings) || "this endpoint"}.` };
   }

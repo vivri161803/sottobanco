@@ -2,7 +2,7 @@
 import type { GenreId, PrivacyState } from "../types";
 import { LIBRARY } from "../data/mock";
 import type { LibrarySource } from "../core/userStore";
-import { DEFAULT_LLM_SETTINGS, loadLlmSettings, saveLlmSettings, type LlmProvider, type LlmSettings } from "../core/llm";
+import { DEFAULT_LLM_SETTINGS, LLM_SETTINGS_KEY, loadLlmSettings, saveLlmSettings, type LlmProvider, type LlmSettings } from "../core/llm";
 
 export type AlgoChoice = "pixie" | "tog" | "both";
 export type Provider = LlmProvider;
@@ -41,6 +41,11 @@ export const state = {
 export function setLlmSettings(next: LlmSettings): void {
   state.llm = next;
   if (browserStorage) saveLlmSettings(browserStorage, next);
+}
+
+export function forgetLlmSettings(storage: Pick<Storage, "removeItem"> | null = browserStorage): void {
+  state.llm = { ...DEFAULT_LLM_SETTINGS };
+  storage?.removeItem(LLM_SETTINGS_KEY);
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

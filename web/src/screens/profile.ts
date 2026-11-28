@@ -1,5 +1,5 @@
 // Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
-import { state } from "../app/state";
+import { forgetLlmSettings, state } from "../app/state";
 import { catalogueStatus } from "../app/catalogue";
 import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
@@ -55,7 +55,7 @@ export function mountProfile(main: HTMLElement) {
     }
     if (t.closest("[data-action='forget']")) {
       const dlg = main.querySelector<HTMLDialogElement>("#dlg-forget")!;
-      dlg.onclose = () => { if (dlg.returnValue === "forget") { state.pool = []; state.liked.clear(); state.excluded.clear(); state.removedProfile.clear(); state.provider = "none"; state.onboarded = false; location.hash = "#/onboarding"; } };
+      dlg.onclose = () => { if (dlg.returnValue === "forget") { state.pool = []; state.liked.clear(); state.excluded.clear(); state.removedProfile.clear(); forgetLlmSettings(); state.onboarded = false; location.hash = "#/onboarding"; } };
       dlg.showModal();
     }
   };
