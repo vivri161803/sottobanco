@@ -1,4 +1,5 @@
 import argparse
+import gzip
 import sys
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from olbuild.export import (
     write_snapshot_payload,
 )
 from olbuild.graph import Graph, build_graph, narrow_graph
+from olbuild.make_rl import RlTooLargeError, write_rl
 from olbuild.parse import (
     attach_editions,
     fill_works,
@@ -93,10 +95,12 @@ def _fit_size_limit(
     node_limit: int,
     size_limit_mb: float,
     built_at: str,
-) -> tuple[int, Graph, dict, bytes]:
+    rl_out: Path,
+) -> tuple[int, Graph, dict, bytes, dict]:
     size_limit_bytes = size_limit_mb * MB_BYTES
     size_attempts: dict[int, int] = {}
     node_attempts: dict[int, int] = {}
+    rl_attempts: dict[int, int] = {}
     for year in range(first_year, LATEST_FIRST_YEAR + 1):
         graph, pruned = window_graphs(year)
         nodes = pruned.node_count()
@@ -104,9 +108,15 @@ def _fit_size_limit(
             node_attempts[year] = nodes
             continue
         current, payload = build_snapshot_payload(pruned, version_name(year), built_at)
-        if current["size_bytes"] <= size_limit_bytes:
-            return year, graph, current, payload
-        size_attempts[year] = current["size_bytes"]
+        if current["size_bytes"] > size_limit_bytes:
+            size_attempts[year] = current["size_bytes"]
+            continue
+        try:
+            rl = write_rl(orjson.loads(gzip.decompress(payload)), rl_out)
+        except RlTooLargeError as err:
+            rl_attempts[year] = err.size_bytes
+            continue
+        return year, graph, current, payload, rl
     parts = []
     if size_attempts:
         sizes = ", ".join(
@@ -116,6 +126,9 @@ def _fit_size_limit(
     if node_attempts:
         counts = ", ".join(f"{y}-{LAST_YEAR}: {n}" for y, n in node_attempts.items())
         parts.append(f"node_limit={node_limit} ({counts})")
+    if rl_attempts:
+        rl_sizes = ", ".join(f"{y}-{LAST_YEAR}: {b} bytes compressed" for y, b in rl_attempts.items())
+        parts.append(f"rl_limit ({rl_sizes})")
     raise WindowLimitError(f"no window fits limits: {'; '.join(parts)}")
 
 
@@ -201,8 +214,8 @@ def run_build(
             args.node_limit,
             args.max_years,
         )
-        first_year, graph, current, payload = _fit_size_limit(
-            first_year, window_graphs, args.node_limit, args.size_limit, built_at
+        first_year, graph, current, payload, rl = _fit_size_limit(
+            first_year, window_graphs, args.node_limit, args.size_limit, built_at, args.rl_out
         )
     except (WindowLimitError, EmptyTopicVocabularyError) as err:
         print(str(err), file=sys.stderr)
@@ -237,6 +250,7 @@ def run_build(
                 "test_lists": len(test_lists),
                 **test_list_stats,
                 "eval_quantitative": eligible >= QUANTITATIVE_EVAL_THRESHOLD,
+                "rl": rl,
                 "spike": spike,
             },
             option=orjson.OPT_INDENT_2,
