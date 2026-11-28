@@ -67,8 +67,12 @@ export interface ExplainerClient {
 interface LlmAnswer {
   id: string;
   text: string;
-  cited: string[];
+  cited: unknown;
 }
+
+const BRACKET = /\[([^\]]*)\]/g;
+const BOUNDARY_REFS = /([.!?])((?:\s*\[[^\]]*\])+)/g;
+const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
 
 function answersOf(reply: unknown): Map<string, LlmAnswer> {
   const out = new Map<string, LlmAnswer>();
@@ -77,9 +81,52 @@ function answersOf(reply: unknown): Map<string, LlmAnswer> {
   for (const item of list) {
     const { id, text, cited } = (item ?? {}) as { id?: unknown; text?: unknown; cited?: unknown };
     if (typeof id !== "string" || typeof text !== "string") continue;
-    out.set(id, { id, text, cited: Array.isArray(cited) ? cited.filter((c): c is string => typeof c === "string") : [] });
+    out.set(id, { id, text, cited });
   }
   return out;
+}
+
+function localIdOf(
+  localOf: Map<string, { book: string; local: string }>,
+  bookId: string,
+  id: string,
+): string | null {
+  const hit = localOf.get(id);
+  return hit && hit.book === bookId ? hit.local : null;
+}
+
+function checkAndRewrite(
+  answer: LlmAnswer,
+  bookId: string,
+  localOf: Map<string, { book: string; local: string }>,
+): Explanation | null {
+  if (answer.cited !== undefined && !Array.isArray(answer.cited)) return null;
+  const cited: string[] = [];
+  for (const raw of answer.cited ?? []) {
+    if (typeof raw !== "string") return null;
+    const local = localIdOf(localOf, bookId, raw);
+    if (!local) return null;
+    cited.push(local);
+  }
+  const trimmed = answer.text.trim();
+  if (!trimmed) return null;
+  const sentences = trimmed.replace(BOUNDARY_REFS, "$2$1").split(SENTENCE_SPLIT).filter(Boolean);
+  if (sentences.length === 0) return null;
+  for (const sentence of sentences) {
+    let count = 0;
+    for (const match of sentence.matchAll(BRACKET)) {
+      const ids = match[1].split(/[\s,;]+/).filter(Boolean);
+      if (ids.length === 0) return null;
+      for (const id of ids) {
+        if (!localIdOf(localOf, bookId, id)) return null;
+        count++;
+      }
+    }
+    if (count === 0) return null;
+  }
+  const text = answer.text.replace(BRACKET, (_, ids: string) =>
+    ids.split(/[\s,;]+/).filter(Boolean).map((id) => `[${localIdOf(localOf, bookId, id)!}]`).join(""));
+  return { source: "llm", text, cited };
 }
 
 export interface ExplainerView {
@@ -108,6 +155,11 @@ export function buildExplainerView(result: RunResult): ExplainerView {
   return { books, localOf, candidates };
 }
 
+const withFallback = (rec: Recommendation): Recommendation => ({
+  ...rec,
+  explanation: { ...rec.explanation, fallback: true },
+});
+
 export async function explainWithLlm(result: RunResult, client: ExplainerClient, model: string): Promise<RunResult> {
   const { books, localOf, candidates } = buildExplainerView(result);
   if (books.length === 0) return result;
@@ -118,24 +170,17 @@ export async function explainWithLlm(result: RunResult, client: ExplainerClient,
     return {
       ...result,
       run: { ...result.run, llm: { used: true, model, calls: client.calls } },
-      recommendations: result.recommendations.map((rec) =>
-        rec.claims.length > 0 ? { ...rec, explanation: { ...rec.explanation, fallback: true } } : rec),
+      recommendations: result.recommendations.map((rec) => (rec.claims.length > 0 ? withFallback(rec) : rec)),
     };
   }
-  const toLocal = (bookId: string, id: string) => {
-    const hit = localOf.get(id);
-    return hit && hit.book === bookId ? hit.local : id;
-  };
   return {
     ...result,
     run: { ...result.run, llm: { used: true, model, calls: client.calls } },
     recommendations: result.recommendations.map((rec) => {
       const answer = answers.get(rec.book.id);
       if (!answer || rec.claims.length === 0) return rec;
-      const text = answer.text.replace(/\[([^\]]+)\]/g, (_, ids: string) =>
-        ids.split(/[\s,;]+/).filter(Boolean).map((id) => `[${toLocal(rec.book.id, id)}]`).join(""));
-      const explanation: Explanation = { source: "llm", text, cited: answer.cited.map((id) => toLocal(rec.book.id, id)) };
-      return { ...rec, explanation };
+      const explanation = checkAndRewrite(answer, rec.book.id, localOf);
+      return explanation ? { ...rec, explanation } : withFallback(rec);
     }),
   };
 }
