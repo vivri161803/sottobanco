@@ -1142,7 +1142,7 @@ Accettazione:
   - sha finale: 05a4963
   - MINORE: `run.params` di ToG ha solo `k`, `lambda`, `tau`, mentre D19 elenca anche `N`, `D`, `M`, `temp_prune`, `temp_rank`; il Pixie di ripiego parte con l'explainer a template anche se c'è un endpoint LLM; la chiave dei run per ingresso in `runController` non include l'intento; con il ripiego su Pixie i chip dei seed e "Technical details" descrivono il run di ToG; il cablaggio worker (`onLlmError` → `llmFailed`), `startTog` e l'avviso in `run.ts` non hanno test (serve un Worker o un DOM).
 
-## T38 · ToG passo per passo nella UI [todo]
+## T38 · ToG passo per passo nella UI [in-corso]
 
 Tipo: fetta verticale
 Fonte: Problema (rami potati in UI); Visualizzazione (frontiera e potature); Query Cypher (mostrate accanto al passo); D11 (eventi), D38 (Scelta "entrambi"); caso di Test "`runController`"; Piano › Fase 3 (UI)
@@ -1156,7 +1156,11 @@ Accettazione:
 - T38-A2 — Dato lo stesso run, quando finisce un passo, allora il grafo evidenzia la frontiera e sbiadisce i rami potati.
 - T38-A3 — Data la scelta "entrambi", quando l'utente lancia la sessione, allora gira prima Pixie e poi ToG, sugli stessi seed, nella stessa sessione.
   Fuori scope: salvataggio della sessione (T40).
-  Registro: —
+  Registro:
+  - base: df32a32
+  - caratterizzazione: schermata del run di Pixie, stato del grafo e bancone sono fissati dai test esistenti (`graph-state.test.ts`, `graph-sigma.test.ts`, `app/*.test.ts`); nessun test in più.
+  - test congelati: 3383c03 — web/src/app/togSteps.test.ts, web/src/screens/togNotebook.test.ts, web/src/lib/graph-state-tog.test.ts, web/src/app/runBoth.test.ts (interfacce: `createTogSteps`, `togNotebookHTML`, `buildGraphState(..., {tog})`, `runBoth`; l'evento `prune` porta anche `pruned`). Il cablaggio in worker, `runController`, `run.ts`, `counter.ts` e sigma non ha test (serve un DOM o un Worker).
+  - agy: tentativo 1 avviato
 
 ## T39 · Prova reale di ToG su OpenRouter [todo]
 
