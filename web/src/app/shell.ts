@@ -1,4 +1,6 @@
 import { state, privacyState } from "./state";
+import { catalogueStatus } from "./catalogue";
+import { esc } from "../lib/explain";
 
 export type NavKey = "new" | "library" | "history" | "profile" | "settings";
 
@@ -14,8 +16,9 @@ function privacyHTML(compact = false) {
   const p = privacyState();
   const name = { openrouter: "OpenRouter", ollama: "Ollama", webllm: "WebLLM", none: "" }[state.provider];
   const [icon, label] = p === "remote" ? ["outbound", `LLM on · ${name}`] : p === "local-llm" ? ["on-device", `Local LLM · ${name}`] : ["on-device", "Everything on device"];
+  const version = catalogueStatus().version;
   return `<a class="sb-privacy ${compact ? "sb-privacy--compact" : ""}" data-state="${p}" href="#/settings?section=privacy" aria-label="Privacy: ${label}. Open privacy settings.">
-    <span class="sb-privacy__state"><span class="sb-icon sb-icon--${icon}"></span><span>${label}</span></span>${compact ? "" : `<span class="sb-privacy__version">ol-2025-2026-v1</span>`}</a>`;
+    <span class="sb-privacy__state"><span class="sb-icon sb-icon--${icon}"></span><span>${label}</span></span>${compact || !version ? "" : `<span class="sb-privacy__version">${esc(version)}</span>`}</a>`;
 }
 
 /** Desktop: left sidebar. Phone (≤720 px): a top bar (logo + privacy) and a bottom tab bar. */

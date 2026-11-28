@@ -1,5 +1,6 @@
 // Compare Pixie / ToG: one union list with both ranks, claim-kind distribution, both paths on the graph.
 import { bookById, authorName, SESSION_A } from "../data/mock";
+import { catalogueStatus } from "../app/catalogue";
 import { PIXIE_A, TOG_A, SEEDS_A, RUN_A, type MockRec } from "../data/session-a";
 import type { ClaimKind } from "../types";
 import { coverHTML } from "../lib/cover";
@@ -67,7 +68,7 @@ export function mountCompare(main: HTMLElement) {
           }).join("")}</ol>
         </section>
       </div>
-      <footer class="colophon"><span class="sc">Colophon</span><span>Pixie ${(RUN_A.pixie.durationMs / 1000).toFixed(2)} s on this device · ToG ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s, ${RUN_A.tog.llmCalls} LLM calls — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+      <footer class="colophon"><span class="sc">Colophon</span><span>Pixie ${(RUN_A.pixie.durationMs / 1000).toFixed(2)} s on this device · ToG ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s, ${RUN_A.tog.llmCalls} LLM calls — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
   }
 
   main.onclick = (e) => {

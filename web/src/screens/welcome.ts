@@ -16,10 +16,12 @@ export function isSupportedBrowser(): boolean {
   return brands.some((b) => /Chrom/.test(b.brand)) || /Chrome\//.test(navigator.userAgent);
 }
 
+export const PITCH = "Recent books picked for you. Pixie runs entirely on your device; ToG and LLM explanations are optional and send data only to the service you choose.";
+
 const head = `<header class="sb-welcome__head">
   <span class="sb-icon sb-icon--64 sb-icon--logo" role="img" aria-label="Sottobanco logo"></span>
   <h1 class="t-display">Sottobanco</h1>
-  <p class="t-note t-muted" style="font-size:1.375rem;line-height:1.875rem">The best books for you from the last two years, without anyone knowing what you read.</p>`;
+  <p class="t-note t-muted" style="font-size:1.375rem;line-height:1.875rem">${esc(PITCH)}</p>`;
 
 export function mountUnsupported(main: HTMLElement) {
   main.className = "sb-welcome";

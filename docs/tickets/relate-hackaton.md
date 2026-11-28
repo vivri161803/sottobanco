@@ -771,6 +771,9 @@ Accettazione:
   - test congelati: 7d9f2d2 — web/src/app/catalogueFacts.test.ts, web/src/screens/welcomePitch.test.ts, web/src/prototypeTexts.test.ts, web/src/styles/fonts.test.ts (interfacce: `catalogueFacts`, `PITCH`, `@font-face` verso `web/public/fonts/`)
   - Font preparati dal master (prima del lancio di Antigravity): Newsreader roman e italic variabili (opsz, wght) e IBM Plex Mono 400/500 dal repository google/fonts; IBM Plex Sans è ora solo variabile, quindi 400/500/600 sono istanze statiche (wdth 100) fatte con fonttools; tutti convertiti in woff2; `OFL.txt` con le due licenze.
   - agy: tentativo 1 avviato
+  - agy: conversation c74831e5-f1a2-49e9-a45a-be0fcd3a6a84, status SUCCESS, esito FATTO; verificato da me: HEAD invariato, solo file di produzione in `web/src/` (più i font preparati da me), test congelati invariati, nessun commento aggiunto (tolto solo quello sul link di Google, che descriveva la riga sostituita), suite verde (vitest 249, build web ok, Python 146).
+  - esecutore: agy (tentativi 1)
+  - Prova in Chromium headless, in dev e con `vite preview` della build: i font si servono da `/relate-hackaton/fonts/` (Vite aggiunge il base anche nel CSS della build), tutte le famiglie e i pesi usati risultano caricati, nessuna richiesta verso host esterni; il benvenuto mostra il pitch.
 
 ## T26 · Split delle liste e metriche di valutazione [fatto]
 

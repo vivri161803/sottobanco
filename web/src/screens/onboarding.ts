@@ -21,7 +21,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
 
   function stepHTML() {
     if (step === 1) return `
-      <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from the last two years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
+      <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from recent years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
       <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
       <ul class="sb-pool sb-pool--boxed">${results.map((b) => { const on = picked.includes(b.id); return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.join(", "))} · ${b.year}</span></span>
         <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${b.id}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`; }).join("") || (query.trim() ? `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>` : "")}</ul>

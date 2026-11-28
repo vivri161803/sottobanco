@@ -43,7 +43,7 @@ export function mountCounter(main: HTMLElement) {
   function render() {
     const list = seeds(); const w = seedWeights(list.length);
     const needsLLM = s.algo !== "pixie";
-    const version = catalogueStatus().version ?? "ol-2025-2026-v1";
+    const version = catalogueStatus().version ?? "—";
     main.className = "sb-main sb-main--narrow";
     main.innerHTML = `
       <header class="sb-screen-head"><span class="sc sb-eyebrow">New session</span><h1 class="t-h1">What shall we look for today?</h1></header>

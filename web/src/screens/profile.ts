@@ -1,5 +1,6 @@
 // Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
 import { state } from "../app/state";
+import { catalogueStatus } from "../app/catalogue";
 import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
 import { GENRES, languageOptions } from "../data/genres";
@@ -34,7 +35,7 @@ export function mountProfile(main: HTMLElement) {
       </div></section>
       <section class="g-section sb-rule-top"><h2 class="t-h2">Your data</h2><p class="t-muted">Everything here lives in this browser: library, history, profile, the LLM key. Export it to keep a copy or move it to another computer.</p>
         <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div></section>
-      <footer class="colophon"><span class="sc">Colophon</span><span>From ${state.pool.length} books in your library and ${state.liked.size} you liked — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>
+      <footer class="colophon"><span class="sc">Colophon</span><span>From ${state.pool.length} books in your library and ${state.liked.size} you liked — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>
       <dialog class="sb-dialog" id="dlg-forget" aria-labelledby="dlg-forget-t"><form method="dialog" class="sb-dialog__body">
         <h2 id="dlg-forget-t" class="t-h2">Forget everything?</h2>
         <p>I'll delete from this device your library (${state.pool.length} books), the ${state.excluded.size} excluded books, your history, your reading profile and the LLM key.</p>

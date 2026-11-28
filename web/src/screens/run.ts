@@ -1,5 +1,6 @@
 // Run and results: graph on the left (~55%), the ten books on the right, notebook under the graph for ToG.
 import { state } from "../app/state";
+import { catalogueStatus } from "../app/catalogue";
 import { AUTHORS, bookById, authorName, SESSION_A } from "../data/mock";
 import { GENRES, langLabel } from "../data/genres";
 import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockClaim, type MockRec } from "../data/session-a";
@@ -56,7 +57,7 @@ export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: str
           ${techHTML()}
         </section>
       </div>
-      <footer class="colophon"><span class="sc">Colophon</span><span>Every note points to a real path in the graph — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+      <footer class="colophon"><span class="sc">Colophon</span><span>Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
   }
 
   const algoBadge = () => algo === "both"
@@ -127,9 +128,10 @@ export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: str
   }
 
   function techHTML() {
+    const version = catalogueStatus().version ?? "—";
     const rows = ui.tab === "pixie"
-      ? [["algo", "pixie"], ["params", RUN_A.pixie.params], ["steps", `${RUN_A.pixie.steps} (early stop)`], ["duration", `${RUN_A.pixie.durationMs} ms`], ["LLM", `${RUN_A.pixie.llmCalls} call · notes only`], ["catalogue", "ol-2025-2026-v1"]]
-      : [["algo", "tog"], ["params", RUN_A.tog.params], ["model", RUN_A.tog.model], ["LLM", `${RUN_A.tog.llmCalls} calls`], ["duration", `${RUN_A.tog.durationMs} ms`], ["catalogue", "ol-2025-2026-v1"]];
+      ? [["algo", "pixie"], ["params", RUN_A.pixie.params], ["steps", `${RUN_A.pixie.steps} (early stop)`], ["duration", `${RUN_A.pixie.durationMs} ms`], ["LLM", `${RUN_A.pixie.llmCalls} call · notes only`], ["catalogue", version]]
+      : [["algo", "tog"], ["params", RUN_A.tog.params], ["model", RUN_A.tog.model], ["LLM", `${RUN_A.tog.llmCalls} calls`], ["duration", `${RUN_A.tog.durationMs} ms`], ["catalogue", version]];
     return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
   }
 

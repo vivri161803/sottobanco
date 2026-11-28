@@ -10,6 +10,35 @@ export interface CurrentCatalogue {
   size_bytes: number;
 }
 
+export interface CatalogueFacts {
+  version: string;
+  built: string;
+  books: string;
+  nodesEdges: string;
+}
+
+function formatBuiltDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function catalogueFacts(current: CurrentCatalogue | null, version: string | null): CatalogueFacts | null {
+  if (!current && !version) return null;
+  if (!current) return { version: version!, built: "—", books: "—", nodesEdges: "—" };
+  return {
+    version: current.version,
+    built: formatBuiltDate(current.built_at),
+    books: current.works.toLocaleString("en"),
+    nodesEdges: `${current.nodes.toLocaleString("en")} · ${current.edges.toLocaleString("en")}`,
+  };
+}
+
 export interface CatalogueStatus {
   current: CurrentCatalogue | null;
   version: string | null;
@@ -90,15 +119,47 @@ async function readPersistence(requestIt: boolean): Promise<boolean | null> {
 
 async function load(): Promise<void> {
   const relate = relateClient();
-  relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
-  const current = await fetchCurrent();
-  status.current = current;
-  let imported = false;
-  status.version = await syncCatalogue(relate as CatalogueRelate, current, () => { imported = true; });
-  status.persisted = await readPersistence(imported);
-  status.progress = { download: 100, import: 100, index: 100 };
-  status.ready = true;
+  const stop = relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
+  try {
+    const current = await fetchCurrent();
+    status.current = current;
+    let imported = false;
+    status.version = await syncCatalogue(relate as CatalogueRelate, current, () => { imported = true; });
+    status.persisted = await readPersistence(imported);
+    status.progress = { download: 100, import: 100, index: 100 };
+    status.ready = true;
+    notify();
+  } finally {
+    stop();
+  }
+}
+
+export async function checkCatalogueUpdate(): Promise<CurrentCatalogue | null> {
+  const fetched = await fetchCurrent();
+  if (fetched && fetched.version === status.version) {
+    status.current = fetched;
+    notify();
+  }
+  return fetched;
+}
+
+export async function updateCatalogue(next: CurrentCatalogue): Promise<void> {
+  const relate = relateClient();
+  const stop = relate.onEvent((event) => { if (event.type === "importProgress") applyProgress(event.payload as ImportProgress); });
+  status.progress = { download: 0, import: 0, index: 0 };
+  status.error = null;
   notify();
+  try {
+    await (relate as CatalogueRelate).request("import", { version: next.version, url: dataUrl(`${next.version}/snapshot.json.gz`) });
+    status.current = next;
+    status.version = next.version;
+    status.persisted = await readPersistence(true);
+    status.progress = { download: 100, import: 100, index: 100 };
+    status.ready = true;
+    notify();
+  } finally {
+    stop();
+  }
 }
 
 export function startCatalogue(): Promise<void> {

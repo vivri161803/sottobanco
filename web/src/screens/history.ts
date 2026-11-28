@@ -1,5 +1,6 @@
 // History: past sessions by month; opening one goes back to its run with replay and notebook.
 import { HISTORY } from "../data/history";
+import { catalogueStatus } from "../app/catalogue";
 import { bookById } from "../data/mock";
 import { esc } from "../lib/explain";
 
@@ -19,6 +20,6 @@ export function mountHistory(main: HTMLElement, params: URLSearchParams) {
         <span aria-hidden="true" class="serif" style="color:var(--accent);font-size:1.25rem">›</span>
       </a></li>`).join("")}</ol></section>`).join("")
     : `<div class="sb-empty"><span class="sb-icon sb-icon--64 sb-icon--replay sb-empty__glyph"></span><h2 class="t-h3">No sessions yet</h2><p class="t-muted">Every time you ask for a recommendation, you'll find it here with its graph to replay.</p><a href="#/new">Go to the counter</a></div>`}
-    <footer class="colophon"><span class="sc">Colophon</span><span>${sessions.length} sessions on this device — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+    <footer class="colophon"><span class="sc">Colophon</span><span>${sessions.length} sessions on this device — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
   main.onclick = null;
 }

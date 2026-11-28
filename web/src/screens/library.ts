@@ -1,5 +1,6 @@
 // My library: the pool (starting books), liked, excluded. Search and sort.
 import { state } from "../app/state";
+import { catalogueStatus } from "../app/catalogue";
 import { bookById, authorName } from "../data/mock";
 import { bookView, getBooks } from "../core/labels";
 import { removeFromLibrary } from "../app/userState";
@@ -64,7 +65,7 @@ export function mountLibrary(main: HTMLElement) {
       ${section("In your pool", "stamp", "The books you start from when you pick «From my books».", filtLibrary([...state.library]), "pool", "Your pool is empty. Add books you liked to start from them.")}
       ${section("Liked", "add-book", "Marked «I like it» in a session; they also join your pool.", filt([...state.liked]), "liked", "Nothing here yet.")}
       ${section("Excluded", "exclude-book", "Marked «Not for me»: they never come back, in either algorithm.", filt([...state.excluded]), "excluded", "No excluded books. Anything you mark «Not for me» shows up here.")}`}
-      <footer class="colophon"><span class="sc">Colophon</span><span>Your library stays on this device — catalogue <span class="t-mono">ol-2025-2026-v1</span></span></footer>`;
+      <footer class="colophon"><span class="sc">Colophon</span><span>Your library stays on this device — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
   }
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
