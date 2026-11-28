@@ -43,7 +43,9 @@ describe("taste", () => {
   });
 
   it("T22-A1 pickTasteSeeds avoids a near duplicate when a different book exists", () => {
-    const seeds = pickTasteSeeds(query, ["A", "A2", "B", "C", "D"], vectorOf, 3);
+    const around = (angle: number, lift = 0) => [Math.cos(angle) * Math.cos(lift), Math.sin(angle) * Math.cos(lift), Math.sin(lift)];
+    const spread: Record<string, number[]> = { A: around(0.2), A2: around(0.21), B: around(-0.25), C: around(0, 0.25), D: [-1, 0, 0] };
+    const seeds = pickTasteSeeds(query, Object.keys(spread), (k) => spread[k], 3);
     expect(seeds).toHaveLength(3);
     expect(seeds.includes("A") && seeds.includes("A2")).toBe(false);
   });
