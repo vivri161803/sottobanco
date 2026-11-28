@@ -930,7 +930,7 @@ Accettazione:
   - sha finale: e0e114b
   - MINORE: un corpo 200 che non è JSON (`response.json()`) o un timeout durante la lettura del corpo non si ritentano; i test di T30 controllano solo che arrivi un `Error`, non `LlmHttpError` con lo stato; con contenuto mancante `testConnection` dice "did not answer in JSON" invece di "Nothing is answering".
 
-## T31 · WebLLM come provider locale [in-corso]
+## T31 · WebLLM come provider locale [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura (Cosa esce dal dispositivo); D14 (WebLLM); caso di Test "`llm`" (provider webllm)
@@ -953,6 +953,10 @@ Accettazione:
   - Prova in Chromium headless (`vite preview`): barra laterale "Local LLM · WebLLM"; senza WebGPU "Test connection" dice "WebLLM could not start in this browser: Unable to find a compatible GPU…"; le sole richieste esterne sono i file del modello (Hugging Face, GitHub di mlc-ai), nessuna verso un endpoint LLM; nessun errore JS.
   - review: correttezza con 2 IMPORTANTE (nessun timeout sulla generazione WebLLM; un motore per ogni modello provato senza `unload`, rischio di esaurire la memoria GPU); conformità con 1 IMPORTANTE (lo stesso timeout, deviazione da D15 non dichiarata).
   - fix(T31): timeout di 30 s sulla sola generazione (il caricamento dei pesi resta fuori), con `interruptGenerate` e un nuovo tentativo come per gli altri provider; un solo motore attivo per tutta la pagina: cambiando modello si fa `unload` del precedente. Test nuovo `web/src/core/llmWebllmLimits.test.ts`.
+  - verifica del fix: OK da entrambi i revisori.
+  - sha finale (parte automatica): af764a1
+  - MINORE: con un solo motore per la pagina, chiedere un altro modello (es. "Test connection") mentre un run sta generando scarica il motore in uso e il run fallisce con un errore poco chiaro; dopo il timeout la `create` bloccata resta pendente e il nuovo tentativo conta su `interruptGenerate`; con WebLLM ogni errore che non è JSON diventa "WebLLM could not start in this browser"; nessun avanzamento del download del modello in UI; un vecchio id di modello WebLLM salvato non viene migrato.
+  - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (es. `SmolLM2-135M`, `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B`, tutti `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [todo]
 
