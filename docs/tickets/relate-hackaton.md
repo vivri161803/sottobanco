@@ -933,7 +933,7 @@ Accettazione:
   - sha finale: e0e114b
   - MINORE: un corpo 200 che non è JSON (`response.json()`) o un timeout durante la lettura del corpo non si ritentano; i test di T30 controllano solo che arrivi un `Error`, non `LlmHttpError` con lo stato; con contenuto mancante `testConnection` dice "did not answer in JSON" invece di "Nothing is answering".
 
-## T31 · WebLLM come provider locale [attesa-umano]
+## T31 · WebLLM come provider locale [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura (Cosa esce dal dispositivo); D14 (WebLLM); caso di Test "`llm`" (provider webllm)
@@ -960,6 +960,7 @@ Accettazione:
   - sha finale (parte automatica): af764a1
   - MINORE: con un solo motore per la pagina, chiedere un altro modello (es. "Test connection") mentre un run sta generando scarica il motore in uso e il run fallisce con un errore poco chiaro; dopo il timeout la `create` bloccata resta pendente e il nuovo tentativo conta su `interruptGenerate`; con WebLLM ogni errore che non è JSON diventa "WebLLM could not start in this browser"; nessun avanzamento del download del modello in UI; un vecchio id di modello WebLLM salvato non viene migrato.
   - In attesa (T31-A3, manuale): con un Chrome che ha WebGPU, provare i modelli della lista di WebLLM dal più piccolo (es. `SmolLM2-135M`, `SmolLM2-360M`, `Qwen2.5-0.5B`, `Llama-3.2-1B`, `Qwen2.5-1.5B`, tutti `q4f16_1-MLC`) con i prompt reali (arrivano con T33/T35) e annotare in D14 il primo con JSON valido in almeno 19 risposte su 20; poi aggiornare il default in `PROVIDERS` di `settings.ts`.
+  - Decisione dell'autore (2026-11-28): per A3 si prepara una pagina di sviluppo `web/webllm-check.html` che prova i modelli dal più piccolo con il prompt vero dell'explainer (T33) su 20 casi del catalogo reale e si ferma al primo con almeno 19 risposte JSON valide; l'implementazione la fa Antigravity (`Esecutore: agy` per questa parte), il master controlla. La prova la lancia l'autore nel suo Chrome con WebGPU.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
