@@ -73,7 +73,7 @@ Accettazione:
   - MINORE (non corretti): #/run/<id> non in memoria ricade sui dati finti (persistenza in T17); senza `content-length` la barra del download salta al 100% (usare `size_bytes` di current.json); il dump delle edition si legge due volte e l'ordine delle passate differisce da D7 (works, editions, lists, editions, authors); il filtro di qualità conta i subject grezzi, non quelli distinti dopo la normalizzazione; `init` del worker degli algoritmi riceve anche `url` (D11 dice solo `version`); `"node"` nei types di tsconfig; il test del totale dell'import usa conteggi fissi della fixture; `load()` chiede `status` dopo `current.json` invece che in parallelo; cast `as CatalogueRelate` sul client.
   - sha finale: 86659df
 
-## T2 · Verifica di Relate WASM (spike) [attesa-umano]
+## T2 · Verifica di Relate WASM (spike) [fatto]
 
 Tipo: fetta verticale (spike, _manuale_)
 Fonte: Vincoli; Rischi; D3, D4, D10, D17, D27
@@ -99,6 +99,7 @@ Accettazione:
   - MINORE: la frase "una lista semplice di interi resta LIST" in D10 non ha un caso che la verifichi; nomi dei due casi nuovi ripetuti nel worker; il caso di isolamento passa anche se la pagina fosse isolata (l'esito si legge nel detail); un errore in `d10Cases` sostituirebbe tutti i risultati con un caso solo.
   - sha finale: 320eb0c
   - In attesa dell'autore (ticket _manuale_): aprire `relate-check.html` nel proprio Chrome (`cd web && npm run dev`, poi http://localhost:5173/relate-hackaton/relate-check.html) e confermare che tutti i casi mostrano "pass".
+  - Confermato dall'autore (2026-11-28): `relate-check.html` nel suo Chrome, tutti i 18 casi "pass".
 
 ## T3 · Parser completo dei dump [fatto]
 
@@ -372,7 +373,7 @@ Accettazione:
   Fuori scope: aggiornamento a una nuova versione (T44).
   Registro: —
 
-## T13 · Indice del grafo in cache [attesa-umano]
+## T13 · Indice del grafo in cache [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Moduli condivisi (`graphIndex`); D12, D32; caso di Test "`graphIndex`"
@@ -401,6 +402,7 @@ Accettazione:
   - sha finale (parte automatica): 8749538
   - MINORE: le cache di versioni vecchie (`graphindex-<vecchia>.bin`) restano in OPFS (da pulire con la nuova versione del catalogo, T44); la validazione della cache non controlla chiavi uniche né `maxWorkDegree`; due `run` in parallelo con cache valida possono leggere lo snapshot due volte; il controllo `NotFoundError` è duplicato tra `relateCheck.worker.ts` e `opfsStorage.ts`; non c'è una configurazione di ESLint.
   - In attesa dell'autore (T13-A4, manuale): stesso controllo di T2, nella stessa pagina: `cd web && npm run dev`, aprire http://localhost:5173/relate-hackaton/relate-check.html nel proprio Chrome e confermare che anche "graphIndex cache on OPFS" mostra "pass".
+  - Confermato dall'autore (2026-11-28): T13-A4 "pass" nel suo Chrome (tutti i 18 casi di `relate-check.html`).
 
 ## T14 · Ricerca reattiva e libri nel main thread [fatto]
 
