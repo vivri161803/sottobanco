@@ -1,13 +1,15 @@
 // Component gallery (gallery.html): mounts covers and marks and wires the sample interactions.
 // The functions here are meant to move into the real screens almost unchanged.
 
-import { BOOKS, bookById, authorName, SESSION_A } from "./data/mock";
+import { BOOKS, bookById, authorName, SESSION_A } from "./gallery/mock";
 import { GENRES } from "./data/genres";
 import { IMPRINTS } from "./data/imprints";
 import { coverHTML, imprintFor, type CoverScheme } from "./lib/cover";
 import { seedWeights, formatNum, MIN_SEEDS } from "./lib/weights";
 import { nodeLook, edgeLook, C, type GraphMode, type NodeState, type EdgeKind } from "./lib/graph-style";
-import type { GenreId, NodeKind } from "./types";
+import type { Book, GenreId, NodeKind } from "./types";
+
+const coverBook = (b: Book) => ({ ...b, authors: b.authors.map(authorName) });
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -41,14 +43,14 @@ const SCHEMES: [CoverScheme, string, string, string][] = [
   ["d", "OL1022W", "D · Frame", "Hairline frame, italic title."],
 ];
 render("schemes", SCHEMES.map(([s, id, name, desc]) =>
-  `<figure class="g-figure">${coverHTML(bookById(id), "lg", s)}<figcaption><span class="sc">${name}</span><br><span class="g-cap">${desc} Imprint: ${imprintFor(bookById(id).title).name}.</span></figcaption></figure>`).join(""));
+  `<figure class="g-figure">${coverHTML(coverBook(bookById(id)), "lg", s)}<figcaption><span class="sc">${name}</span><br><span class="g-cap">${desc} Imprint: ${imprintFor(bookById(id).title).name}.</span></figcaption></figure>`).join(""));
 
 render("sizes", (["lg", "md", "sm"] as const).map((size) =>
-  `<figure class="g-figure">${coverHTML(bookById("OL1001W"), size)}<figcaption class="g-cap t-mono">${size}</figcaption></figure>`).join(""));
+  `<figure class="g-figure">${coverHTML(coverBook(bookById("OL1001W")), size)}<figcaption class="g-cap t-mono">${size}</figcaption></figure>`).join(""));
 
 const oneOfEach = (Object.keys(GENRES) as GenreId[]).map((g) => BOOKS.find((b) => b.genre === g)!);
 render("genres", oneOfEach.map((b) =>
-  `<figure class="g-figure">${coverHTML(b, "md")}<figcaption class="g-cap"><strong>${GENRES[b.genre].label}</strong><br>${esc(b.title)}</figcaption></figure>`).join(""));
+  `<figure class="g-figure">${coverHTML(coverBook(b), "md")}<figcaption class="g-cap"><strong>${GENRES[b.genre].label}</strong><br>${esc(b.title)}</figcaption></figure>`).join(""));
 
 /* ---------- Compact list ---------- */
 const compactNotes: Record<string, [string, "llm" | "template", boolean?]> = {
@@ -60,7 +62,7 @@ render("compact", SESSION_A.pixie.slice(1, 4).map((id, i) => {
   const b = bookById(id); const [note, src, fallback] = compactNotes[id];
   const score = [0.91, 0.84, 0.77][i];
   return `<li><article class="sb-rec" tabindex="0" aria-selected="${i === 0}" aria-labelledby="r-${id}">
-    <span class="sb-rec__rank">${i + 2}</span>${coverHTML(b, "sm")}
+    <span class="sb-rec__rank">${i + 2}</span>${coverHTML(coverBook(b), "sm")}
     <div class="sb-rec__main"><h3 class="sb-rec__title" id="r-${id}">${esc(b.title)}</h3>
       <span class="sb-rec__meta">${b.authors.map(authorName).join(", ")} · ${GENRES[b.genre].label}</span>
       <div class="sb-score" style="--v:${score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(score)}</span></div></div>
@@ -82,7 +84,7 @@ $("[data-render='compact']")?.addEventListener("keydown", (e) => {
 });
 
 /* ---------- data-cover placeholders ---------- */
-$$("[data-cover]").forEach((el) => { el.outerHTML = coverHTML(bookById(el.dataset.cover!), (el.dataset.size as "sm" | "md" | "lg") ?? "md"); });
+$$("[data-cover]").forEach((el) => { el.outerHTML = coverHTML(coverBook(bookById(el.dataset.cover!)), (el.dataset.size as "sm" | "md" | "lg") ?? "md"); });
 
 /* ---------- Margin note ---------- */
 document.addEventListener("click", (e) => {
@@ -119,7 +121,7 @@ function renderSeeds() {
   render("weights-label", `${seeds.length} books · weights ${w.map((x) => formatNum(x)).join(" · ")}`);
   render("seeds", seeds.map((id, i) => {
     const b = bookById(id);
-    return `<div class="sb-seed"><div class="sb-seed__head">${coverHTML(b, "md")}<span class="sb-seed__pos">${i + 1}</span></div>
+    return `<div class="sb-seed"><div class="sb-seed__head">${coverHTML(coverBook(b), "md")}<span class="sb-seed__pos">${i + 1}</span></div>
       <span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${b.authors.map(authorName).join(", ")}</span>
       <div class="sb-score sb-score--accent" style="--v:${w[i] / w[0]}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(w[i])}</span></div>
       <button class="sb-btn sb-btn--sm sb-btn--quiet" data-remove="${id}" aria-label="Remove ${esc(b.title)}">Remove</button></div>`;
@@ -139,7 +141,7 @@ render("seed-rows", SESSION_A.seeds.map((id, i) => {
   const b = bookById(id);
   return `<li class="sb-seed-row" ${i === 2 ? 'data-dragging="true"' : ""}>
     <button class="sb-seed-row__handle" aria-label="Drag to reorder ${esc(b.title)}"><svg width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></g></svg></button>
-    <span class="serif" style="color:var(--accent);font-size:18px">${i + 1}</span>${coverHTML(b, "sm")}
+    <span class="serif" style="color:var(--accent);font-size:18px">${i + 1}</span>${coverHTML(coverBook(b), "sm")}
     <span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${b.authors.map(authorName).join(", ")}</span></span>
     <span class="sb-seed-row__w">${formatNum(ow[i])}</span></li>`;
 }).join(""));

@@ -1,5 +1,4 @@
-import type { Book } from "../types";
-import { authorName } from "../data/mock";
+import type { BookView } from "../core/labels";
 import { IMPRINTS } from "../data/imprints";
 
 // Generated typographic covers. Layout and imprint are deterministic from the title:
@@ -22,9 +21,9 @@ export const coverInitial = (title: string) => title.replace(ARTICLES, "").repla
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 /** Cover HTML. Decorative: aria-hidden; the real title is always shown next to it in plain text. */
-export function coverHTML(book: Pick<Book, "title" | "authors" | "year" | "genre">, size: CoverSize = "md", scheme = schemeFor(book.title)): string {
+export function coverHTML(book: Pick<BookView, "title" | "authors" | "year" | "genre">, size: CoverSize = "md", scheme = schemeFor(book.title)): string {
   const t = esc(book.title);
-  const a = esc(book.authors.map(authorName).join(", "));
+  const a = esc(book.authors[0] ?? "");
   const imp = imprintFor(book.title);
   const style = `--cover-bg:var(--g-${book.genre});--cover-fg:var(--g-${book.genre}-fg)`;
   const seal = `<span class="sb-icon sb-cover__seal sb-imprint--${imp.index}"></span>`;

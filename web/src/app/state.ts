@@ -1,6 +1,5 @@
 // In-memory app state for the prototype. In the real app this lives in IndexedDB/OPFS (runWriter, library).
 import type { GenreId, PrivacyState } from "../types";
-import { LIBRARY } from "../data/mock";
 import type { LibrarySource } from "../core/userStore";
 import { DEFAULT_LLM_SETTINGS, LLM_SETTINGS_KEY, loadLlmSettings, saveLlmSettings, type LlmProvider, type LlmSettings } from "../core/llm";
 
@@ -70,7 +69,7 @@ export const state = {
   consent: (browserStorage ? loadConsent(browserStorage) : null) as Consent | null,
   seedsPerSession: 3,
   ...initialPreferences(),
-  pool: [...LIBRARY.pool],
+  pool: [] as string[],
   library: [] as string[],
   librarySource: {} as Record<string, LibrarySource>,
   liked: new Set<string>(),

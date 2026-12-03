@@ -1,13 +1,9 @@
-// Run and results: graph on the left (~55%), the ten books on the right, notebook under the graph for ToG.
 import { state } from "../app/state";
 import { catalogueStatus } from "../app/catalogue";
-import { AUTHORS, bookById, authorName, SESSION_A } from "../data/mock";
 import { GENRES, langLabel } from "../data/genres";
-import { PIXIE_A, TOG_A, TOG_STEPS_A, RUN_A, SEEDS_A, type MockClaim, type MockRec } from "../data/session-a";
 import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
-import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
-import { runGraphSVG } from "../lib/graph-svg";
+import { esc, explanationHTML, claimHTML } from "../lib/explain";
 import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
 import { togNotebookHTML } from "./togNotebook";
 import type { TogStepView } from "../app/togSteps";
@@ -18,187 +14,37 @@ import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigm
 import { giveFeedback } from "../app/userState";
 import { bookView, bridgeLabel, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
-import type { Claim, Path, Recommendation, RunResult } from "../types";
+import type { Recommendation, RunResult } from "../types";
 
-type Tab = "pixie" | "tog";
-const KIND_GLYPH = { author: "sb-kind--author", subject: "sb-kind--subject", list: "sb-kind--list" } as const;
-
-export function mountRun(main: HTMLElement, params: URLSearchParams, runId?: string) {
+export function mountRun(main: HTMLElement, _params: URLSearchParams, runId?: string) {
   const result = runId ? getRun(runId) : undefined;
   if (result) return mountRunResult(main, result);
   const pending = runId ? getPendingRun(runId) : undefined;
   if (pending) return mountRunPending(main, pending);
-  const algo = (params.get("algo") ?? "both") as "pixie" | "tog" | "both";
-  const ui = { tab: (algo === "tog" || (algo === "both" && params.get("tab") === "tog") ? "tog" : "pixie") as Tab, sel: 1 as number | null, claim: "c1" as string | null, openStep: 2 };
-  const recsFor = (t: Tab): MockRec[] => (t === "pixie" ? PIXIE_A : TOG_A);
+  mountRunEmpty(main);
+}
 
-  function render() {
-    const recs = recsFor(ui.tab);
-    main.className = "sb-main";
-    main.innerHTML = `
-      <header class="sb-run-head">
-        <div class="sb-run-head__top"><span class="sc sb-eyebrow">By mood · ${RUN_A.date}</span>${algoBadge()}</div>
-        <h1 class="sb-quote">“${esc(SESSION_A.phrase)}”</h1>
-        <div class="sb-seed-chips"><span class="t-small t-faint">Starting from</span>${SEEDS_A.map((s) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookById(s.id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookById(s.id).title)}</span><span class="t-micro t-mono t-faint">${formatNum(s.w)}</span></span>`).join("")}</div>
-      </header>
-      ${tabsHTML()}
-      <div class="sb-run">
-        <details class="sb-run__graph sb-fold" aria-label="Graph" ${matchMedia("(max-width: 720px)").matches ? "" : "open"}>
-          <summary class="sb-fold__summary"><span class="g-inline">${ui.tab === "pixie" ? '<span class="sb-icon sb-icon--pixie"></span>' : '<span class="sb-icon sb-icon--tog"></span>'}Graph${ui.tab === "tog" ? " and notebook" : ""}</span><span class="t-micro t-faint">tap to show</span></summary>
-          <div class="sb-graph">
-            <div class="sb-graph__canvas">${runGraphSVG({ algo: ui.tab, seeds: SEEDS_A.map((s) => s.id), recs, selected: ui.sel, claim: ui.claim,
-              chosen: TOG_STEPS_A.flatMap((st) => st.chosen.map((c) => c.id)), pruned: ["subject:isole", "subject:cucina"] })}</div>
-            <div class="sb-graph__zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Reset view">⤢</button></div>
-            <div class="sb-graph__key" aria-hidden="true"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="#FBF8F1" stroke="#A3432B" stroke-width="2"/></svg>your book</span><span><span class="sb-kind sb-kind--author"></span>author</span><span><span class="sb-kind sb-kind--subject"></span>subject</span><span><span class="sb-kind sb-kind--list"></span>list</span></div>
-          </div>
-          ${ui.tab === "pixie" ? replayHTML() : notebookHTML()}
-        </details>
-        <section class="sb-run__list" aria-labelledby="list-h">
-          <div class="sb-list-head"><h2 id="list-h" class="t-h2">Here are ten books for you.</h2><span class="t-micro t-faint">${ui.tab === "pixie" ? `Pixie · ${formatNum(RUN_A.pixie.durationMs / 1000)} s · on this device` : `ToG · ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s · ${RUN_A.tog.llmCalls} LLM calls`}</span></div>
-          <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
-          ${techHTML()}
-        </section>
+function mountRunEmpty(main: HTMLElement) {
+  main.className = "sb-main sb-main--narrow";
+  main.innerHTML = `
+    <header class="sb-screen-head"><span class="sc sb-eyebrow">Run</span><h1 class="t-h1">This run is no longer open</h1></header>
+    <div class="sb-empty">
+      <span class="sb-icon sb-icon--64 sb-icon--replay sb-empty__glyph"></span>
+      <h2 class="t-h3">This run is not open on this device</h2>
+      <p class="t-muted">Runs stay in memory while this tab is open. After a reload, you can browse your past sessions or start a new one at the counter.</p>
+      <div class="g-wrap">
+        <a class="sb-btn sb-btn--primary" href="#/new">Go to the counter</a>
+        <a class="sb-btn" href="#/history">Go to your sessions</a>
       </div>
-      <footer class="colophon"><span class="sc">Colophon</span><span>Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
-  }
-
-  const algoBadge = () => algo === "both"
-    ? `<span class="sb-badge sb-badge--both"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span><span class="sb-icon sb-icon--16 sb-icon--tog"></span>Both</span>`
-    : `<span class="sb-badge sb-badge--${algo}"><span class="sb-icon sb-icon--16 sb-icon--${algo}"></span>${algo === "pixie" ? "Pixie" : "ToG"}</span>`;
-
-  function tabsHTML() {
-    if (algo !== "both") return "";
-    const common = PIXIE_A.filter((p) => TOG_A.some((t) => t.book === p.book)).length;
-    return `<div class="sb-tabs" role="tablist" aria-label="Results">
-      <button class="sb-tab" role="tab" aria-selected="${ui.tab === "pixie"}" data-tab="pixie"><span class="sb-icon sb-icon--pixie"></span>Pixie</button>
-      <button class="sb-tab" role="tab" aria-selected="${ui.tab === "tog"}" data-tab="tog"><span class="sb-icon sb-icon--tog"></span>ToG</button>
-      <a class="sb-tab" role="tab" aria-selected="false" href="#/compare/a">Compare · ${common} in common</a>
-    </div>`;
-  }
-
-  const replayHTML = () => `
-    <div class="sb-replay" style="--p:1"><span class="g-inline t-faint"><span class="sb-icon sb-icon--pixie"></span><span class="sc">Pixie replay</span></span>
-      <span class="sb-replay__track" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="sb-replay__fill"></span></span>
-      <span class="sb-replay__time">4 s / 4 s</span><button class="sb-btn sb-btn--sm sb-btn--quiet" data-action="replay"><span class="sb-icon sb-icon--replay"></span>Replay</button></div>
-    <p class="t-micro t-faint">The walk took ${formatNum(RUN_A.pixie.durationMs / 1000)} s over ${RUN_A.pixie.steps.toLocaleString("en")} steps; it's replayed slowly so you can watch the nodes warm up from your books.</p>`;
-
-  function notebookHTML() {
-    return `<div class="sb-notebook"><h2 class="t-h3 g-inline"><span class="sb-icon sb-icon--24 sb-icon--tog"></span>The bookseller's notebook</h2>
-      ${TOG_STEPS_A.map((st) => { const open = ui.openStep === st.i; return `
-        <div class="sb-step ${open ? "sb-step--active" : ""}">
-          <button class="sb-step__head" aria-expanded="${open}" data-step="${st.i}"><span class="sb-step__title"><span class="sc">Step ${st.i} of 2</span><span class="sb-step__name">${st.title}</span></span><span class="sb-step__sum">${st.chosen.length} bridges · ${st.seconds} s${open ? "" : " · reopen"}</span></button>
-          ${open ? `<div class="sb-step__body"><span class="sc t-faint">Chosen bridges</span>
-            <div class="sb-bridges">${st.chosen.map((b) => `<span class="sb-kind ${KIND_GLYPH[b.kind]}"></span><span><strong>${esc(b.label)}</strong> — <em>${esc(b.why)}</em></span><span class="sb-bridges__score">${formatNum(b.score)}</span>`).join("")}</div>
-            <div class="sb-pruned"><span class="sc">Set aside</span>${st.pruned.map((p) => `<s>${esc(p.label)} ${formatNum(p.score)}</s>`).join("")}</div>
-            <span class="t-small t-muted">${st.entered} books entered the pool.</span>
-            <details class="sb-cypher"><summary>Cypher query run</summary><pre>${esc(st.cypher)}</pre></details></div>` : ""}
-        </div>`; }).join("")}
-      <p class="t-micro t-faint">Reopening a step takes the graph back to that moment. ${RUN_A.tog.llmCalls} LLM calls · ${(RUN_A.tog.durationMs / 1000).toFixed(1)} s.</p></div>`;
-  }
-
-  function recHTML(r: MockRec) {
-    const b = bookById(r.book); const isSel = ui.sel === r.rank; const liked = state.liked.has(r.book);
-    if (state.excluded.has(r.book)) return `<li><article class="sb-rec" data-rank="${r.rank}" style="opacity:.7"><span class="sb-rec__rank">${r.rank}</span>${coverHTML(b, "sm")}
-      <div class="sb-rec__main"><span class="sb-rec__title"><s>${esc(b.title)}</s></span><span class="t-small t-muted">Not for you: I won't suggest it again.</span></div>
-      <div class="sb-rec__foot"><button class="sb-link-btn" data-undo-exclude="${r.book}">Undo</button></div></article></li>`;
-    const why = [...new Set(r.claims.map((c) => bookById(c.seed).title))].map((t) => `<em>${esc(t)}</em>`).join(" and ");
-    return `<li><article class="sb-rec" ${isSel ? 'aria-current="true"' : ""} data-rank="${r.rank}">
-      <span class="sb-rec__rank">${r.rank}</span>${coverHTML(b, "sm")}
-      <button class="sb-rec__pick" data-pick="${r.rank}" aria-expanded="${isSel}">
-        <span class="sb-rec__title">${esc(b.title)}</span>
-        <span class="sb-rec__meta">${esc(b.authors.map(authorName).join(", "))} · ${GENRES[b.genre].label} · ${b.languages.map(langLabel).join(" · ")}</span>
-        <span class="sb-score" style="--v:${r.score}"><span class="sb-score__track"><span class="sb-score__fill"></span></span><span class="sb-score__value">${formatNum(r.score)}</span></span>
-      </button>
-      <p class="sb-note sb-rec__wide">${explanationHTML(r.explanation.text, isSel ? ui.claim : null)}</p>
-      ${isSel ? `<div class="sb-rec__more">
-        <p class="t-small t-muted">${esc(b.blurb)}</p>
-        <span class="sb-rec__why">Because you picked ${why}</span>
-        ${r.claims.map((c) => {
-          const [claim, path] = mockClaimToPath(c, r.book);
-          return claimHTML(claim, path, ui.claim !== c.id, MOCK_NAMES);
-        }).join("")}
-        <div class="g-between" style="align-items:center">
-          <span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span>
-          <span class="sb-rec__actions">
-            <button class="sb-btn sb-btn--sm" aria-pressed="${liked}" data-like="${r.book}"><span class="sb-icon sb-icon--add-book"></span>${liked ? "In your library" : "I like it"}</button>
-            <button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.book}"><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>
-          </span>
-        </div>
-        ${r.explanation.fallback ? `<span class="t-micro t-faint">The bookseller's note didn't match the graph: this one is built from the graph.</span>` : ""}
-      </div>` : ""}
-    </article></li>`;
-  }
-
-  function techHTML() {
-    const version = catalogueStatus().version ?? "—";
-    const rows = ui.tab === "pixie"
-      ? [["algo", "pixie"], ["params", RUN_A.pixie.params], ["steps", `${RUN_A.pixie.steps} (early stop)`], ["duration", `${RUN_A.pixie.durationMs} ms`], ["LLM", `${RUN_A.pixie.llmCalls} call · notes only`], ["catalogue", version]]
-      : [["algo", "tog"], ["params", RUN_A.tog.params], ["model", RUN_A.tog.model], ["LLM", `${RUN_A.tog.llmCalls} calls`], ["duration", `${RUN_A.tog.durationMs} ms`], ["catalogue", version]];
-    return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
-  }
-
-  main.onclick = (e) => {
-    const t = e.target as HTMLElement;
-    const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
-    if (tab) { ui.tab = tab as Tab; ui.sel = 1; ui.claim = "c1"; return render(); }
-    const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick;
-    if (pick) { const n = Number(pick); ui.sel = ui.sel === n ? null : n; ui.claim = "c1"; return render(); }
-    const ref = t.closest<HTMLElement>(".sb-note__ref");
-    if (ref) { const rank = Number(ref.closest<HTMLElement>("[data-rank]")!.dataset.rank); const id = ref.dataset.claim!;
-      if (ui.sel === rank && ui.claim === id) ui.claim = null; else { ui.sel = rank; ui.claim = id; } return render(); }
-    const step = t.closest<HTMLElement>("[data-step]")?.dataset.step;
-    if (step) { ui.openStep = ui.openStep === Number(step) ? 0 : Number(step); return render(); }
-    const like = t.closest<HTMLElement>("[data-like]")?.dataset.like;
-    if (like) { state.liked.has(like) ? state.liked.delete(like) : state.liked.add(like); return render(); }
-    const ex = t.closest<HTMLElement>("[data-exclude]")?.dataset.exclude;
-    if (ex) { state.excluded.add(ex); state.liked.delete(ex); return render(); }
-    const undo = t.closest<HTMLElement>("[data-undo-exclude]")?.dataset.undoExclude;
-    if (undo) { state.excluded.delete(undo); return render(); }
-  };
-  // Keyboard: up/down on a result moves the selection and lights its paths.
-  main.onkeydown = (e) => {
-    if (!["ArrowDown", "ArrowUp"].includes(e.key) || !(e.target as HTMLElement).closest("[data-pick]")) return;
-    e.preventDefault();
-    const n = Math.min(10, Math.max(1, (ui.sel ?? 1) + (e.key === "ArrowDown" ? 1 : -1)));
-    ui.sel = n; ui.claim = "c1"; render();
-    main.querySelector<HTMLElement>(`[data-pick="${n}"]`)?.focus();
-  };
-  render();
+    </div>
+    <footer class="colophon"><span class="sc">Colophon</span><span>Catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
+  main.onclick = null;
+  main.onkeydown = null;
 }
 
 const COUNT_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 const listPhrase = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-
-function mockBridgeLabels(): Map<string, string> {
-  const labels = new Map<string, string>();
-  for (const rec of [...PIXIE_A, ...TOG_A]) {
-    for (const c of rec.claims) {
-      labels.set(c.via, c.viaLabel);
-      if (c.kind === "indirect" && c.through) {
-        const authorId = bookById(c.through).authors[0];
-        labels.set(`author:${authorId}`, AUTHORS[authorId] ?? authorId);
-      }
-    }
-  }
-  return labels;
-}
-
-const MOCK_BRIDGES = mockBridgeLabels();
-const MOCK_NAMES: NodeNames = {
-  book: (key) => bookById(key)?.title ?? key,
-  bridge: (key) => MOCK_BRIDGES.get(key) ?? key,
-};
-
-function mockClaimToPath(c: MockClaim, bookId: string): [Claim, Path] {
-  const nodes = c.kind === "indirect" && c.through
-    ? [c.seed, `author:${bookById(c.through).authors[0]}`, c.through, c.via, bookId]
-    : [c.seed, c.via, bookId];
-  return [
-    { id: c.id, kind: c.kind, seed: c.seed, via: c.via, path: c.id, hint: c.hint },
-    { id: c.id, seed: c.seed, nodes, weight: 1 },
-  ];
-}
 
 function togBooks(views: TogStepView[]): string[] {
   const chosen = views.flatMap((v) => [...v.frontier, ...v.books]);

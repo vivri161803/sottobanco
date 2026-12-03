@@ -1435,6 +1435,10 @@ Accettazione:
   Registro:
   - base: a3b2409
   - caratterizzazione: galleria e pagina degli stati non hanno test automatici (servono il DOM); il loro aspetto si controlla a mano (A3). Le schermate reali sono fissate dai test esistenti; nessun test in più.
+  - test congelati: ee1b93a — web/src/noMockData.test.ts (i tre file in `web/src/gallery/`, importati solo da `gallery.ts`; `graph-svg.ts` assente; `gallery.html` presente).
+  - agy: tentativo 1 avviato
+  - agy: conversation 4dfe80ed-5ce3-46cc-84a5-9289d2dbcb0f, status SUCCESS, esito FATTO (17 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 578, build ok, pytest 166).
+  - esecutore: agy (tentativi 1)
 
 ## T49 · Store `.rl` con le sessioni demo [fatto]
 
