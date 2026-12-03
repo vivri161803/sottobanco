@@ -1,7 +1,8 @@
-// Onboarding, 4 steps: your books (≥3), languages (prefer / only), genres, the optional language model.
 import { state, setLlmSettings, type Provider } from "../app/state";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
+import { relateClient } from "../core/relateClient";
+import { canContinue, topConnectedWorks, visibleSuggestions } from "../core/suggestions";
 import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
@@ -20,20 +21,36 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let query = "";
   let picked = [...state.library];
   let results: BookView[] = [];
+  let suggested: string[] = [];
   let searchSeq = 0;
   let choice: Provider = "openrouter";
   let saveError: string | null = null;
 
   const chip = (on: boolean, attrs: string, label: string, extra = "") => `<button class="sb-chip sb-chip--lg" aria-pressed="${on}" ${attrs}>${extra}${label}</button>`;
+  const bookRow = (b: BookView) => {
+    const on = picked.includes(b.id);
+    return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.join(", "))} · ${b.year}</span></span>
+      <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${esc(b.id)}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`;
+  };
 
   function stepHTML() {
-    if (step === 1) return `
+    if (step === 1) {
+      const hasSearch = results.length > 0 || query.trim().length > 0;
+      const searchList = hasSearch
+        ? `<ul class="sb-pool sb-pool--boxed">${results.map(bookRow).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>`
+        : "";
+      const shownSuggestions = visibleSuggestions(suggested, picked).map(bookView);
+      const suggestionsSection = shownSuggestions.length
+        ? `<div class="g-col"><h2 class="t-small t-muted">Well connected in this catalogue</h2><ul class="sb-pool sb-pool--boxed" aria-label="Well connected in this catalogue">${shownSuggestions.map(bookRow).join("")}</ul></div>`
+        : "";
+      return `
       <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from recent years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
       <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
-      <ul class="sb-pool sb-pool--boxed">${results.map((b) => { const on = picked.includes(b.id); return `<li>${coverHTML(b, "sm")}<span><span class="serif" style="font-weight:500">${esc(b.title)}</span><br><span class="t-micro t-muted">${esc(b.authors.join(", "))} · ${b.year}</span></span>
-        <button class="sb-btn sb-btn--sm ${on ? "" : "sb-btn--quiet"}" aria-pressed="${on}" data-pick="${b.id}"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${on ? "Added" : "Add"}</button></li>`; }).join("") || (query.trim() ? `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>` : "")}</ul>
+      ${searchList}
+      ${suggestionsSection}
       <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookView(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookView(id).title)}</span></span>`).join("")}</span>
-        <strong role="status" style="color:${picked.length >= 3 ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
+        <strong role="status" style="color:${canContinue(picked) ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
+    }
     if (step === 2) return `
       <div class="sb-onb__intro"><h1 class="t-h1">Languages you read in</h1><p class="t-muted">Pick one or more. The catalogue has books in many languages; I'll lean towards these.</p></div>
       <div class="g-wrap">${languageOptions(state.languages).map((l) => chip(l.on, `data-lang="${esc(l.code)}"`, esc(l.label))).join("")}</div>
@@ -55,7 +72,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   }
 
   function render() {
-    const blocked = (step === 1 && picked.length < 3) || (step === 2 && state.languages.length === 0);
+    const blocked = (step === 1 && !canContinue(picked)) || (step === 2 && state.languages.length === 0);
     main.className = "sb-onb";
     main.innerHTML = `<div class="sb-onb__inner">
       <header class="g-between" style="align-items:center"><span class="sb-brand"><span class="sb-icon sb-icon--logo"></span><span class="sb-brand__name">Sottobanco</span></span><span class="sc t-faint">Step ${step} of 4</span></header>
@@ -106,15 +123,39 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const found = query.trim() ? await searchBooks(query, 5).catch(() => []) : [];
     if (seq !== searchSeq) return;
     results = found;
-    renderKeepingFocus();
+    if (main.isConnected && step === 1) renderKeepingFocus();
+  };
+  const loadSuggestions = async () => {
+    try {
+      const keys = await topConnectedWorks((cypher, queryParams) =>
+        relateClient().request("query", { cypher, params: queryParams }),
+      );
+      if (!keys.length) return;
+      await getBooks(keys);
+      suggested = keys;
+      if (main.isConnected && step === 1) renderKeepingFocus();
+    } catch {
+      suggested = [];
+    }
   };
   const scheduleSearch = debounce(() => { void search(); }, 200);
   main.oninput = (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id !== "onb-q") return;
     query = t.value;
+    if (!query.trim()) {
+      searchSeq++;
+      results = [];
+      renderKeepingFocus();
+      return;
+    }
     scheduleSearch();
   };
   render();
-  void getBooks(picked).then(renderKeepingFocus);
+  if (picked.length) {
+    void getBooks(picked).then(() => {
+      if (main.isConnected) renderKeepingFocus();
+    }).catch(() => {});
+  }
+  void loadSuggestions();
 }

@@ -1631,6 +1631,10 @@ Accettazione:
   Registro:
   - base: c49d2a4
   - caratterizzazione: la ricerca dell'onboarding e la scelta dei libri sono fissate dai test esistenti di T14 e T17 (`labels`, `userState`, `noWebllm`); nessun test in più.
+  - test congelati: 0f8cb63 — web/src/core/suggestions.test.ts (interfaccia: `topConnectedWorks(query, limit)` con una query sullo store, `visibleSuggestions`, `canContinue` in `web/src/core/suggestions.ts`); validati dal master con un'implementazione usa e getta.
+  - agy: tentativo 1 avviato
+  - agy: conversation 6a72df51-cd86-4886-ad8f-384041d95c73, status SUCCESS, esito FATTO (8 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 597, build ok, pytest 166).
+  - esecutore: agy (tentativi 1)
 
 ---
 
