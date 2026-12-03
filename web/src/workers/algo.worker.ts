@@ -4,7 +4,6 @@ import type { GenreId } from "../types";
 import { loadGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { opfsStorage } from "../core/opfsStorage";
 import { closeTogRun, runPipeline, type PipelineBook } from "../core/pipeline";
-import { neighborhood, type NeighborhoodNode } from "../core/neighborhood";
 import { nearestWorks, pickTasteSeeds, TASTE_CANDIDATES } from "../core/taste";
 import { runTog } from "../algo/tog";
 import { createLlmClient } from "../core/llm";
@@ -20,7 +19,6 @@ interface SnapshotData {
 
 const storage = opfsStorage();
 const relate = createWorkerQuery((msg) => self.postMessage(msg));
-const placedBySeeds = new Map<string, NeighborhoodNode[]>();
 let loaded: { graphIndex: GraphIndex; url: string; data: SnapshotData | null } | null = null;
 
 function decodeEmb(emb: string): Int8Array | null {
@@ -65,13 +63,6 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       loaded = { graphIndex, url, data };
     }
     return { version, works: loaded.graphIndex.workCount };
-  },
-  neighborhood: async ({ seeds, extra, limit, bridges }: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] }) => {
-    if (!loaded) throw new Error("catalogue not loaded");
-    const id = [...seeds].sort().join("|");
-    const result = neighborhood(loaded.graphIndex, { seeds, extra, limit, bridges }, placedBySeeds.get(id));
-    placedBySeeds.set(id, result.nodes);
-    return result;
   },
   encode: async ({ text }: { text: string }) => {
     const { encodeQuery } = await import("../core/encoder");
@@ -135,9 +126,6 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
       books,
       vectors,
       now,
-      emit: (event) => {
-        self.postMessage({ type: "visit", payload: { runId, keys: event.keys, edges: event.edges } });
-      },
     });
     const result = llm && llm.provider !== "none" ? await explainWithLlm(piped, createLlmClient(llm, (url, init) => fetch(url, init)), llm.model) : piped;
     self.postMessage({ type: "done", payload: { runId } });

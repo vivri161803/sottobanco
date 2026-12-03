@@ -1,4 +1,3 @@
-import type { NeighborhoodEdge, NeighborhoodNode } from "./neighborhood";
 import type { ExportV1, RunResult, SessionInput } from "../types";
 import type { PixieParams } from "../algo/pixie";
 import type { TogParams } from "../algo/tog";
@@ -47,10 +46,6 @@ export interface AlgoRequests {
     payload: { vector: number[]; candidates: string[] | null; count: number };
     result: { seeds: string[] };
   };
-  neighborhood: {
-    payload: { seeds: string[]; extra: string[]; limit: number; bridges?: string[] };
-    result: { nodes: NeighborhoodNode[]; edges: NeighborhoodEdge[] };
-  };
   run: { payload: AlgoRunPayload; result: RunResult };
 }
 
@@ -72,7 +67,6 @@ export interface RelateResultMessage {
 }
 
 export type AlgoEvent =
-  | WorkerEvent<"visit", { runId: string; keys: string[]; edges: [string, string][] }>
   | WorkerEvent<"frontier", { runId: string; hop: number; keys: string[] }>
   | WorkerEvent<"prune", { runId: string; hop: number; bridges: string[]; books: string[]; pruned: string[] }>
   | WorkerEvent<"relateQuery", RelateQueryPayload>

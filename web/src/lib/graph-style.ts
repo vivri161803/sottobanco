@@ -4,7 +4,6 @@
 // (e.g. @sigma/node-border for rings, a square NodeProgram for subjects).
 
 import type { NodeKind } from "../types";
-import { replayDuration as pixieReplayDuration } from "../core/vizEvents";
 
 export const C = {
   paper: "#F6F1E7", raised: "#FBF8F1", sunken: "#EFE8DA",
@@ -66,9 +65,4 @@ export function edgeLook(mode: GraphMode, e: { kind: EdgeKind; heat?: number; on
   // Compare view: same path, different stroke per algorithm (Pixie solid, ToG long dash)
   const compareDash = e.algo === "tog" ? "8 4" : undefined;
   return { color, size, opacity, dashed, compareDash };
-}
-
-/** Pixie replay: 3–5 s whatever the real duration; 0 with prefers-reduced-motion. */
-export function replayDuration(): number {
-  return pixieReplayDuration(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }

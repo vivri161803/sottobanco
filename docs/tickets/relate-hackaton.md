@@ -1548,6 +1548,10 @@ Accettazione:
   Registro:
   - base: 9dc9cb4
   - caratterizzazione: le parti di `run.ts` che T54 non deve cambiare (lista dei consigli, spiegazioni, giudizi, pannello dei passi di ToG) sono fissate dai test congelati di T38, T42 (`togNotebook.test.ts`, `togSteps.test.ts`, `feedback.test.ts`) e da `graph-sigma.test.ts` (montaggio, zoom, nessun ricalcolo del layout); nessun test in più. I moduli `core/neighborhood.ts` e `core/vizEvents.ts` restano con i loro test congelati di T23 e T24: T54 smette solo di usarli nell'app.
+  - test congelati: 3ec095f — web/src/lib/graph-path.test.ts (interfaccia: `pathGraphState(rec, { seeds, claim, label })` in `web/src/lib/graph-path.ts`; colonna = posizione nel cammino, la più piccola se il nodo compare più volte; il consiglio sempre nell'ultima colonna). Una fixture incoerente (cammino che non finiva nel libro consigliato) è stata corretta dall'agente dei test prima del congelamento.
+  - agy: tentativo 1 avviato
+  - agy: conversation b0997988-ed78-4f4d-926c-1b5b7a65f965, status SUCCESS, esito BLOCCATO (12 minuti). Motivo fondato ma esterno a T54: i test rossi di T53 (`noWebllm.test.ts`, congelati in 4d23d6f mentre T53 aspetta D18) rendono rossa la suite e il typecheck. Il lavoro di T54 è completo; verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento; escluso `noWebllm.test.ts`, vitest 576 verdi, typecheck con il solo errore di `noWebllm.test.ts`, vite build ok, pytest 166.
+  - esecutore: agy (tentativi 1)
 
 ## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
 

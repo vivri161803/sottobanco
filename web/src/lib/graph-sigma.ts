@@ -1,7 +1,6 @@
 import Graph from "graphology";
 import Sigma from "sigma";
 import { createNodeBorderProgram } from "@sigma/node-border";
-import { MAX_GRAPH_BOOKS } from "../core/neighborhood";
 import { edgeLook, nodeLook, type EdgeKind, type GraphMode, type NodeState } from "./graph-style";
 import type { GraphState } from "./graph-state";
 
@@ -22,6 +21,7 @@ export interface GraphHandle {
   restore(view: CameraView): void;
 }
 
+const MAX_GRAPH_BOOKS = 300;
 const NODE_SCALE = 2;
 const THIN_EDGE_FACTOR = 0.6;
 
