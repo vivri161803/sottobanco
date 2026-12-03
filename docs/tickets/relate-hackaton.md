@@ -1613,7 +1613,7 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: la schermata di attesa riscrive tutto il markup quando arriva il run partner di "entrambi" o quando il run fallisce, quindi il video riparte una volta; in `mountRun` la chiamata a `showsLoading` è ridondante e `mountRunEmpty` in fondo non si raggiunge; il cablaggio in `run.ts` (video nell'area, errore, riduzione del movimento) non ha test automatici. Consigliata una prova a mano in Chrome con la riduzione del movimento attiva (fotogramma fermo).
 
-## T56 · Libri suggeriti all'onboarding [todo]
+## T56 · Libri suggeriti all'onboarding [in-corso]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (punto 1, onboarding); D40; decisione dell'autore del 3 dicembre
@@ -1628,7 +1628,9 @@ Accettazione:
 - T56-A3 — Dato del testo nella ricerca, quando arrivano i risultati, allora si vedono come prima e i suggerimenti restano sotto; cancellando il testo restano solo i suggerimenti.
 - T56-A4 — Data la rete staccata dopo il primo avvio, quando si apre il primo passo, allora i suggerimenti compaiono lo stesso.
   Fuori scope: suggerimenti nella ricerca "dai miei libri" e nella Libreria.
-  Registro: —
+  Registro:
+  - base: c49d2a4
+  - caratterizzazione: la ricerca dell'onboarding e la scelta dei libri sono fissate dai test esistenti di T14 e T17 (`labels`, `userState`, `noWebllm`); nessun test in più.
 
 ---
 
