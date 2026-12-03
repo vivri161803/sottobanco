@@ -1642,7 +1642,7 @@ Accettazione:
   - sha finale (codice): de550b1
   - MINORE: il cablaggio nella schermata (suggerimenti sotto i risultati, attesa del catalogo, nuovo tentativo) non ha test automatici; il `catch` dei suggerimenti non segnala gli errori; il listener `hashchange` resta registrato se la schermata viene sostituita senza cambio di hash (effetto trascurabile); il diff toglie il commento di testa di `onboarding.ts`. Consigliata una prova a mano in Chrome: tre clic sui suggerimenti, testo nella ricerca e poi cancellato, prova offline.
 
-## T57 · Giudizi coerenti e "Not for me" annullabile [todo]
+## T57 · Giudizi coerenti e "Not for me" annullabile [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (schema, Ciclo dei seed punto 3); D13 (Valori); rilievo MINORE di T42; nota dell'autore in `passisuccessivi` (punto 3)
@@ -1656,9 +1656,17 @@ Accettazione:
 - T57-A2 — Dato un consiglio con "Not for me", quando l'utente preme "Undo", allora nello store resta l'arco `FEEDBACK` del "non mi piace" e se ne aggiunge uno con `value: "undo"`; il libro non è più tra gli esclusi delle sessioni seguenti né tra i "dislikes" della memoria di ToG, e il consiglio mostra di nuovo "I like it" e "Not for me".
 - T57-A3 — Dato un consiglio con "Not for me" annullato, quando l'utente preme di nuovo "Not for me", allora conta l'ultimo giudizio: il libro torna tra gli esclusi, anche dopo un ricaricamento.
   Fuori scope: annullare un "mi piace" (il libro si toglie già dalla Libreria); cambiare pesi o seed.
-  Registro: —
+  Registro:
+  - base: 837f1c5
+  - caratterizzazione: il comportamento dei giudizi che T57 non deve cambiare (mi piace in libreria, non mi piace in exclude, storico, memoria, sessione in corso invariata) è fissato dai test congelati di T42, T46, T47 (`web/src/core/feedback.test.ts`, `profileEvidence.test.ts`, `togMemory.test.ts`); nessun test in più.
+  - test congelati: aa777d9 — web/src/core/feedbackUndo.test.ts, web/src/screens/feedbackActions.test.ts (interfaccia: `FeedbackValue` con `undo`; `giveFeedback(recId, key, "undo")`; `feedbackActions({ liked, excluded })` in `web/src/screens/feedbackActions.ts` con `like`, `in-library`, `exclude`, `undo`). Il markup di `run.ts` non ha test (niente DOM): usa `feedbackActions`.
+  - esecutore: claude. Lo store legge tutti i `FEEDBACK` dell'utente e tiene per ogni `Rec` quello con l'`at` più recente (in TypeScript, senza sottoquery Cypher); esclusi e "dislikes" della memoria vengono da lì. `ADD_FEEDBACK` aggiorna sempre `at` (prima solo alla creazione). Dopo "Undo" lo stato rilegge gli esclusi dallo store. Nella schermata del run: dopo "mi piace" solo "In your library"; dopo "non mi piace" il testo di prima e il pulsante "Undo". Suite verde: vitest 611, build ok, pytest 166.
+  - sha finale (codice): 3192854
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: se due giudizi sullo stesso `Rec` avessero lo stesso `at` al millisecondo, vince quello letto per primo (ordine non definito); dopo "Undo" lo stato rilegge tutto l'utente con `load()` solo per ricalcolare gli esclusi; il file nuovo `feedbackActions.ts` non era tra quelli elencati nel ticket (lo chiedono i test). Da provare a mano in Chrome: "Not for me", "Undo", di nuovo "Not for me", ricaricamento.
+  - Esito: fatto.
 
-## T58 · Ritirare il consenso dalle Impostazioni [todo]
+## T58 · Ritirare il consenso dalle Impostazioni [in-corso]
 
 Tipo: fetta verticale
 Fonte: D35 (Consenso); Architettura › Cosa esce dal dispositivo; rilievo MINORE di T32
@@ -1672,7 +1680,9 @@ Accettazione:
 - T58-A2 — Dato il pulsante, quando l'utente lo preme, allora `sottobanco.consent` sparisce da localStorage e dallo stato, e il prossimo run che chiama un LLM remoto riapre il dialog.
 - T58-A3 — Dato nessun consenso salvato, oppure un provider che non è remoto, quando si apre la sezione, allora il pulsante non c'è.
   Fuori scope: un consenso per ogni URL di endpoint (D35 lo lega al provider).
-  Registro: —
+  Registro:
+  - base: CURBASE
+  - caratterizzazione: regola del consenso e dialog fissati dai test congelati di T32 e T29 (`consent.test.ts`, `consentNote.test.ts`, `privacyState.test.ts`, `settings.test.ts`); nessun test in più.
 
 ## T59 · Endpoint personalizzato completo nell'onboarding [todo]
 
