@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, criteri scritti dal master senza revisione dell'autore, da rivedere al ritorno)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1641,6 +1641,86 @@ Accettazione:
   - verifica del fix: correttezza OK, conformità OK; rilievo chiuso, nessun rilievo nuovo.
   - sha finale (codice): de550b1
   - MINORE: il cablaggio nella schermata (suggerimenti sotto i risultati, attesa del catalogo, nuovo tentativo) non ha test automatici; il `catch` dei suggerimenti non segnala gli errori; il listener `hashchange` resta registrato se la schermata viene sostituita senza cambio di hash (effetto trascurabile); il diff toglie il commento di testa di `onboarding.ts`. Consigliata una prova a mano in Chrome: tre clic sui suggerimenti, testo nella ricerca e poi cancellato, prova offline.
+
+## T57 · Giudizi coerenti e "Not for me" annullabile [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (schema, Ciclo dei seed punto 3); D13 (Valori); rilievo MINORE di T42; nota dell'autore in `passisuccessivi` (punto 3)
+Dipende da: T42
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/app/userState.ts`, `web/src/screens/run.ts`
+Esecutore: claude
+Obiettivo: Un consiglio ha un solo giudizio alla volta: dopo "I like it" non si può più premere "Not for me", e un "Not for me" dato per sbaglio si annulla senza cancellare la storia dei giudizi.
+Accettazione:
+
+- T57-A1 — Dato un consiglio con "I like it", quando lo si guarda, allora il libro risulta in libreria e "Not for me" non c'è più; il libro non finisce tra gli esclusi.
+- T57-A2 — Dato un consiglio con "Not for me", quando l'utente preme "Undo", allora nello store resta l'arco `FEEDBACK` del "non mi piace" e se ne aggiunge uno con `value: "undo"`; il libro non è più tra gli esclusi delle sessioni seguenti né tra i "dislikes" della memoria di ToG, e il consiglio mostra di nuovo "I like it" e "Not for me".
+- T57-A3 — Dato un consiglio con "Not for me" annullato, quando l'utente preme di nuovo "Not for me", allora conta l'ultimo giudizio: il libro torna tra gli esclusi, anche dopo un ricaricamento.
+  Fuori scope: annullare un "mi piace" (il libro si toglie già dalla Libreria); cambiare pesi o seed.
+  Registro: —
+
+## T58 · Ritirare il consenso dalle Impostazioni [todo]
+
+Tipo: fetta verticale
+Fonte: D35 (Consenso); Architettura › Cosa esce dal dispositivo; rilievo MINORE di T32
+Dipende da: T32
+Codice esistente toccato: `web/src/screens/settings.ts`, `web/src/app/state.ts`
+Esecutore: claude
+Obiettivo: Il dialog del bancone dice "You can change your mind in Settings › Privacy": in quella sezione l'utente vede il consenso dato e lo ritira con un clic.
+Accettazione:
+
+- T58-A1 — Dato un consenso salvato per il provider attuale, quando si apre Impostazioni › Privacy, allora la sezione dice a quale servizio e in che data è stato dato e offre un pulsante "Withdraw consent".
+- T58-A2 — Dato il pulsante, quando l'utente lo preme, allora `sottobanco.consent` sparisce da localStorage e dallo stato, e il prossimo run che chiama un LLM remoto riapre il dialog.
+- T58-A3 — Dato nessun consenso salvato, oppure un provider che non è remoto, quando si apre la sezione, allora il pulsante non c'è.
+  Fuori scope: un consenso per ogni URL di endpoint (D35 lo lega al provider).
+  Registro: —
+
+## T59 · Endpoint personalizzato completo nell'onboarding [todo]
+
+Tipo: fetta verticale
+Fonte: D14 (Impostazioni), D35 (Nomi); rilievo MINORE di T53
+Dipende da: T53
+Codice esistente toccato: `web/src/screens/onboarding.ts`
+Esecutore: claude
+Obiettivo: Chi sceglie "Custom endpoint" all'onboarding non può partire con una configurazione che fallirà alla prima chiamata.
+Accettazione:
+
+- T59-A1 — Dato l'ultimo passo dell'onboarding con "Custom endpoint", quando l'URL è vuoto o non inizia con `http://` o `https://`, allora "Start" è disabilitato e un testo dice cosa manca.
+- T59-A2 — Dato "Custom endpoint", quando si guarda il passo, allora oltre a URL e chiave c'è il campo del modello (facoltativo), e quello che l'utente scrive finisce nelle impostazioni salvate.
+- T59-A3 — Dati OpenRouter, Ollama o "nessuno", quando si arriva all'ultimo passo, allora "Start" funziona come prima.
+  Fuori scope: il test di connessione nell'onboarding (resta nelle Impostazioni).
+  Registro: —
+
+## T60 · Il grafo del run si chiude quando si lascia la schermata [todo]
+
+Tipo: fetta verticale
+Fonte: D36 (Ciclo di vita); rilievi MINORE di T23 e T55
+Dipende da: T54, T55
+Codice esistente toccato: `web/src/screens/run.ts`
+Esecutore: claude
+Obiettivo: Una demo lunga non accumula contesti WebGL: uscendo dalla schermata di un run il suo grafo sigma si distrugge sempre.
+Accettazione:
+
+- T60-A1 — Data la schermata di un run con il grafo, quando l'utente va su un'altra schermata (barra laterale, storico, nuova sessione), allora il renderer del grafo viene distrutto.
+- T60-A2 — Dato un risultato che arriva dopo che l'utente ha lasciato la schermata, quando arriva, allora non si crea nessun grafo nuovo.
+- T60-A3 — Dati venti passaggi tra un run e un'altra schermata, quando si torna al run, allora c'è un solo renderer attivo e il grafo si vede.
+  Fuori scope: la schermata del confronto, che distrugge già il grafo all'uscita.
+  Registro: —
+
+## T61 · Avviso quando un run non si salva [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (Scrittura di un run); D13; rilievo MINORE di T40
+Dipende da: T40, T42
+Codice esistente toccato: `web/src/app/runController.ts`, `web/src/screens/run.ts`
+Esecutore: claude
+Obiettivo: Se la scrittura di un run nello store fallisce, l'utente lo sa invece di scoprirlo dopo nello storico o premendo "I like it".
+Accettazione:
+
+- T61-A1 — Dato un run la cui scrittura fallisce, quando la schermata del run è aperta, allora compare un avviso: il run non è stato salvato, non sarà nello storico e i giudizi non si possono registrare.
+- T61-A2 — Dato un run salvato bene, quando si guarda la schermata, allora l'avviso non c'è.
+- T61-A3 — Dato un run non salvato, quando l'utente lo guarda, allora "I like it" e "Not for me" non ci sono.
+  Fuori scope: un nuovo tentativo automatico di scrittura.
+  Registro: —
 
 ---
 

@@ -490,7 +490,7 @@ Le sessioni sono un sottografo dell'utente nello stesso store `opfs://books`, se
 
 1. All'onboarding l'utente cerca e sceglie i primi libri (sotto la ricerca l'app suggerisce i libri più collegati del catalogo, D40), che entrano nella sua libreria (serve alla modalità dai miei libri), poi indica lingue, modalità e generi. La libreria raccoglie questi libri e quelli con "mi piace"; è diversa dal pool di candidati di un singolo run di ToG o di `mmr`.
 2. A ogni sessione sceglie la modalità: per gusto scrive cosa ha voglia di leggere e conferma i seed proposti; dai miei libri sceglie Q dalla libreria. Pixie e ToG usano lo stesso Q.
-3. Un "mi piace" su una raccomandazione aggiunge il libro alla libreria, senza toccare la sessione in corso; come tutta la libreria, dalle sessioni seguenti è in `exclude`. Un "non mi piace" mette il libro in `exclude` per le sessioni future, senza modificare pesi o seed.
+3. Un "mi piace" su una raccomandazione aggiunge il libro alla libreria, senza toccare la sessione in corso; come tutta la libreria, dalle sessioni seguenti è in `exclude`. Un "non mi piace" mette il libro in `exclude` per le sessioni future, senza modificare pesi o seed. Un "non mi piace" si può annullare con "Undo" (D13, Valori).
 
 ### A cosa serve
 
@@ -1019,7 +1019,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 
 - **D13: Sottografo utente.**
   - **Schema.** Un solo nodo `(:User {id: "me", languages, language_mode, genres, hidden})`. Le liste sono array di stringhe, o stringhe JSON se lo spike mostra che Relate non accetta array. `hidden` contiene le chiavi dei B nascosti dal profilo.
-  - **Valori.** `CANDIDATE.source` vale `onboarding`, `search` o `like`; `FEEDBACK.value` vale `like` o `dislike`.
+  - **Valori.** `CANDIDATE.source` vale `onboarding`, `search` o `like`; `FEEDBACK.value` vale `like`, `dislike` o `undo`. Per ogni `Rec` conta solo il `FEEDBACK` con l'`at` più recente: un "non mi piace" si annulla aggiungendo un arco `undo`, senza cancellare quello di prima, e ripetere un giudizio già dato ne aggiorna l'`at`; un "mi piace" non si annulla (il libro si toglie dalla Libreria). Dopo un "mi piace" il consiglio non offre più "Not for me" (decisione dell'autore del 3 dicembre).
   - **Identificatori.** Tutte le date (`at`) sono ISO 8601 in UTC. `Session.id` è `ses_<YYYYMMDDTHHMMSSmmmZ>`, con i millisecondi. `Run.id` è `run_<YYYYMMDD>_<NN>`, con la data UTC e NN uguale al numero dei run di quel giorno più uno. `Rec.id` è `<Run.id>_<rank>`. Le sessioni si creano all'avvio del run con uno statement a parte (`Session` e `SEEDED_BY`).
   - **Esclusioni.** `exclude` è Q più i work della libreria (archi `CANDIDATE`, qualunque `source`) più i work dei `Rec` con `dislike`. In `web/eval.html` `exclude` è solo Q.
   - **Scrittura di un run.** `runWriter` scrive il run in uno statement:
