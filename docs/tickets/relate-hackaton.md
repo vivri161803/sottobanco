@@ -1290,7 +1290,7 @@ Accettazione:
   - Per l'autore (domanda, non blocca): prima un "non mi piace" si poteva annullare ("Undo" nei risultati, "Restore" in libreria), ma il design non prevede l'annullamento e cancellare gli archi toglieva storia all'export. Ora un "non mi piace" è definitivo. Se lo vuoi annullabile, va deciso come registrarlo (per esempio un nuovo valore di `FEEDBACK`) e aggiunto a D13.
   - Decisione dell'autore (2026-12-03): per ora il "non mi piace" resta definitivo; l'annullamento è annotato come passo successivo.
 
-## T43 · Confronto Pixie/ToG [todo]
+## T43 · Confronto Pixie/ToG [in-corso]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (confronto sullo stesso grafo e seed); Memoria delle sessioni › A cosa serve (Confronto); D13 (Letture: Confronto), D36 (Confronto); Piano › Fase 4 (vista di confronto)
@@ -1304,7 +1304,9 @@ Accettazione:
 - T43-A2 — Dati gli stessi run, quando si guarda il confronto, allora per ogni algoritmo si vede quanti consigli si appoggiano a ciascun tipo di prova (stesso autore, subject, lista, indiretto).
 - T43-A3 — Dato un libro selezionato nel confronto, quando si guarda il grafo, allora mostra solo i cammini di quel libro, quelli di Pixie e quelli di ToG, in colonne come in T54, con gli archi di ToG più sottili e chiari, stesso colore.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: d6aa458
+  - caratterizzazione: `compare.ts` oggi mostra solo dati finti, non c'è comportamento reale da fissare; `graph-sigma.ts` è fissato da `graph-sigma.test.ts` (T23) e `graph-path.test.ts` (T54); nessun test in più.
 
 ## T44 · Aggiornamento a una nuova versione del catalogo [fatto]
 
