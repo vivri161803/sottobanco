@@ -125,7 +125,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
     const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; return render(); }
     const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
-    const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { choice = llm; return render(); }
+    const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { if (llm !== choice) llmFields.key = ""; choice = llm; return render(); }
     if (t.closest("[data-action='finish']")) void finish();
   };
   const finish = async () => {
