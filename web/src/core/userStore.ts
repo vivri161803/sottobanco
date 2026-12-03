@@ -60,8 +60,7 @@ const DISLIKED_KEYS =
 const ADD_FEEDBACK =
   "MATCH (u:User {id: 'me'}), (x:Rec {id: $id}) MERGE (u)-[f:FEEDBACK {value: $value}]->(x) ON CREATE SET f.at = $at " +
   "WITH u, x WHERE $value = 'like' MATCH (x)-[:OF]->(w:Work) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = 'like', c.at = $at";
-const CLEAR_DISLIKE =
-  "MATCH (:User {id: 'me'})-[f:FEEDBACK {value: 'dislike'}]->(x:Rec) WHERE x.work_key = $key DELETE f";
+const FEEDBACK_TARGET = "MATCH (:User {id: 'me'}), (x:Rec {id: $id}) RETURN x.id AS id";
 const READ_HISTORY_SESSIONS =
   "MATCH (:User {id: 'me'})-[:HAD]->(s:Session) WITH s ORDER BY s.at DESC LIMIT 50 OPTIONAL MATCH (s)-[:RAN]->(r:Run) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query, collect(r.algo) AS algos ORDER BY at DESC";
 const READ_HISTORY_SEEDS =
@@ -121,10 +120,10 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
       return [...new Set([...library, ...(await dislikedKeys())])];
     },
     async addFeedback(recId: string, value: FeedbackValue): Promise<void> {
+      if (!(await query(FEEDBACK_TARGET, { id: recId })).length) {
+        throw new Error(`recommendation ${recId} is not saved on this device`);
+      }
       await write(ADD_FEEDBACK, { id: recId, value, at: now() });
-    },
-    async clearDislike(workKey: string): Promise<void> {
-      await write(CLEAR_DISLIKE, { key: workKey });
     },
     async history(): Promise<HistorySession[]> {
       const sessionRows = await query(READ_HISTORY_SESSIONS);

@@ -14,7 +14,7 @@ import type { TogStepView } from "../app/togSteps";
 import type { TogGraphState } from "../lib/graph-state";
 import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
-import { giveFeedback, restoreExcluded } from "../app/userState";
+import { giveFeedback } from "../app/userState";
 import { buildGraphState } from "../lib/graph-state";
 import { replayDuration } from "../lib/graph-style";
 import { finalReplayState, replayFrame, type ReplayHeat } from "../core/vizEvents";
@@ -387,7 +387,7 @@ function mountRunResult(
     const key = r.book.id;
     const busy = feedbackBusy ? "disabled" : "";
     if (state.excluded.has(key)) {
-      return `<span class="sb-rec__actions"><span class="t-small t-muted">Not for me: it won't come back</span><button class="sb-link-btn" data-undo-exclude="${esc(key)}" ${busy}>Undo</button></span>`;
+      return `<span class="sb-rec__actions"><span class="t-small t-muted">Not for me: it won't come back</span></span>`;
     }
     const liked = state.liked.has(key);
     return `<span class="sb-rec__actions">
@@ -622,16 +622,6 @@ function mountRunResult(
     const exclude = t.closest<HTMLElement>("[data-exclude]")?.dataset.exclude;
     if (exclude) {
       sendFeedback(Number(exclude), "dislike");
-      return;
-    }
-    const undo = t.closest<HTMLElement>("[data-undo-exclude]")?.dataset.undoExclude;
-    if (undo && !feedbackBusy) {
-      feedbackBusy = true;
-      feedbackError = null;
-      void restoreExcluded(undo)
-        .catch((error: unknown) => { feedbackError = `Your choice could not be undone: ${error instanceof Error ? error.message : String(error)}`; })
-        .finally(() => { feedbackBusy = false; paintList(); });
-      paintList();
       return;
     }
     const ref = t.closest<HTMLElement>("[data-claim]")?.dataset.claim;

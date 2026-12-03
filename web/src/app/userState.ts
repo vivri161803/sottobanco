@@ -70,8 +70,3 @@ export async function giveFeedback(recId: string, workKey: string, value: Feedba
   state.library = [...state.library, workKey];
   state.librarySource = { ...state.librarySource, [workKey]: "like" };
 }
-
-export async function restoreExcluded(workKey: string): Promise<void> {
-  await userStore().clearDislike(workKey);
-  state.excluded.delete(workKey);
-}

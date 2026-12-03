@@ -2,7 +2,7 @@
 import { state } from "../app/state";
 import { catalogueStatus } from "../app/catalogue";
 import { bookView, getBooks } from "../core/labels";
-import { removeFromLibrary, restoreExcluded } from "../app/userState";
+import { removeFromLibrary } from "../app/userState";
 import type { LibrarySource } from "../core/userStore";
 import { coverHTML } from "../lib/cover";
 import { esc } from "../lib/explain";
@@ -39,8 +39,7 @@ export function mountLibrary(main: HTMLElement) {
   };
   const card = (id: string, kind: "liked" | "excluded") => {
     const b = bookView(id);
-    const actions = kind === "excluded" ? `<button class="sb-btn sb-btn--sm" data-restore="${id}">Restore</button>` : "";
-    return `<li class="sb-shelf__book ${kind === "excluded" ? "is-excluded" : ""}">${coverHTML(b, "md")}<span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${esc(b.authors.join(", "))}</span><span class="g-wrap">${actions}</span></li>`;
+    return `<li class="sb-shelf__book ${kind === "excluded" ? "is-excluded" : ""}">${coverHTML(b, "md")}<span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${esc(b.authors.join(", "))}</span></li>`;
   };
   const section = (title: string, icon: string, note: string, ids: string[], kind: "pool" | "liked" | "excluded", empty: string) => `
     <section class="sb-shelf" aria-label="${title}">
@@ -72,13 +71,6 @@ export function mountLibrary(main: HTMLElement) {
       saveError = null;
       void removeFromLibrary(drop)
         .catch((error: unknown) => { saveError = `The book could not be removed: ${error instanceof Error ? error.message : String(error)}`; })
-        .then(render);
-      return;
-    }
-    const restore = t.closest<HTMLElement>("[data-restore]")?.dataset.restore; if (restore) {
-      saveError = null;
-      void restoreExcluded(restore)
-        .catch((error: unknown) => { saveError = `The book could not be restored: ${error instanceof Error ? error.message : String(error)}`; })
         .then(render);
       return;
     }
