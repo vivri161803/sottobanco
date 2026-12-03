@@ -1425,7 +1425,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T49 · Store `.rl` con le sessioni demo [in-corso]
+## T49 · Store `.rl` con le sessioni demo [attesa-umano]
 
 Tipo: fetta verticale (_manuale_ in parte)
 Fonte: Obiettivi (sessioni ispezionabili dai giudici); Il grafo (`.rl` con sessioni demo); Memoria delle sessioni › Dettagli tecnici; D17
@@ -1442,6 +1442,12 @@ Accettazione:
   Registro:
   - base: df193e8
   - caratterizzazione: il comportamento di `write_rl` e della build che T49 non deve cambiare è fissato dai test congelati di T11 (`build/tests/test_make_rl.py`) e di T1, T3–T10; nessun test in più.
+  - test congelati: 151d0ad — build/tests/test_demo_sessions_rl.py (interfaccia: `write_rl(snapshot, rl_out, sessions=None)`; sottocomando `olbuild rl --snapshot <snapshot.json.gz> --sessions <export.json> --rl-out <dir>` che stampa una riga JSON con l'esito; A1 manuale non testato; README di A3 rimandato a T52)
+  - esecutore: claude. `make_rl.py` scrive dopo il catalogo il sottografo utente dell'esportazione con lo schema di D13 (User, libreria, sessioni, seed, run, step, rec, OF, EVIDENCE per label dal prefisso della chiave, feedback); gli archi verso chiavi assenti dal catalogo si saltano. `cli.py`: nuovo sottocomando `rl`; il modello di embedding si carica solo per `build`. Prova sul catalogo reale con un'esportazione vuota: 16 s, `ol-2022-2026-v1.rl.gz` da 24,6 MB.
+  - sha finale (codice): d4cf8d5
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: se `cypher`, `params`, `claims` o `paths` arrivano già come stringa si scrivono così come sono, mentre il browser fa sempre `JSON.stringify` (la lettura accetta entrambe le forme); `Rec.explanation_meta` non si scrive perché l'esportazione non lo contiene; un'esportazione malformata (id mancanti, cammini non oggetti) fa uscire il comando con un traceback invece di un errore chiaro.
+  - In attesa dell'autore (parte manuale, A1): registrare nell'app tre sessioni (una per gusto, una dai miei libri con Pixie e ToG, una con "mi piace"/"non mi piace"), premere "Esporta" e salvare il file come `demo/sessions.json`. Poi, da `build/`: `uv run python -m olbuild.cli rl --snapshot ../web/public/data/ol-2022-2026-v1/snapshot.json.gz --sessions ../demo/sessions.json --rl-out ../data`, che riscrive `data/ol-2022-2026-v1.rl.gz` con catalogo e sessioni. Il master committa i due file e chiude il ticket.
 
 ## T50 · Valutazione di ToG [todo]
 
