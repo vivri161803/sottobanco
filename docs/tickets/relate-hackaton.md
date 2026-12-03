@@ -1383,7 +1383,7 @@ Accettazione:
   - sha finale: 74611c5
   - MINORE: `profileEvidence()` restituisce anche `List` e `Work` (la schermata mostra solo `Subject` e `Author`; D13 parla dei B) e conta per nodo invece che "per label"; `state.removedProfile`, `PROFILE_SUBJECTS` e `PROFILE_AUTHORS` non li usa più nessuno (la pulizia dei dati finti è in T48); `group()` riordina una lista già ordinata; il commento in testa a `profile.ts` è stato aggiornato.
 
-## T47 · Memoria dell'agente ToG [todo]
+## T47 · Memoria dell'agente ToG [in-corso]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Architettura (Memoria dell'agente esce verso l'endpoint); Memoria delle sessioni › A cosa serve (Memoria dell'agente); D16 (riassunto nel prompt), D18 (riassunto)
@@ -1396,7 +1396,9 @@ Accettazione:
 - T47-A1 — Date sessioni passate con giudizi, quando parte ToG, allora i prompt della potatura dei ponti e del ranking contengono un riassunto con al massimo 5 libri piaciuti, 5 scartati e 5 subject ricorrenti, e il numero di chiamate non cambia.
 - T47-A2 — Data la pagina di valutazione, quando ToG gira lì, allora i prompt non contengono il riassunto.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 5a7709a
+  - caratterizzazione: ToG è fissato dai suoi test (`web/src/algo/tog*.test.ts`, `togClose.test.ts`), i prompt da `prompts.test.ts`, `userStore` da `userStore.test.ts`, `feedback.test.ts`, `profileEvidence.test.ts`; T47 aggiunge il riassunto ai prompt, che oggi senza memoria restano uguali; nessun test in più.
 
 ## T48 · Il prototipo senza dati finti [todo]
 
