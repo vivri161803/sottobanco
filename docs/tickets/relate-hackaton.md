@@ -1605,6 +1605,10 @@ Accettazione:
   - base: 21fb773
   - preflight: video dell'autore (`gemini_generated_video_7d18f2ec.mp4`, 3,0 MB) copiato in `web/public/media/loading.mp4`.
   - caratterizzazione: la schermata di attesa e il passaggio al risultato sono fissati da `graph-path.test.ts` (T54) e dai test del pannello dei passi di ToG (T38); nessun test in più. L'app non ha un comando per annullare un run: "si annulla" in A2 vale per i run che finiscono con errore.
+  - test congelati: 9bf5362 — web/src/screens/runLoading.test.ts (interfaccia: `LOADING_VIDEO_PATH`, `loadingAreaHTML({ state, reducedMotion, base })`, `showsLoading` in `web/src/screens/runLoading.ts`); validati dal master con un'implementazione usa e getta.
+  - agy: tentativo 1 avviato
+  - agy: conversation b7da1c36-64c7-47bc-8c85-26b6d3d02fdc, status SUCCESS, esito FATTO (4 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 588, build ok con `media/loading.mp4` nel `dist`, pytest 166).
+  - esecutore: agy (tentativi 1)
 
 ## T56 · Libri suggeriti all'onboarding [todo]
 

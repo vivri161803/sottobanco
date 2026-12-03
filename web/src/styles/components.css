@@ -223,7 +223,8 @@
 
 /* ---------- Graph: container, legend, replay ---------- */
 .sb-graph { position: relative; background: var(--paper-sunken); border: 1px solid var(--rule); border-radius: var(--radius); min-height: 480px; overflow: hidden; }
-.sb-graph__canvas { position: absolute; inset: 0; } /* mount sigma.js here */
+.sb-graph__canvas { position: absolute; inset: 0; }
+.sb-graph__video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0; object-fit: cover; pointer-events: none; }
 .sb-graph__zoom { position: absolute; top: var(--s-3); right: var(--s-3); display: flex; flex-direction: column; gap: 4px; }
 .sb-graph__zoom button { width: 36px; height: 36px; border: 1px solid var(--rule); background: var(--paper-raised); border-radius: var(--radius); }
 .sb-legend { position: absolute; left: var(--s-3); bottom: var(--s-3); width: 260px; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); }

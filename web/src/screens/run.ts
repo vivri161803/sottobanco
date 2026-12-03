@@ -6,6 +6,7 @@ import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML } from "../lib/explain";
 import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
 import { togNotebookHTML } from "./togNotebook";
+import { loadingAreaHTML, showsLoading } from "./runLoading";
 import type { TogStepView } from "../app/togSteps";
 import type { GraphState } from "../lib/graph-state";
 import { pathGraphState } from "../lib/graph-path";
@@ -18,9 +19,10 @@ import type { Recommendation, RunResult } from "../types";
 
 export function mountRun(main: HTMLElement, _params: URLSearchParams, runId?: string) {
   const result = runId ? getRun(runId) : undefined;
+  const pending = result ? undefined : runId ? getPendingRun(runId) : undefined;
+  if (!result && !pending) return mountRunEmpty(main);
+  if (showsLoading({ done: Boolean(result) }) && pending) return mountRunPending(main, pending);
   if (result) return mountRunResult(main, result);
-  const pending = runId ? getPendingRun(runId) : undefined;
-  if (pending) return mountRunPending(main, pending);
   mountRunEmpty(main);
 }
 
@@ -338,12 +340,17 @@ const graphPanelHTML = (belowGraph = "") => `<section class="sb-run__graph" aria
   ${belowGraph}
 </section>`;
 
-const pendingGraphHTML = (belowGraph = "") => `<section class="sb-run__graph" aria-label="Graph of your books">
+const pendingGraphHTML = (areaHTML: string, belowGraph = "") => `<section class="sb-run__graph" aria-label="Graph of your books">
   <div class="sb-graph">
-    <div class="sb-graph__canvas"></div>
+    ${areaHTML}
   </div>
   ${belowGraph}
 </section>`;
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    : false;
 
 function runGraph(main: HTMLElement) {
   let handle: GraphHandle | null = null;
@@ -414,6 +421,11 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
       ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : hasPixie)
       : "";
     const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${togNotebookHTML(list, nodeLabel)}</div>` : "";
+    const loadingHTML = loadingAreaHTML({
+      state: failure ? "failed" : "running",
+      reducedMotion: prefersReducedMotion(),
+      base: import.meta.env.BASE_URL,
+    });
     const heading = failure
       ? "The run did not finish."
       : pending.algo === "tog"
@@ -423,7 +435,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     main.innerHTML = `
       ${tabs}
       <div class="sb-run">
-        ${pendingGraphHTML(belowGraph)}
+        ${pendingGraphHTML(loadingHTML, belowGraph)}
         <section class="sb-run__list" aria-live="polite">
           <h2 class="t-h2">${heading}</h2>
           ${failure ? `<p class="sb-alert sb-alert--error">${esc(failure)}</p>` : `<p class="t-small t-muted">${seedIds.map((id) => `<em>${esc(bookView(id).title)}</em>`).join(", ")}</p>`}
