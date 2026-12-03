@@ -1,5 +1,6 @@
 // Settings: reading, language model (provider, endpoint, key, model, test), what leaves the device, catalogue.
-import { state, privacyState, setLlmSettings, switchProvider, type Provider } from "../app/state";
+import { state, privacyState, setLlmSettings, switchProvider, forgetConsent, type Consent, type Provider } from "../app/state";
+import type { LlmSettings } from "../core/llm";
 import { endpointOf, testConnection } from "../core/llm";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
@@ -12,6 +13,16 @@ export const PROVIDERS: [Provider, string, string, string, string][] = [
   ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. On this computer, nothing leaves.", ""],
   ["none", "pixie", "No model", "Pixie and the notes from the graph only. Nothing leaves.", ""],
 ];
+
+export function withdrawConsentView(
+  consent: Consent | null,
+  settings: Pick<LlmSettings, "provider" | "baseUrl">,
+): { text: string; button: "Withdraw consent" } | null {
+  if (!consent || consent.provider !== settings.provider || privacyState(settings) !== "remote") return null;
+  const service = PROVIDERS.find((row) => row[0] === consent.provider)?.[2] ?? consent.provider;
+  const date = consent.accepted_at.slice(0, 10);
+  return { text: `You allowed sending text to ${service} on ${date}.`, button: "Withdraw consent" };
+}
 
 export function persistenceText(persisted: boolean | null): string {
   if (persisted === true) return "Chrome keeps Sottobanco's data on this device, even when space runs low.";
@@ -41,6 +52,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
       ["The bookseller's memory", "A summary of past sessions", none ? "— (no model)" : to],
       ["Search by mood", "Nothing", "—"],
     ];
+    const withdraw = withdrawConsentView(state.consent, state.llm);
     const w = seedWeights(state.seedsPerSession);
     const st = catalogueStatus();
     const facts = catalogueFacts(st.current, st.version);
@@ -75,6 +87,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
         <p class="t-small t-muted">${remote ? `With ${esc(to)}, some features send text out of this device. Pixie and the search never do.` : "Nothing leaves this device."}</p>
         <div style="overflow-x:auto"><table class="sb-table"><thead><tr><th scope="col">Feature</th><th scope="col">What leaves</th><th scope="col">To</th></tr></thead>
         <tbody>${rows.map(([f, what, t]) => `<tr><td>${f}</td><td class="t-muted">${what}</td><td ${remote && t === to ? 'style="color:var(--accent-strong);font-weight:500"' : ""}>${esc(t)}</td></tr>`).join("")}</tbody></table></div>
+        ${withdraw ? `<div class="g-wrap"><span class="t-small t-muted">${esc(withdraw.text)} Withdraw it and I will ask again before the next call.</span><button class="sb-btn sb-btn--sm" data-action="withdraw-consent">${withdraw.button}</button></div>` : ""}
       </section>
 
       <section id="catalogue" class="g-section sb-rule-top"><h2 class="t-h2">Catalogue</h2>
@@ -95,6 +108,11 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     if (p) {
       if (p !== state.provider) setLlmSettings(switchProvider(state.llm, p, (x) => PROVIDERS.find((row) => row[0] === x)?.[4] ?? ""));
       test = { state: "idle" }; params.delete("section"); rerenderShell(); return render();
+    }
+    if (t.closest("[data-action='withdraw-consent']")) {
+      forgetConsent();
+      params.delete("section");
+      return render();
     }
     if (t.closest("[data-action='test']")) {
       params.delete("section");
