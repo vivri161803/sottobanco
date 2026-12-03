@@ -49,7 +49,7 @@ const inputFor = (exclude: string[]): SessionInput =>
   });
 
 const pixieRun = (input: SessionInput, id: string): RunResult =>
-  runPipeline(input, "pixie", params, id, { graphIndex, books });
+  runPipeline(input, "pixie", params, id, { graphIndex, books, now: () => 0 });
 
 
 async function likedWorld(subjectKey: string) {
@@ -60,14 +60,15 @@ async function likedWorld(subjectKey: string) {
   const input = inputFor(await store.exclusions());
   const sid = await writer.startSession(input);
   const base = pixieRun(input, "run_20261203_01");
-  const picked = base.recommendations.filter((r) => !SEEDS.includes(r.book.id)).slice(0, 3);
-  const recommendations = picked.map((rec) => ({
+  const picked = base.recommendations.filter((r) => !SEEDS.includes(r.book.id)).slice(0, 4);
+  const saved = picked.map((rec) => ({
     ...rec,
     paths: [
       { id: `p${rec.rank}`, seed: "OL1W", nodes: ["OL1W", "author:OL3A", subjectKey, rec.book.id], weight: 1 },
     ],
   }));
-  await writer.writeRun(sid, { ...base, recommendations });
+  await writer.writeRun(sid, { ...base, recommendations: saved });
+  const recommendations = saved.slice(0, 3);
   for (const rec of recommendations) await store.addFeedback(`run_20261203_01_${rec.rank}`, "like");
   return { relate, store, input, base, recommendations };
 }

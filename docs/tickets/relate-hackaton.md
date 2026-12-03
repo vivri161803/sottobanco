@@ -1374,6 +1374,9 @@ Accettazione:
   Registro:
   - base: 1f353d2
   - caratterizzazione: `userStore` è fissato da `userStore.test.ts`, `feedback.test.ts`, `history.test.ts` (Relate WASM reale), gli algoritmi da `pipeline.test.ts` e dai test di Pixie; `profile.ts` è DOM senza test in Node e T46 ne cambia proprio i dati del profilo; nessun test in più.
+  - test congelati: c586dd8 — web/src/core/profileEvidence.test.ts (interfacce: `createUserStore(relate).profileEvidence()` → `{key, label, type, count}[]`; `hideFromProfile(key)` su `User.hidden`). Il cablaggio in `profile.ts` non ha test (serve un DOM).
+  - agy: tentativo 1 avviato
+  - agy: conversation cad6717f-1f8a-4c24-94d6-0fcc7b1b5b50, status SUCCESS, esito DEVIAZIONE (fondata: due test congelati sbagliati, vedi D17). Verifica del master: HEAD invariato, toccati solo `core/userStore.ts` e `screens/profile.ts`; 4 test su 6 verdi, build verde. Modifiche salvate in `.egm/relate-hackaton/agy/T46-r1.patch` e working tree riportato a HEAD.
 
 ## T47 · Memoria dell'agente ToG [todo]
 
@@ -1769,4 +1772,11 @@ La realtà: il test congelato `web/src/core/relateForget.test.ts` (477a373) dà 
 Proposta: nel test, libreria attesa `["OL1W", "OL2W", "OL6W"]`; nessun cambio al codice né al design.
 Impatto: T45.
 Decisione (autore, 2026-12-03): accettata; test corretto e congelato di nuovo.
+
+### D17 · T46 · Due test del profilo sono sbagliati   [accettata]
+Il design dice: un giudizio vale su un `Rec` salvato (T42: `addFeedback` rifiuta un `Rec` che non è nello store); il confronto "i risultati degli algoritmi non cambiano" (T46-A2) riguarda i consigli, non l'ora del run.
+La realtà: nel test congelato `web/src/core/profileEvidence.test.ts` (c586dd8): (1) "T46-A1 un consiglio non piaciuto non entra nel conteggio" dà un "non mi piace" al quarto consiglio, che `likedWorld` non ha scritto nello store (scrive solo i primi tre), quindi `addFeedback` lancia "not saved on this device"; (2) "T46-A2 nascondere un subject non cambia i risultati degli algoritmi" confronta due run di Pixie con `toEqual` senza fissare l'orologio (`ctx.now`), e `run.started_at` differisce di qualche millisecondo. Segnalata da Antigravity e verificata dal master.
+Proposta: (1) in `likedWorld` scrivere nel run anche il quarto consiglio (con il suo cammino) e dare "mi piace" solo ai primi tre, così il "non mi piace" va su un `Rec` salvato; (2) passare `now: () => 0` nel contesto di `pixieRun`. Nessun cambio al codice né al design.
+Impatto: T46.
+Decisione (autore, 2026-12-03): accettata; test corretti e congelati di nuovo.
 
