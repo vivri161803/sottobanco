@@ -1536,7 +1536,7 @@ Accettazione:
   - D18 accettata dall'autore (2026-12-03): test vecchi aggiornati; si riprende dal passo 4 (implementazione).
   - esecutore: claude. `llm.ts` senza provider `webllm` né motore locale (un `webllm` salvato si legge come `none` perché non è più tra i provider validi); Impostazioni e onboarding con quattro scelte OpenRouter, Ollama, Custom endpoint e "nessuno" (`sb-choice--4`); nell'onboarding "Custom endpoint" chiede URL e chiave facoltativa, il modello si imposta poi nelle Impostazioni; tolti `webllm-check.html`, `check/webllmCheck*.ts`, l'input in `vite.config.ts` e la dipendenza `@mlc-ai/web-llm` (anche da `package-lock.json`); ripulito anche `eval.worker.ts`. Suite verde: vitest 556, build ok (in `dist` niente pagina né chunk di WebLLM), pytest 166.
 
-## T54 · Grafo del solo cammino della raccomandazione [attesa-umano]
+## T54 · Grafo del solo cammino della raccomandazione [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Dopo il run, Layout, Cosa si toglie, Stile), D31, D36; decisione dell'autore del 3 dicembre
@@ -1562,6 +1562,7 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE (suite verificata escludendo `noWebllm.test.ts` di T53).
   - MINORE: `MAX_GRAPH_BOOKS = 300` ora è sia in `graph-sigma.ts` sia in `core/neighborhood.ts` (che resta per i test di T23/T24); cliccare la raccomandazione già selezionata la deseleziona e svuota il grafo (comportamento di prima); il collegamento con la schermata (prima raccomandazione selezionata, cambio di selezione, clic su un'affermazione) non ha test automatici, va guardato nella prova a mano. `neighborhood.ts`, `vizEvents.ts` e `buildGraphState` non sono più usati dall'app: toglierli vuol dire cancellare test congelati di T23 e T24, decisione dell'autore.
   - In attesa: non può andare `fatto` finché la suite non è verde. È rossa solo per `web/src/core/noWebllm.test.ts`, i test congelati di T53 (4d23d6f), che aspettano la decisione su D18. Errore del master: quei test sono stati committati prima di sapere che T53 si sarebbe fermato. Appena la suite è verde (D18 decisa, oppure revert di 4d23d6f), T54 si chiude senza altro lavoro.
+  - Suite verde dopo D18 e T53 (ce79d46): vitest 556, build ok, pytest 166. Esito: fatto.
 
 ## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
 
