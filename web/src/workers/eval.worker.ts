@@ -1,11 +1,20 @@
-import type { GenreId } from "../types";
+import type { GenreId, SessionInput } from "../types";
 import type { Request, Response } from "../core/protocol";
 import type { Snapshot } from "../core/snapshot";
+import { createWorkerQuery } from "../core/algoQuery";
 import { buildGraphIndex, type GraphIndex } from "../core/graphIndex";
-import { runPipeline, type PipelineBook } from "../core/pipeline";
+import { createLlmClient, LlmEndpointError, LlmHttpError, type LlmSettings } from "../core/llm";
+import { closeTogRun, runPipeline, type PipelineBook } from "../core/pipeline";
+import { runTog, TOG_DEFAULTS } from "../algo/tog";
 import { runBaseline } from "../eval/baseline";
-import { evaluate } from "../eval/runEval";
-import type { EvalMethodKey, EvalProgress, EvalRunPayload } from "../eval/evalProtocol";
+import { evaluate, evaluateAsync, runCitations, togEvalLists, type RankedRun } from "../eval/runEval";
+import type {
+  EvalMethodKey,
+  EvalProgress,
+  EvalRunPayload,
+  EvalRunResult,
+  TogEvalMethodKey,
+} from "../eval/evalProtocol";
 import { downloadSnapshot, parseSnapshot } from "./snapshotFile";
 
 interface GraphBundle {
@@ -22,6 +31,7 @@ interface LoadedEvalData {
   unprunedBundle: GraphBundle;
 }
 
+const relate = createWorkerQuery((msg) => self.postMessage(msg));
 let cached: LoadedEvalData | null = null;
 
 function decodeEmb(emb: string): Int8Array | null {
@@ -105,34 +115,45 @@ async function ensureBundles(payload: EvalRunPayload): Promise<LoadedEvalData> {
   return cached;
 }
 
-async function handleRun(payload: EvalRunPayload) {
+function isFatalLlmError(error: unknown, provider: LlmSettings["provider"]): boolean {
+  if (error instanceof LlmEndpointError) return true;
+  if (error instanceof LlmHttpError) return error.status >= 400 && error.status < 500 && error.status !== 429;
+  if (error instanceof TypeError) return true;
+  if (provider === "webllm" && !(error instanceof SyntaxError)) return true;
+  return false;
+}
+
+async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
   const { evalBundle, unprunedBundle } = await ensureBundles(payload);
   let runSeq = 0;
+  const now = () => performance.now() + performance.timeOrigin;
 
-  const runPixieOn = (bundle: GraphBundle, tag: string) => (input: Parameters<typeof runPipeline>[0]) => {
+  const runPixieOn = (bundle: GraphBundle, tag: string) => (input: SessionInput) => {
     runSeq += 1;
     const result = runPipeline(input, "pixie", payload.params, `eval_${tag}_${runSeq}`, {
       graphIndex: bundle.graphIndex,
       books: (keys) => keys.flatMap((k) => bundle.books.get(k) ?? []),
       vectors: (id) => bundle.vectors.get(id),
-      now: () => performance.now() + performance.timeOrigin,
+      now,
     });
     return result.recommendations.map((r) => r.book.id);
   };
 
-  postProgress({ stage: "running", done: 0, total: payload.lists.length });
+  const runBaselineOnEval = (input: SessionInput) =>
+    runBaseline(
+      input,
+      { works: evalBundle.works, vectorOf: (id) => evalBundle.vectors.get(id) },
+      { k: payload.params.k, lambda: payload.params.lambda },
+    );
 
-  return evaluate<EvalMethodKey>(
+  postProgress({ stage: "running", phase: "all", done: 0, total: payload.lists.length });
+
+  const all = evaluate<EvalMethodKey>(
     payload.lists,
     {
       pixie: runPixieOn(evalBundle, "pixie"),
       pixie_unpruned: runPixieOn(unprunedBundle, "pixie_unpruned"),
-      baseline: (input) =>
-        runBaseline(
-          input,
-          { works: evalBundle.works, vectorOf: (id) => evalBundle.vectors.get(id) },
-          { k: payload.params.k, lambda: payload.params.lambda },
-        ),
+      baseline: runBaselineOnEval,
     },
     {
       q: payload.q,
@@ -141,14 +162,83 @@ async function handleRun(payload: EvalRunPayload) {
       seed: payload.seed,
       resamples: payload.resamples,
       onProgress: (done, total) => {
-        postProgress({ stage: "running", done, total });
+        postProgress({ stage: "running", phase: "all", done, total });
       },
     },
   );
+
+  if (!payload.tog) {
+    return { all };
+  }
+
+  const llmSettings = payload.tog.llm;
+  if (!llmSettings || llmSettings.provider === "none") {
+    throw new Error("ToG requires an LLM endpoint. Configure one in Settings first.");
+  }
+
+  const togParams = payload.tog.params ?? TOG_DEFAULTS;
+  const togLists = togEvalLists(payload.lists);
+  const evalBooks = (keys: string[]) => keys.flatMap((k) => evalBundle.books.get(k) ?? []);
+  const evalVectors = (id: string) => evalBundle.vectors.get(id);
+
+  const runTogOnEval = async (input: SessionInput): Promise<RankedRun> => {
+    runSeq += 1;
+    const startedAt = now();
+    const client = createLlmClient(llmSettings, (url, init) => fetch(url, init));
+    let llmFailed = false;
+    const pool = await runTog(input, {
+      graphIndex: evalBundle.graphIndex,
+      query: (cypher, params) => relate.query(cypher, params),
+      llm: client,
+      vectors: evalVectors,
+      onLlmError: (error) => {
+        if (isFatalLlmError(error, llmSettings.provider)) throw error;
+        llmFailed = true;
+      },
+    });
+    const result = await closeTogRun(input, pool, togParams, `eval_tog_${runSeq}`, {
+      graphIndex: evalBundle.graphIndex,
+      books: evalBooks,
+      vectors: evalVectors,
+      now,
+      startedAt,
+      llm: client,
+      model: llmSettings.model,
+      llmFailed,
+    });
+    return {
+      ranked: result.recommendations.map((r) => r.book.id),
+      citations: runCitations(result),
+    };
+  };
+
+  postProgress({ stage: "running", phase: "tog", done: 0, total: togLists.length });
+
+  const main = await evaluateAsync<TogEvalMethodKey>(
+    togLists,
+    {
+      pixie: runPixieOn(evalBundle, "pixie_tog"),
+      tog: runTogOnEval,
+      baseline: runBaselineOnEval,
+    },
+    {
+      q: payload.q,
+      k: togParams.k,
+      graphVersion: evalBundle.graphIndex.version,
+      seed: payload.seed,
+      resamples: payload.resamples,
+      onProgress: (done, total) => {
+        postProgress({ stage: "running", phase: "tog", done, total });
+      },
+    },
+  );
+
+  return { all, main };
 }
 
-self.onmessage = async (event: MessageEvent<Request>) => {
-  const { id, type, payload } = event.data;
+self.onmessage = async (event: MessageEvent<Request | unknown>) => {
+  if (relate.receive(event.data)) return;
+  const { id, type, payload } = event.data as Request;
   let response: Response;
   try {
     if (type !== "run") throw new Error(`unknown request: ${type}`);
