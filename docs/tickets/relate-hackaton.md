@@ -1613,7 +1613,7 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: la schermata di attesa riscrive tutto il markup quando arriva il run partner di "entrambi" o quando il run fallisce, quindi il video riparte una volta; in `mountRun` la chiamata a `showsLoading` è ridondante e `mountRunEmpty` in fondo non si raggiunge; il cablaggio in `run.ts` (video nell'area, errore, riduzione del movimento) non ha test automatici. Consigliata una prova a mano in Chrome con la riduzione del movimento attiva (fotogramma fermo).
 
-## T56 · Libri suggeriti all'onboarding [in-corso]
+## T56 · Libri suggeriti all'onboarding [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (punto 1, onboarding); D40; decisione dell'autore del 3 dicembre
@@ -1638,6 +1638,9 @@ Accettazione:
   - review: conformità OK (2 MINORE); correttezza con 1 IMPORTANTE: se il catalogo non è ancora pronto all'apertura dell'onboarding i suggerimenti non vengono più richiesti. Costo della query sul catalogo reale misurato dal revisore: 410 ms, una volta all'apertura. Giro di fix ad Antigravity.
   - agy: tentativo 2 avviato (giro di fix)
   - agy: conversation 6a72df51-cd86-4886-ad8f-384041d95c73, status SUCCESS, esito FATTO (16 minuti). Verifica del master: solo `onboarding.ts`, test congelati intatti, nessun commento, suite verde (vitest 597, build ok, pytest 166). Se il catalogo non è pronto i suggerimenti si caricano con `onCatalogueChange` quando lo diventa; se la query fallisce, un nuovo tentativo.
+  - verifica del fix: correttezza OK, conformità OK; rilievo chiuso, nessun rilievo nuovo.
+  - sha finale (codice): de550b1
+  - MINORE: il cablaggio nella schermata (suggerimenti sotto i risultati, attesa del catalogo, nuovo tentativo) non ha test automatici; il `catch` dei suggerimenti non segnala gli errori; il listener `hashchange` resta registrato se la schermata viene sostituita senza cambio di hash (effetto trascurabile); il diff toglie il commento di testa di `onboarding.ts`. Consigliata una prova a mano in Chrome: tre clic sui suggerimenti, testo nella ricerca e poi cancellato, prova offline.
 
 ---
 
