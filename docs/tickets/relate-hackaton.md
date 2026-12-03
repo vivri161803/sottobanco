@@ -1586,7 +1586,7 @@ Accettazione:
   - In attesa: non può andare `fatto` finché la suite non è verde. È rossa solo per `web/src/core/noWebllm.test.ts`, i test congelati di T53 (4d23d6f), che aspettano la decisione su D18. Errore del master: quei test sono stati committati prima di sapere che T53 si sarebbe fermato. Appena la suite è verde (D18 decisa, oppure revert di 4d23d6f), T54 si chiude senza altro lavoro.
   - Suite verde dopo D18 e T53 (ce79d46): vitest 556, build ok, pytest 166. Esito: fatto.
 
-## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
+## T55 · Animazione di caricamento al posto dell'esplorazione [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Durante il run); decisione dell'autore del 3 dicembre
@@ -1601,7 +1601,10 @@ Accettazione:
 - T55-A3 — Data la scelta "entrambi", quando finisce Pixie ma ToG lavora ancora, allora il run mostrato decide: il grafo di Pixie compare appena Pixie finisce, mentre la scheda di ToG mostra il video finché ToG non finisce.
 - T55-A4 — Dato Chrome con la riduzione del movimento attiva, quando un run è in corso, allora al posto del video si vede un fotogramma fermo.
   Fuori scope: produzione del video; il file lo fornisce l'autore (`gemini_generated_video_7d18f2ec.mp4`, 3 MB) e il master lo copia in `web/public/` nel preflight.
-  Registro: —
+  Registro:
+  - base: 21fb773
+  - preflight: video dell'autore (`gemini_generated_video_7d18f2ec.mp4`, 3,0 MB) copiato in `web/public/media/loading.mp4`.
+  - caratterizzazione: la schermata di attesa e il passaggio al risultato sono fissati da `graph-path.test.ts` (T54) e dai test del pannello dei passi di ToG (T38); nessun test in più. L'app non ha un comando per annullare un run: "si annulla" in A2 vale per i run che finiscono con errore.
 
 ## T56 · Libri suggeriti all'onboarding [todo]
 
