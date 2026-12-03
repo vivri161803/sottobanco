@@ -1290,7 +1290,7 @@ Accettazione:
   - Per l'autore (domanda, non blocca): prima un "non mi piace" si poteva annullare ("Undo" nei risultati, "Restore" in libreria), ma il design non prevede l'annullamento e cancellare gli archi toglieva storia all'export. Ora un "non mi piace" è definitivo. Se lo vuoi annullabile, va deciso come registrarlo (per esempio un nuovo valore di `FEEDBACK`) e aggiunto a D13.
   - Decisione dell'autore (2026-12-03): per ora il "non mi piace" resta definitivo; l'annullamento è annotato come passo successivo.
 
-## T43 · Confronto Pixie/ToG [in-corso]
+## T43 · Confronto Pixie/ToG [fatto]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (confronto sullo stesso grafo e seed); Memoria delle sessioni › A cosa serve (Confronto); D13 (Letture: Confronto), D36 (Confronto); Piano › Fase 4 (vista di confronto)
@@ -1311,6 +1311,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 1040ae6b-94f9-4bea-b629-c6f1925e84b7, status SUCCESS, esito FATTO (13 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 573, build ok, pytest 166).
   - esecutore: agy (tentativi 1)
+  - sha finale (codice): 8ea08ef
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: in `graph-sigma.ts`, modalità `compare`, gli archi di lista si assottigliano anche per Pixie, quindi un arco di lista di Pixie e un arco autore/subject di ToG risultano quasi uguali; se titoli o etichette dei ponti non si caricano, la schermata mostra le chiavi senza avviso; dopo un ricaricamento della pagina del run il tab "Compare" resta disabilitato (la route `#/compare/<sid>` invece funziona); il cablaggio della schermata non ha test automatici, va guardato a mano.
 
 ## T44 · Aggiornamento a una nuova versione del catalogo [fatto]
 
