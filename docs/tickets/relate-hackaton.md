@@ -1666,7 +1666,7 @@ Accettazione:
   - MINORE: se due giudizi sullo stesso `Rec` avessero lo stesso `at` al millisecondo, vince quello letto per primo (ordine non definito); dopo "Undo" lo stato rilegge tutto l'utente con `load()` solo per ricalcolare gli esclusi; il file nuovo `feedbackActions.ts` non era tra quelli elencati nel ticket (lo chiedono i test). Da provare a mano in Chrome: "Not for me", "Undo", di nuovo "Not for me", ricaricamento.
   - Esito: fatto.
 
-## T58 · Ritirare il consenso dalle Impostazioni [in-corso]
+## T58 · Ritirare il consenso dalle Impostazioni [fatto]
 
 Tipo: fetta verticale
 Fonte: D35 (Consenso); Architettura › Cosa esce dal dispositivo; rilievo MINORE di T32
@@ -1681,10 +1681,16 @@ Accettazione:
 - T58-A3 — Dato nessun consenso salvato, oppure un provider che non è remoto, quando si apre la sezione, allora il pulsante non c'è.
   Fuori scope: un consenso per ogni URL di endpoint (D35 lo lega al provider).
   Registro:
-  - base: CURBASE
+  - base: c15dbb8
   - caratterizzazione: regola del consenso e dialog fissati dai test congelati di T32 e T29 (`consent.test.ts`, `consentNote.test.ts`, `privacyState.test.ts`, `settings.test.ts`); nessun test in più.
+  - test congelati: 1e72ae7 — web/src/screens/consentWithdraw.test.ts (interfaccia: `withdrawConsentView(consent, settings)` in `settings.ts`, `{ text, button: "Withdraw consent" }` oppure `null`). Il clic sul pulsante non ha test (niente DOM).
+  - esecutore: claude. In Impostazioni › Privacy, sotto la tabella, la riga "You allowed sending text to <servizio> on <data>. Withdraw it and I will ask again before the next call." con il pulsante, che chiama `forgetConsent()` e ridisegna la sezione. Nessuna modifica a `state.ts` (bastava `forgetConsent`). Suite verde: vitest 617, build ok, pytest 166.
+  - sha finale (codice): d30fd47
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: due import separati da `core/llm` in `settings.ts`; dopo "Withdraw consent" la sezione si ridisegna senza un messaggio di conferma e il focus da tastiera torna in cima alla pagina.
+  - Esito: fatto.
 
-## T59 · Endpoint personalizzato completo nell'onboarding [todo]
+## T59 · Endpoint personalizzato completo nell'onboarding [in-corso]
 
 Tipo: fetta verticale
 Fonte: D14 (Impostazioni), D35 (Nomi); rilievo MINORE di T53
@@ -1698,7 +1704,9 @@ Accettazione:
 - T59-A2 — Dato "Custom endpoint", quando si guarda il passo, allora oltre a URL e chiave c'è il campo del modello (facoltativo), e quello che l'utente scrive finisce nelle impostazioni salvate.
 - T59-A3 — Dati OpenRouter, Ollama o "nessuno", quando si arriva all'ultimo passo, allora "Start" funziona come prima.
   Fuori scope: il test di connessione nell'onboarding (resta nelle Impostazioni).
-  Registro: —
+  Registro:
+  - base: CURBASE
+  - caratterizzazione: scelte dei provider e impostazioni salvate fissate dai test congelati di T29, T53 (`noWebllm.test.ts`, `settingsProviders.test.ts`, `switchProvider.test.ts`); nessun test in più.
 
 ## T60 · Il grafo del run si chiude quando si lascia la schermata [todo]
 
