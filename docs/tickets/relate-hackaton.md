@@ -1256,6 +1256,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 5854ec1f-9cad-465d-88a1-a0f47c3b0328, status ERROR (quota individuale esaurita, si riattiva fra circa 116 ore), nessuna modifica: HEAD invariato, working tree pulito.
   - Fermato su richiesta dell'autore (2026-11-28): si aspetta la quota di Antigravity (circa 2026-12-03 10:16 UTC) invece di passare a Claude. Alla ripresa: rilanciare il tentativo 1 con `.claude/bin/gr-agy .egm/relate-hackaton/agy/T41-task.md .egm/relate-hackaton/agy/T41-r1b.json` (task già scritto, test congelati in af272f2).
+  - Ripresa (2026-12-03): quota di Antigravity tornata (prova del preflight ok); agy: tentativo 1 avviato di nuovo (T41-r1b), HEAD 30e788d.
+  - agy: conversation 38cc53b1-f460-42c2-ae53-2d8a1edfdd75, status SUCCESS, esito FATTO. Verifica del master: HEAD invariato, toccati solo `core/userStore.ts` e `screens/history.ts`, test congelati invariati, nessun commento aggiunto, suite verde (vitest 475, build ok, pytest 146).
+  - esecutore: agy (tentativi 1)
 
 ## T42 · "Mi piace" e "non mi piace" [todo]
 

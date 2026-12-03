@@ -1,4 +1,4 @@
-import type { GenreId } from "../types";
+import type { Algo, GenreId } from "../types";
 
 export type LibrarySource = "onboarding" | "search" | "like";
 
@@ -6,6 +6,22 @@ export interface LibraryEntry {
   work_key: string;
   source: LibrarySource;
   at: string;
+}
+
+export interface HistorySeed {
+  work_key: string;
+  rank: number;
+  w: number;
+}
+
+export interface HistorySession {
+  id: string;
+  at: string;
+  mode: "taste" | "seeds";
+  query: string;
+  seeds: HistorySeed[];
+  algos: Algo[];
+  liked: number;
 }
 
 export interface UserProfile {
@@ -36,8 +52,23 @@ const ADD_TO_LIBRARY =
   "MATCH (u:User {id: 'me'}), (w:Work {key: $key}) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = $source, c.at = $at";
 const REMOVE_FROM_LIBRARY = "MATCH (:User {id: 'me'})-[c:CANDIDATE]->(:Work {key: $key}) DELETE c";
 const LIBRARY_KEYS = "MATCH (:User {id: 'me'})-[:CANDIDATE]->(w:Work) RETURN w.key AS key";
+const READ_HISTORY_SESSIONS =
+  "MATCH (:User {id: 'me'})-[:HAD]->(s:Session) WITH s ORDER BY s.at DESC LIMIT 50 OPTIONAL MATCH (s)-[:RAN]->(r:Run) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query, collect(r.algo) AS algos ORDER BY at DESC";
+const READ_HISTORY_SEEDS =
+  "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[sb:SEEDED_BY]->(w:Work) RETURN sid, w.key AS work_key, sb.rank AS rank, sb.w AS w ORDER BY rank";
+const READ_HISTORY_LIKES =
+  "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: 'like'}]-(:User) RETURN sid, count(f) AS liked";
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+function parseAlgos(value: unknown): Algo[] {
+  if (!Array.isArray(value)) return [];
+  const out: Algo[] = [];
+  for (const item of value) {
+    if ((item === "pixie" || item === "tog") && !out.includes(item)) out.push(item);
+  }
+  return out;
+}
 
 export function createUserStore(relate: UserStoreRelate, now: () => string = () => new Date().toISOString()) {
   const query = (cypher: string, params?: Record<string, unknown>) => relate.request("query", { cypher, params });
@@ -75,6 +106,37 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
     },
     async exclusions(): Promise<string[]> {
       return (await query(LIBRARY_KEYS)).map((row) => String(row.key));
+    },
+    async history(): Promise<HistorySession[]> {
+      const sessionRows = await query(READ_HISTORY_SESSIONS);
+      if (!sessionRows.length) return [];
+      const sids = sessionRows.map((row) => String(row.id));
+      const [seedRows, likeRows] = await Promise.all([
+        query(READ_HISTORY_SEEDS, { sids }),
+        query(READ_HISTORY_LIKES, { sids }),
+      ]);
+      const seedsBySid = new Map<string, HistorySeed[]>();
+      for (const row of seedRows) {
+        const sid = String(row.sid);
+        const list = seedsBySid.get(sid) ?? [];
+        list.push({ work_key: String(row.work_key), rank: Number(row.rank), w: Number(row.w) });
+        seedsBySid.set(sid, list);
+      }
+      for (const list of seedsBySid.values()) list.sort((a, b) => a.rank - b.rank);
+      const likesBySid = new Map<string, number>();
+      for (const row of likeRows) likesBySid.set(String(row.sid), Number(row.liked));
+      return sessionRows.map((row) => {
+        const id = String(row.id);
+        return {
+          id,
+          at: String(row.at),
+          mode: row.mode === "taste" ? "taste" : "seeds",
+          query: String(row.query ?? ""),
+          seeds: seedsBySid.get(id) ?? [],
+          algos: parseAlgos(row.algos),
+          liked: likesBySid.get(id) ?? 0,
+        };
+      });
     },
   };
 }
