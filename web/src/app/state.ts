@@ -43,6 +43,24 @@ export function runUsesLlm(algo: "pixie" | "tog" | "both", provider: Provider): 
   return algo !== "pixie" || provider !== "none";
 }
 
+function initialPreferences() {
+  return {
+    languages: ["eng"],
+    languagesStrict: false,
+    genres: ["literary", "scifi", "poetry"] as GenreId[],
+    counter: {
+      mode: "taste" as "taste" | "seeds",
+      phrase: "",
+      searchedPhrase: "",
+      moodSeeds: [] as string[],
+      proposedSeeds: [] as string[],
+      queryVector: null as number[] | null,
+      mineSeeds: [] as string[],
+      algo: "both" as AlgoChoice,
+    },
+  };
+}
+
 export const state = {
   onboarded: false,                        // first launch + onboarding done
   catalogueReady: false,                   // the snapshot is downloaded and indexed
@@ -51,19 +69,7 @@ export const state = {
   set provider(provider: Provider) { setLlmSettings({ ...this.llm, provider }); },
   consent: (browserStorage ? loadConsent(browserStorage) : null) as Consent | null,
   seedsPerSession: 3,
-  languages: ["eng"],
-  languagesStrict: false,
-  genres: ["literary", "scifi", "poetry"] as GenreId[],
-  counter: {
-    mode: "taste" as "taste" | "seeds",
-    phrase: "",
-    searchedPhrase: "",
-    moodSeeds: [] as string[],
-    proposedSeeds: [] as string[],
-    queryVector: null as number[] | null,
-    mineSeeds: [] as string[],
-    algo: "both" as AlgoChoice,
-  },
+  ...initialPreferences(),
   pool: [...LIBRARY.pool],
   library: [] as string[],
   librarySource: {} as Record<string, LibrarySource>,
@@ -71,6 +77,10 @@ export const state = {
   excluded: new Set<string>(),
   removedProfile: new Set<string>(),
 };
+
+export function resetPreferences(): void {
+  Object.assign(state, initialPreferences());
+}
 
 export function setLlmSettings(next: LlmSettings): void {
   state.llm = next;

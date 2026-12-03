@@ -1,4 +1,4 @@
-import { forgetConsent, forgetLlmSettings } from "./state";
+import { forgetConsent, forgetLlmSettings, resetPreferences } from "./state";
 import { hydrateState } from "./userState";
 
 export interface ForgetRelate {
@@ -10,4 +10,5 @@ export async function forgetEverything(relate: ForgetRelate, storage: Pick<Stora
   forgetLlmSettings(storage);
   forgetConsent(storage);
   hydrateState(null);
+  resetPreferences();
 }
