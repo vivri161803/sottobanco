@@ -1510,7 +1510,7 @@ Accettazione:
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
   Registro: —
 
-## T53 · Via WebLLM dal progetto [todo]
+## T53 · Via WebLLM dal progetto [in-corso]
 
 Tipo: fetta verticale
 Fonte: D14 (WebLLM, Impostazioni), D35; Architettura (Cosa esce dal dispositivo); esito di T31-A3 (3 dicembre)
@@ -1524,7 +1524,9 @@ Accettazione:
 - T53-A2 — Dato un browser con `webllm` salvato come provider, quando si apre l'app, allora il provider vale "nessuno", Pixie gira con la spiegazione a template e la chiave salvata degli altri provider resta.
 - T53-A3 — Data la build dell'app, quando si guarda cosa contiene, allora non c'è più la pagina `webllm-check.html` né un chunk di `@mlc-ai/web-llm`, e la dipendenza non è più in `package.json`.
   Fuori scope: Ollama e gli altri provider, che restano come sono.
-  Registro: —
+  Registro:
+  - base: 483be6f
+  - caratterizzazione: il comportamento che T53 non deve cambiare (provider OpenRouter, Ollama ed endpoint compatibile, consenso, impostazioni salvate) è fissato dai test congelati di T29, T30, T32 (`llm*.test.ts`, `consent.test.ts`, `privacyState.test.ts`, `settingsProviders.test.ts`); nessun test in più.
 
 ## T54 · Grafo del solo cammino della raccomandazione [todo]
 
