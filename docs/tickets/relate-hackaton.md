@@ -1350,6 +1350,8 @@ Accettazione:
   Registro:
   - base: 2e7a841
   - caratterizzazione: `userStore` è fissato da `userStore.test.ts`, `feedback.test.ts` e `history.test.ts`, l'export dello store da `relateReimport.test.ts` (backup di T44), le impostazioni LLM e il consenso da `llm.test.ts` e `consent.test.ts`; T45 cambia proprio Esporta e Dimentica tutto; nessun test in più.
+  - test congelati: 477a373 — web/src/core/relateForget.test.ts, web/src/app/forget.test.ts (interfacce: richieste `export` e `forget` del servizio Relate; `exportFile(relate)` in `app/exportData.ts`; `forgetEverything(relate, storage)` in `app/forget.ts`); poi 16aa801 per D16 (accettata dall'autore). Download, dialog di conferma e ritorno all'onboarding non hanno test (serve un DOM).
+  - esecutore: claude. Implementazione: richieste `export` (`exportUser` di T44) e `forget` (`forgetUser`: `DETACH DELETE` a lotti di `Step`, `Rec`, `Run`, `Session`, `User`, poi `user-backup.json` e il file temporaneo) nel servizio e nel protocollo; `exportFile` (nome `sottobanco-export-<data>.json`); `forgetEverything` (richiesta `forget`, poi `sottobanco.llm`, `sottobanco.consent` e stato utente in memoria); pulsanti "Export my data (JSON)" e "Forget everything" collegati in `profile.ts`, dove li mette il prototipo (il ticket nomina `settings.ts`). Suite: vitest 521, build ok, pytest 146.
 
 ## T46 · Profilo dalle prove dei consigli piaciuti [todo]
 

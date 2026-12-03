@@ -1,5 +1,8 @@
 // Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
-import { forgetConsent, forgetLlmSettings, state } from "../app/state";
+import { state } from "../app/state";
+import { relateClient } from "../core/relateClient";
+import { exportFile } from "../app/exportData";
+import { forgetEverything } from "../app/forget";
 import { catalogueStatus } from "../app/catalogue";
 import { saveProfile } from "../app/userState";
 import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
@@ -50,12 +53,25 @@ export function mountProfile(main: HTMLElement) {
     const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; save(); return render(); }
     const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; save(); return render(); }
     if (t.closest("[data-action='export']")) {
-      const data = { library: state.pool, liked: [...state.liked], excluded: [...state.excluded], languages: state.languages, genres: state.genres };
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = "sottobanco-my-data.json"; a.click(); return;
+      saveError = null;
+      void exportFile(relateClient())
+        .then((file) => {
+          const url = URL.createObjectURL(new Blob([file.text], { type: file.type }));
+          const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+        })
+        .catch((error: unknown) => { saveError = `Your data could not be exported: ${error instanceof Error ? error.message : String(error)}`; render(); });
+      return;
     }
     if (t.closest("[data-action='forget']")) {
       const dlg = main.querySelector<HTMLDialogElement>("#dlg-forget")!;
-      dlg.onclose = () => { if (dlg.returnValue === "forget") { state.pool = []; state.liked.clear(); state.excluded.clear(); state.removedProfile.clear(); forgetLlmSettings(); forgetConsent(); state.onboarded = false; location.hash = "#/onboarding"; } };
+      dlg.onclose = () => {
+        if (dlg.returnValue !== "forget") return;
+        saveError = null;
+        void forgetEverything(relateClient(), typeof localStorage === "undefined" ? null : localStorage)
+          .then(() => { state.pool = []; state.removedProfile.clear(); location.hash = "#/onboarding"; })
+          .catch((error: unknown) => { saveError = `Your data could not be deleted: ${error instanceof Error ? error.message : String(error)}`; render(); });
+      };
       dlg.showModal();
     }
   };

@@ -1,5 +1,5 @@
 import type { NeighborhoodEdge, NeighborhoodNode } from "./neighborhood";
-import type { RunResult, SessionInput } from "../types";
+import type { ExportV1, RunResult, SessionInput } from "../types";
 import type { PixieParams } from "../algo/pixie";
 import type { TogParams } from "../algo/tog";
 import type { LlmSettings } from "./llm";
@@ -32,6 +32,8 @@ export interface RelateRequests {
   write: { payload: { cypher: string; params?: Record<string, unknown> }; result: Record<string, unknown>[] };
   searchText: { payload: { text: string; k: number }; result: { key: string; score: number }[] };
   searchVector: { payload: { vector: number[]; k: number }; result: { key: string; score: number }[] };
+  export: { payload: Record<string, never>; result: ExportV1 };
+  forget: { payload: Record<string, never>; result: Record<string, never> };
 }
 
 export type AlgoRunPayload =

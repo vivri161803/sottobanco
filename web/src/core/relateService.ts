@@ -1,6 +1,6 @@
 import type { Snapshot } from "./snapshot";
 import { clearCatalog, importCatalog, readCatalogVersion, searchText, searchVector, writeCatalogVersion, type Execute, type OnProgress } from "./relateImport";
-import { BACKUP_FILE, memoryBackupStorage, prepareBackup, relinkUser, type BackupStorage } from "./relateReimport";
+import { BACKUP_FILE, BACKUP_TMP_FILE, exportUser, forgetUser, memoryBackupStorage, prepareBackup, relinkUser, type BackupStorage } from "./relateReimport";
 
 export const STORE_LOCKED_MESSAGE = "Sottobanco is already open in another tab. Close it, then reload this page.";
 
@@ -39,6 +39,13 @@ export function createRelateService(deps: RelateServiceDeps) {
       writeCatalogVersion(execute, snapshot, onProgress);
       await backupStorage.remove(BACKUP_FILE);
       return { version };
+    },
+    export: (execute) => exportUser(execute),
+    forget: async (execute) => {
+      forgetUser(execute);
+      await backupStorage.remove(BACKUP_FILE);
+      await backupStorage.remove(BACKUP_TMP_FILE);
+      return {};
     },
     query: (execute, { cypher, params }: { cypher: string; params?: Record<string, unknown> }) => execute(cypher, params),
     write: (execute, { cypher, params }: { cypher: string; params?: Record<string, unknown> }) => execute(cypher, params),

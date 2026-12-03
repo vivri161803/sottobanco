@@ -18,6 +18,8 @@ const DEFAULT_PRIORITY: Record<keyof RelateRequests, RelatePriority> = {
   status: "ui",
   write: "write",
   import: "write",
+  export: "ui",
+  forget: "write",
 };
 
 const PRIORITY_RANK: Record<RelatePriority, number> = {

@@ -142,6 +142,17 @@ export function exportUser(execute: Execute): ExportV1 {
   };
 }
 
+const USER_LABELS = ["Step", "Rec", "Run", "Session", "User"] as const;
+
+export function forgetUser(execute: Execute) {
+  for (const label of USER_LABELS) {
+    for (;;) {
+      const rows = execute(`MATCH (n:${label}) WITH n LIMIT ${IMPORT_BATCH} DETACH DELETE n RETURN count(*) AS n`);
+      if (!rows.length || Number(rows[0].n) === 0) break;
+    }
+  }
+}
+
 function readBackup(bytes: Uint8Array | null): ExportV1 | null {
   if (!bytes) return null;
   try {
