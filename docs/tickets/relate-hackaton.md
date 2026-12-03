@@ -1263,7 +1263,7 @@ Accettazione:
   - sha finale: b40bb51
   - MINORE: i chip dei seed mostrano uno swatch del genere e il titolo, non la copertina vera (come il prototipo); l'errore di `getBooks` è ignorato con `catch { void 0; }` (i titoli ripiegano sulla chiave); la riga dello storico non è più un link e non si apre (apertura di una sessione passata: T43), la classe `sb-hist__row` resta su un elemento non cliccabile.
 
-## T42 · "Mi piace" e "non mi piace" [todo]
+## T42 · "Mi piace" e "non mi piace" [in-corso]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate ("Non mi piace"); Memoria delle sessioni › Ciclo dei seed (punto 3); D13 (Valori, Esclusioni); casi di Test "`userStore`" (non mi piace, onboarding e mi piace)
@@ -1277,7 +1277,11 @@ Accettazione:
 - T42-A2 — Dato un "non mi piace" su un consiglio, quando parte la sessione seguente, allora quel libro non viene raccomandato da nessuno dei due algoritmi.
 - T42-A3 — Dato un giudizio dato a metà sessione, quando si guarda la sessione in corso, allora seed e risultati non sono cambiati.
   Fuori scope: profilo (T46).
-  Registro: —
+  Registro:
+  - base: 1f9a3d7
+  - caratterizzazione: `userStore` (profilo, libreria, esclusioni dalla libreria) è fissato da `web/src/core/userStore.test.ts` su Relate WASM reale; `run.ts` e `library.ts` sono DOM senza test in Node e T42 ne cambia proprio i dati di like ed esclusi; nessun test in più.
+  - test congelati: a7bb04f — web/src/core/feedback.test.ts (interfaccia: `createUserStore(relate).addFeedback(recId, "like" | "dislike")`, con `recId` = `<Run.id>_<rank>`; `exclusions()` = libreria più work dei `Rec` con `dislike`, senza doppioni). Il cablaggio DOM (bottoni in `run.ts`, sezioni Liked ed Excluded in `library.ts`) non ha test (serve un DOM).
+  - esecutore: claude. Implementazione: `userStore` con `addFeedback` (un solo statement: `FEEDBACK` con `MERGE` e, se `like`, `CANDIDATE` con `source: "like"` verso il work del `Rec`), `exclusions()` con i `work_key` dei `Rec` con `dislike`, `load()` con `disliked` (facoltativo: un test di `userState` costruisce `UserData` a mano), `clearDislike(workKey)` per "Undo" e "Restore" (toglie gli archi `dislike` verso i `Rec` di quel work; provato con un test temporaneo poi tolto). `userState`: `giveFeedback`, `restoreExcluded`, `liked` ed `excluded` letti dallo store (non più dai dati finti). `run.ts`: bottoni "I like it" e "Not for me" nella raccomandazione aperta, la lista resta uguale e si ridisegna solo lei (il grafo non si tocca). `library.ts`: Liked ed Excluded dai dati reali con `bookView`. Suite: vitest 490, build ok, pytest 146.
 
 ## T43 · Confronto Pixie/ToG [todo]
 

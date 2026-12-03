@@ -14,6 +14,7 @@ import type { TogStepView } from "../app/togSteps";
 import type { TogGraphState } from "../lib/graph-state";
 import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
+import { giveFeedback, restoreExcluded } from "../app/userState";
 import { buildGraphState } from "../lib/graph-state";
 import { replayDuration } from "../lib/graph-style";
 import { finalReplayState, replayFrame, type ReplayHeat } from "../core/vizEvents";
@@ -273,6 +274,8 @@ function mountRunResult(
   let selected: number | null = shown.recommendations.length > 0 ? 1 : null;
   let openStep: number | null = null;
   let claim: string | null = null;
+  let feedbackBusy = false;
+  let feedbackError: string | null = null;
   let phase: ReplayPhase = "idle";
   let replayProgress = 1;
   let currentHeat: ReplayHeat | null = null;
@@ -380,6 +383,30 @@ function mountRunResult(
     }
   };
 
+  const feedbackHTML = (r: Recommendation) => {
+    const key = r.book.id;
+    const busy = feedbackBusy ? "disabled" : "";
+    if (state.excluded.has(key)) {
+      return `<span class="sb-rec__actions"><span class="t-small t-muted">Not for me: it won't come back</span><button class="sb-link-btn" data-undo-exclude="${esc(key)}" ${busy}>Undo</button></span>`;
+    }
+    const liked = state.liked.has(key);
+    return `<span class="sb-rec__actions">
+      <button class="sb-btn sb-btn--sm" aria-pressed="${liked}" data-like="${r.rank}" ${liked ? "disabled" : busy}><span class="sb-icon sb-icon--add-book"></span>${liked ? "In your library" : "I like it"}</button>
+      <button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.rank}" ${busy}><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>
+    </span>`;
+  };
+
+  const sendFeedback = (rank: number, value: "like" | "dislike") => {
+    const rec = shown.recommendations.find((r) => r.rank === rank);
+    if (!rec || feedbackBusy) return;
+    feedbackBusy = true;
+    feedbackError = null;
+    void giveFeedback(`${shown.run.id}_${rec.rank}`, rec.book.id, value)
+      .catch((error: unknown) => { feedbackError = `Your choice could not be saved: ${error instanceof Error ? error.message : String(error)}`; })
+      .finally(() => { feedbackBusy = false; paintList(); });
+    paintList();
+  };
+
   const recHTML = (r: Recommendation) => {
     const isSel = selected === r.rank;
     const cover = { title: r.book.title, authors: r.book.authors, year: bookView(r.book.id).year, genre: r.book.genre };
@@ -402,7 +429,8 @@ function mountRunResult(
         ${r.book.blurb ? `<p class="t-small t-muted">${esc(r.book.blurb)}</p>` : ""}
         ${why ? `<span class="sb-rec__why">Because you picked ${why}</span>` : ""}
         ${claimsMarkup}
-        <div class="g-between" style="align-items:center"><span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span></div>
+        <div class="g-between" style="align-items:center"><span class="sb-badge ${r.explanation.source === "llm" ? "sb-badge--llm" : "sb-badge--template"}">${r.explanation.source === "llm" ? "the bookseller's note · LLM" : "from the graph · template"}</span>${feedbackHTML(r)}</div>
+        ${feedbackError ? `<span class="t-micro" role="alert">${esc(feedbackError)}</span>` : ""}
         ${r.explanation.fallback ? `<span class="t-micro t-faint">The bookseller's note didn't arrive: this one is built from the graph.</span>` : ""}
       </div>` : ""}
     </article></li>`;
@@ -465,6 +493,12 @@ function mountRunResult(
   const paint = () => {
     render();
     graph.show(graphOpts());
+  };
+
+  const paintList = () => {
+    if (!current()) return;
+    const list = main.querySelector<HTMLElement>(".sb-recs");
+    if (list) list.innerHTML = shown.recommendations.map(recHTML).join("");
   };
 
   const finishReplay = async (token: number) => {
@@ -578,6 +612,26 @@ function mountRunResult(
     }
     if (action === "skip-replay") {
       exitReplayToPath();
+      return;
+    }
+    const like = t.closest<HTMLElement>("[data-like]")?.dataset.like;
+    if (like) {
+      sendFeedback(Number(like), "like");
+      return;
+    }
+    const exclude = t.closest<HTMLElement>("[data-exclude]")?.dataset.exclude;
+    if (exclude) {
+      sendFeedback(Number(exclude), "dislike");
+      return;
+    }
+    const undo = t.closest<HTMLElement>("[data-undo-exclude]")?.dataset.undoExclude;
+    if (undo && !feedbackBusy) {
+      feedbackBusy = true;
+      feedbackError = null;
+      void restoreExcluded(undo)
+        .catch((error: unknown) => { feedbackError = `Your choice could not be undone: ${error instanceof Error ? error.message : String(error)}`; })
+        .finally(() => { feedbackBusy = false; paintList(); });
+      paintList();
       return;
     }
     const ref = t.closest<HTMLElement>("[data-claim]")?.dataset.claim;

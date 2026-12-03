@@ -1,9 +1,8 @@
 // My library: the pool (starting books), liked, excluded. Search and sort.
 import { state } from "../app/state";
 import { catalogueStatus } from "../app/catalogue";
-import { bookById, authorName } from "../data/mock";
 import { bookView, getBooks } from "../core/labels";
-import { removeFromLibrary } from "../app/userState";
+import { removeFromLibrary, restoreExcluded } from "../app/userState";
 import type { LibrarySource } from "../core/userStore";
 import { coverHTML } from "../lib/cover";
 import { esc } from "../lib/explain";
@@ -20,9 +19,9 @@ export function mountLibrary(main: HTMLElement) {
   let q = ""; let sort: Sort = "recent"; let saveError: string | null = null;
   const filt = (ids: string[]) => {
     const s = q.trim().toLowerCase();
-    const list = ids.filter((id) => { const b = bookById(id); return !s || b.title.toLowerCase().includes(s) || b.authors.some((a) => authorName(a).toLowerCase().includes(s)); });
-    if (sort === "title") list.sort((a, b) => bookById(a).title.localeCompare(bookById(b).title));
-    if (sort === "author") list.sort((a, b) => authorName(bookById(a).authors[0]).localeCompare(authorName(bookById(b).authors[0])));
+    const list = ids.filter((id) => { const b = bookView(id); return !s || b.title.toLowerCase().includes(s) || b.authors.some((a) => a.toLowerCase().includes(s)); });
+    if (sort === "title") list.sort((a, b) => bookView(a).title.localeCompare(bookView(b).title));
+    if (sort === "author") list.sort((a, b) => (bookView(a).authors[0] ?? "").localeCompare(bookView(b).authors[0] ?? ""));
     return list;
   };
   const filtLibrary = (ids: string[]) => {
@@ -38,12 +37,10 @@ export function mountLibrary(main: HTMLElement) {
     const origin = ORIGIN[state.librarySource[id] ?? "onboarding"];
     return `<li class="sb-shelf__book">${coverHTML(b, "md")}<span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${esc(b.authors.join(", "))}</span><span class="t-micro t-faint" data-origin>${origin}</span><span class="g-wrap"><button class="sb-btn sb-btn--sm" data-use="${id}" aria-label="Use ${esc(b.title)} as a starting book"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>Start from it</button><button class="sb-link-btn" style="color:var(--ink-2)" data-drop="${id}">Remove</button></span></li>`;
   };
-  const card = (id: string, kind: "pool" | "liked" | "excluded") => {
-    const b = bookById(id);
-    const actions = kind === "pool"
-      ? `<button class="sb-btn sb-btn--sm" data-use="${id}" aria-label="Use ${esc(b.title)} as a starting book"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>Start from it</button><button class="sb-link-btn" style="color:var(--ink-2)" data-drop="${id}">Remove</button>`
-      : kind === "excluded" ? `<button class="sb-btn sb-btn--sm" data-restore="${id}">Restore</button>` : "";
-    return `<li class="sb-shelf__book ${kind === "excluded" ? "is-excluded" : ""}">${coverHTML(b, "md")}<span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${esc(b.authors.map(authorName).join(", "))}</span><span class="g-wrap">${actions}</span></li>`;
+  const card = (id: string, kind: "liked" | "excluded") => {
+    const b = bookView(id);
+    const actions = kind === "excluded" ? `<button class="sb-btn sb-btn--sm" data-restore="${id}">Restore</button>` : "";
+    return `<li class="sb-shelf__book ${kind === "excluded" ? "is-excluded" : ""}">${coverHTML(b, "md")}<span class="sb-seed__title">${esc(b.title)}</span><span class="sb-seed__author">${esc(b.authors.join(", "))}</span><span class="g-wrap">${actions}</span></li>`;
   };
   const section = (title: string, icon: string, note: string, ids: string[], kind: "pool" | "liked" | "excluded", empty: string) => `
     <section class="sb-shelf" aria-label="${title}">
@@ -78,10 +75,17 @@ export function mountLibrary(main: HTMLElement) {
         .then(render);
       return;
     }
-    const restore = t.closest<HTMLElement>("[data-restore]")?.dataset.restore; if (restore) { state.excluded.delete(restore); return render(); }
+    const restore = t.closest<HTMLElement>("[data-restore]")?.dataset.restore; if (restore) {
+      saveError = null;
+      void restoreExcluded(restore)
+        .catch((error: unknown) => { saveError = `The book could not be restored: ${error instanceof Error ? error.message : String(error)}`; })
+        .then(render);
+      return;
+    }
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "lib-q") { q = t.value; render(); const el = main.querySelector<HTMLInputElement>("#lib-q")!; el.focus(); el.setSelectionRange(q.length, q.length); } };
   main.onchange = (e) => { const t = e.target as HTMLSelectElement; if (t.id === "lib-sort") { sort = t.value as Sort; render(); } };
   render();
-  if (state.library.length) void getBooks(state.library).then(render);
+  const keys = [...new Set([...state.library, ...state.excluded])];
+  if (keys.length) void getBooks(keys).then(render);
 }

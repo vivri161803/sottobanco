@@ -67,8 +67,8 @@ export const state = {
   pool: [...LIBRARY.pool],
   library: [] as string[],
   librarySource: {} as Record<string, LibrarySource>,
-  liked: new Set<string>(LIBRARY.liked),
-  excluded: new Set<string>(LIBRARY.excluded),
+  liked: new Set<string>(),
+  excluded: new Set<string>(),
   removedProfile: new Set<string>(),
 };
 

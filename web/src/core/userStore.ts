@@ -30,9 +30,12 @@ export interface UserProfile {
   genres: GenreId[];
 }
 
+export type FeedbackValue = "like" | "dislike";
+
 export interface UserData extends UserProfile {
   hidden: string[];
   library: LibraryEntry[];
+  disliked?: string[];
 }
 
 export interface UserStoreRelate {
@@ -52,6 +55,13 @@ const ADD_TO_LIBRARY =
   "MATCH (u:User {id: 'me'}), (w:Work {key: $key}) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = $source, c.at = $at";
 const REMOVE_FROM_LIBRARY = "MATCH (:User {id: 'me'})-[c:CANDIDATE]->(:Work {key: $key}) DELETE c";
 const LIBRARY_KEYS = "MATCH (:User {id: 'me'})-[:CANDIDATE]->(w:Work) RETURN w.key AS key";
+const DISLIKED_KEYS =
+  "MATCH (:User {id: 'me'})-[:FEEDBACK {value: 'dislike'}]->(x:Rec) RETURN DISTINCT x.work_key AS key ORDER BY key";
+const ADD_FEEDBACK =
+  "MATCH (u:User {id: 'me'}), (x:Rec {id: $id}) MERGE (u)-[f:FEEDBACK {value: $value}]->(x) ON CREATE SET f.at = $at " +
+  "WITH u, x WHERE $value = 'like' MATCH (x)-[:OF]->(w:Work) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = 'like', c.at = $at";
+const CLEAR_DISLIKE =
+  "MATCH (:User {id: 'me'})-[f:FEEDBACK {value: 'dislike'}]->(x:Rec) WHERE x.work_key = $key DELETE f";
 const READ_HISTORY_SESSIONS =
   "MATCH (:User {id: 'me'})-[:HAD]->(s:Session) WITH s ORDER BY s.at DESC LIMIT 50 OPTIONAL MATCH (s)-[:RAN]->(r:Run) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query, collect(r.algo) AS algos ORDER BY at DESC";
 const READ_HISTORY_SEEDS =
@@ -73,6 +83,7 @@ function parseAlgos(value: unknown): Algo[] {
 export function createUserStore(relate: UserStoreRelate, now: () => string = () => new Date().toISOString()) {
   const query = (cypher: string, params?: Record<string, unknown>) => relate.request("query", { cypher, params });
   const write = (cypher: string, params?: Record<string, unknown>) => relate.request("write", { cypher, params });
+  const dislikedKeys = async () => (await query(DISLIKED_KEYS)).map((row) => String(row.key));
 
   return {
     async load(): Promise<UserData | null> {
@@ -89,6 +100,7 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
         genres: strings(user.genres) as GenreId[],
         hidden: strings(user.hidden),
         library,
+        disliked: await dislikedKeys(),
       };
     },
     async saveProfile(profile: UserProfile): Promise<void> {
@@ -105,7 +117,14 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
       await write(REMOVE_FROM_LIBRARY, { key: workKey });
     },
     async exclusions(): Promise<string[]> {
-      return (await query(LIBRARY_KEYS)).map((row) => String(row.key));
+      const library = (await query(LIBRARY_KEYS)).map((row) => String(row.key));
+      return [...new Set([...library, ...(await dislikedKeys())])];
+    },
+    async addFeedback(recId: string, value: FeedbackValue): Promise<void> {
+      await write(ADD_FEEDBACK, { id: recId, value, at: now() });
+    },
+    async clearDislike(workKey: string): Promise<void> {
+      await write(CLEAR_DISLIKE, { key: workKey });
     },
     async history(): Promise<HistorySession[]> {
       const sessionRows = await query(READ_HISTORY_SESSIONS);

@@ -1,6 +1,6 @@
 import { state } from "./state";
 import { relateClient } from "../core/relateClient";
-import { createUserStore, type LibrarySource, type UserData, type UserStore } from "../core/userStore";
+import { createUserStore, type FeedbackValue, type LibrarySource, type UserData, type UserStore } from "../core/userStore";
 
 let store: UserStore | null = null;
 
@@ -10,6 +10,8 @@ export function hydrateState(data: UserData | null): void {
   state.onboarded = data !== null;
   state.library = data ? data.library.map((entry) => entry.work_key) : [];
   state.librarySource = data ? Object.fromEntries(data.library.map((entry) => [entry.work_key, entry.source])) : {};
+  state.liked = new Set(data ? data.library.filter((entry) => entry.source === "like").map((entry) => entry.work_key) : []);
+  state.excluded = new Set(data?.disliked ?? []);
   if (!data) return;
   state.languages = [...data.languages];
   state.languagesStrict = data.language_mode === "hard";
@@ -54,4 +56,22 @@ export async function removeFromLibrary(key: string): Promise<void> {
   state.library = state.library.filter((k) => k !== key);
   const { [key]: _removed, ...rest } = state.librarySource;
   state.librarySource = rest;
+  state.liked.delete(key);
+}
+
+export async function giveFeedback(recId: string, workKey: string, value: FeedbackValue): Promise<void> {
+  await userStore().addFeedback(recId, value);
+  if (value === "dislike") {
+    state.excluded.add(workKey);
+    return;
+  }
+  state.liked.add(workKey);
+  if (state.library.includes(workKey)) return;
+  state.library = [...state.library, workKey];
+  state.librarySource = { ...state.librarySource, [workKey]: "like" };
+}
+
+export async function restoreExcluded(workKey: string): Promise<void> {
+  await userStore().clearDislike(workKey);
+  state.excluded.delete(workKey);
 }
