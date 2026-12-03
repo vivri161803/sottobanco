@@ -1418,7 +1418,7 @@ Accettazione:
   - sha finale: 819f71a
   - MINORE: i subject ricorrenti si contano solo sui consigli piaciuti (scelta d'implementazione, il design dice solo "subject ricorrenti"); la query dei subject duplica quella del profilo (`EVIDENCE_QUERIES`); nel riassunto titoli separati da ", " e sezioni da "; " (un titolo con virgole è ambiguo per l'LLM); cablaggio in `runController`, protocollo e worker senza test (serve un Worker); che la valutazione di ToG non passi la memoria va garantito in T50.
 
-## T48 · Il prototipo senza dati finti [todo]
+## T48 · Il prototipo senza dati finti [in-corso]
 
 Tipo: fetta verticale
 Fonte: Struttura del repo (`data/mock.ts`…, `graph-svg.ts`); D30 (Quando si spostano); Piano › Fase 4 (Uscita)
@@ -1432,7 +1432,9 @@ Accettazione:
 - T48-A2 — Dato il grafo SVG provvisorio, quando si cerca, allora non esiste più e la build passa.
 - T48-A3 — Data la galleria e la pagina degli stati, quando si aprono, allora mostrano i componenti come prima.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: a3b2409
+  - caratterizzazione: galleria e pagina degli stati non hanno test automatici (servono il DOM); il loro aspetto si controlla a mano (A3). Le schermate reali sono fissate dai test esistenti; nessun test in più.
 
 ## T49 · Store `.rl` con le sessioni demo [fatto]
 
