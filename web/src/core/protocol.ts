@@ -38,7 +38,7 @@ export interface RelateRequests {
 
 export type AlgoRunPayload =
   | { input: SessionInput; algo: "pixie"; params: PixieParams; runId: string; llm?: LlmSettings | null }
-  | { input: SessionInput; algo: "tog"; params: TogParams; runId: string; llm?: LlmSettings | null };
+  | { input: SessionInput; algo: "tog"; params: TogParams; runId: string; llm?: LlmSettings | null; memory?: string };
 
 export interface AlgoRequests {
   init: { payload: { version: string; url: string }; result: { version: string; works: number } };

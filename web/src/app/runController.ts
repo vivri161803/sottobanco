@@ -13,6 +13,7 @@ import { pixieForEmptyTog } from "./togSession";
 import { createTogSteps, type TogStepsTracker, type TogStepView } from "./togSteps";
 import { runBoth } from "./runBoth";
 import { createRunWriter, type RunWriter } from "../core/runWriter";
+import { userStore } from "./userState";
 
 let algo: WorkerClient<AlgoRequests> | null = null;
 let initialized: string | null = null;
@@ -135,15 +136,35 @@ function launchPixie(input: SessionInput, id: string, sessionId: string, explain
   return entry;
 }
 
+async function readTogMemory(): Promise<string | undefined> {
+  try {
+    const summary = await userStore().memorySummary();
+    return summary || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function launchTog(input: SessionInput, id: string, sessionId: string): PendingRun {
   const version = catalogueVersion();
   togStepsByRun.set(id, createTogSteps());
   const seeds = input.seeds.map((s) => s.id);
   const ready = ensureInit(version);
   const graph = ready.then(() => algoClient().request("neighborhood", { seeds, extra: [], limit: MAX_GRAPH_BOOKS }));
+  const memoryReady = readTogMemory();
   const result = graph
     .catch(() => undefined)
-    .then(() => algoClient().request("run", { input, algo: "tog", params: TOG_DEFAULTS, runId: id, llm: state.llm }))
+    .then(async () => {
+      const memory = await memoryReady;
+      return algoClient().request("run", {
+        input,
+        algo: "tog",
+        params: TOG_DEFAULTS,
+        runId: id,
+        llm: state.llm,
+        ...(memory ? { memory } : {}),
+      });
+    })
     .then(async (run) => {
       recordRun(input, run);
       await saveRun(sessionId, run);

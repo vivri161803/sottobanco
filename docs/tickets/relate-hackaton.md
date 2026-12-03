@@ -1399,6 +1399,10 @@ Accettazione:
   Registro:
   - base: 5a7709a
   - caratterizzazione: ToG è fissato dai suoi test (`web/src/algo/tog*.test.ts`, `togClose.test.ts`), i prompt da `prompts.test.ts`, `userStore` da `userStore.test.ts`, `feedback.test.ts`, `profileEvidence.test.ts`; T47 aggiunge il riassunto ai prompt, che oggi senza memoria restano uguali; nessun test in più.
+  - test congelati: be4f05f — web/src/core/togMemory.test.ts, web/src/algo/togMemory.test.ts (interfacce: `createUserStore(relate).memorySummary()`; `ToGContext.memory` passato alla potatura dei ponti; `closeTogRun` con `ctx.memory` al ranking). Il cablaggio in `runController`, protocollo e worker non ha test (serve un Worker); la valutazione di ToG senza memoria resta a T50.
+  - agy: tentativo 1 avviato
+  - agy: conversation e36b307e-fd23-4214-b77b-996f0482dfd1, status SUCCESS, esito FATTO. Verifica del master: HEAD invariato, toccati solo file di produzione (`userStore.ts`, `tog.ts`, `prompts.ts`, `protocol.ts`, `runController.ts`, `algo.worker.ts`), test congelati invariati, nessun commento aggiunto, suite verde (vitest 539, build ok, pytest 146).
+  - esecutore: agy (tentativi 1)
 
 ## T48 · Il prototipo senza dati finti [todo]
 

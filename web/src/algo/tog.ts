@@ -49,6 +49,7 @@ export interface ToGContext {
   query: (cypher: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
   llm: ExplainerClient;
   vectors?: (id: string) => ArrayLike<number> | undefined;
+  memory?: string;
   emit?: (event: TogEvent) => void;
   onLlmError?: (error: unknown) => void;
 }
@@ -361,6 +362,7 @@ export async function runTog(input: SessionInput, ctx: ToGContext): Promise<Cand
       paths: currentPathTexts,
       bridges: bridgeOptions,
       beamWidth: BEAM_WIDTH,
+      memory: ctx.memory,
     });
     let bridgeReply: unknown;
     try {

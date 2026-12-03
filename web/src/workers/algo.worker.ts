@@ -88,7 +88,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
     const books = (keys: string[]) => keys.flatMap((k) => data.books.get(k) ?? []);
     const vectors = (id: string) => data.vectors.get(id);
     if (payload.algo === "tog") {
-      const { input, params, runId, llm } = payload;
+      const { input, params, runId, llm, memory } = payload;
       if (!llm || llm.provider === "none") {
         throw new Error("ToG requires an LLM endpoint. Configure one in Settings first.");
       }
@@ -104,6 +104,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
         },
         llm: client,
         vectors,
+        memory,
         emit: (event) => {
           steps.event(event);
           const { kind, ...rest } = event;
@@ -123,6 +124,7 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
         model: llm.model,
         llmFailed,
         steps: steps.steps(),
+        memory,
       });
       self.postMessage({ type: "done", payload: { runId } });
       return result;

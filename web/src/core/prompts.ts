@@ -117,7 +117,7 @@ export function togBridgesMessages(args: TogBridgesPromptArgs): LlmMessage[] {
     degree: b.degree,
   }));
   const parts = [`Reader intent: ${args.intent}`];
-  if (args.memory) parts.push(`Reader memory: ${args.memory}`);
+  if (args.memory?.trim()) parts.push(`Reader memory: ${args.memory}`);
   parts.push("<data>", JSON.stringify({ paths, bridges }, null, 1), "</data>");
   return [
     { role: "system", content: system },
@@ -180,7 +180,7 @@ export function togRankingMessages(args: TogRankingPromptArgs): LlmMessage[] {
     'Schema: {"rec": [{"id": "<book id>", "text": "<one or two sentences>", "cited": ["<claim id>", "..."]}]}',
   ].join("\n");
   const parts = [`Reader intent: ${args.intent}`];
-  if (args.memory) parts.push(`Reader memory: ${args.memory}`);
+  if (args.memory?.trim()) parts.push(`Reader memory: ${args.memory}`);
   parts.push("<data>", JSON.stringify({ books: formatExplainerBooks(args.books) }, null, 1), "</data>");
   return [
     { role: "system", content: system },

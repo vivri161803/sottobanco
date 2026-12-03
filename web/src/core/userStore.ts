@@ -79,6 +79,12 @@ const READ_HISTORY_LIKES =
 const READ_HIDDEN = "MATCH (u:User {id: 'me'}) RETURN u.hidden AS hidden";
 const HIDE_FROM_PROFILE =
   "MATCH (u:User {id: 'me'}) SET u.hidden = CASE WHEN u.hidden IS NULL THEN [$key] WHEN $key IN u.hidden THEN u.hidden ELSE u.hidden + [$key] END";
+const MEMORY_LIMIT = 5;
+const MEMORY_LABEL_LIMIT = 120;
+const READ_FEEDBACK_TITLES =
+  "MATCH (:User {id: 'me'})-[f:FEEDBACK {value: $value}]->(x:Rec) RETURN x.work_key AS key, x.title AS title, f.at AS at";
+const READ_MEMORY_SUBJECTS =
+  "MATCH (:User {id: 'me'})-[:FEEDBACK {value: 'like'}]->(x:Rec)-[:EVIDENCE]->(n:Subject) RETURN n.key AS key, n.label AS label, count(DISTINCT x) AS count";
 
 const EVIDENCE_QUERIES: readonly [EvidenceNodeType, string][] = (
   [
@@ -93,6 +99,52 @@ const EVIDENCE_QUERIES: readonly [EvidenceNodeType, string][] = (
 ]);
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+const cutLabel = (text: string): string => (text.length > MEMORY_LABEL_LIMIT ? text.slice(0, MEMORY_LABEL_LIMIT) : text);
+
+function takeDistinctLabels(raw: Iterable<string>): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const text of raw) {
+    const label = cutLabel(text);
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    out.push(label);
+    if (out.length >= MEMORY_LIMIT) break;
+  }
+  return out;
+}
+
+function topTitles(rows: Record<string, unknown>[]): string[] {
+  const byKey = new Map<string, { key: string; title: string; at: string }>();
+  for (const row of rows) {
+    const key = String(row.key ?? "");
+    const title = String(row.title ?? key).trim();
+    if (!title) continue;
+    const at = String(row.at ?? "");
+    const id = key || title;
+    const prev = byKey.get(id);
+    if (!prev || at > prev.at || (at === prev.at && title < prev.title)) {
+      byKey.set(id, { key, title, at });
+    }
+  }
+  const sorted = [...byKey.values()].sort(
+    (a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || a.title.localeCompare(b.title) || a.key.localeCompare(b.key),
+  );
+  return takeDistinctLabels(sorted.map((item) => item.title));
+}
+
+function topSubjects(rows: Record<string, unknown>[]): string[] {
+  const sorted = rows
+    .map((row) => ({
+      key: String(row.key ?? ""),
+      label: String(row.label ?? row.key ?? "").trim(),
+      count: Number(row.count),
+    }))
+    .filter((item) => item.label.length > 0 && item.count > 0)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label) || a.key.localeCompare(b.key));
+  return takeDistinctLabels(sorted.map((item) => item.label));
+}
 
 function parseAlgos(value: unknown): Algo[] {
   if (!Array.isArray(value)) return [];
@@ -205,6 +257,21 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
     },
     async hideFromProfile(key: string): Promise<void> {
       await write(HIDE_FROM_PROFILE, { key });
+    },
+    async memorySummary(): Promise<string> {
+      const [likedRows, dislikedRows, subjectRows] = await Promise.all([
+        query(READ_FEEDBACK_TITLES, { value: "like" }),
+        query(READ_FEEDBACK_TITLES, { value: "dislike" }),
+        query(READ_MEMORY_SUBJECTS),
+      ]);
+      const liked = topTitles(likedRows);
+      const disliked = topTitles(dislikedRows);
+      const subjects = topSubjects(subjectRows);
+      const parts: string[] = [];
+      if (liked.length) parts.push(`likes: ${liked.join(", ")}`);
+      if (disliked.length) parts.push(`dislikes: ${disliked.join(", ")}`);
+      if (subjects.length) parts.push(`subjects: ${subjects.join(", ")}`);
+      return parts.join("; ");
     },
   };
 }
