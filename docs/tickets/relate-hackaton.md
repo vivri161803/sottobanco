@@ -1383,7 +1383,7 @@ Accettazione:
   - sha finale: 74611c5
   - MINORE: `profileEvidence()` restituisce anche `List` e `Work` (la schermata mostra solo `Subject` e `Author`; D13 parla dei B) e conta per nodo invece che "per label"; `state.removedProfile`, `PROFILE_SUBJECTS` e `PROFILE_AUTHORS` non li usa più nessuno (la pulizia dei dati finti è in T48); `group()` riordina una lista già ordinata; il commento in testa a `profile.ts` è stato aggiornato.
 
-## T47 · Memoria dell'agente ToG [in-corso]
+## T47 · Memoria dell'agente ToG [fatto]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Architettura (Memoria dell'agente esce verso l'endpoint); Memoria delle sessioni › A cosa serve (Memoria dell'agente); D16 (riassunto nel prompt), D18 (riassunto)
@@ -1403,6 +1403,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation e36b307e-fd23-4214-b77b-996f0482dfd1, status SUCCESS, esito FATTO. Verifica del master: HEAD invariato, toccati solo file di produzione (`userStore.ts`, `tog.ts`, `prompts.ts`, `protocol.ts`, `runController.ts`, `algo.worker.ts`), test congelati invariati, nessun commento aggiunto, suite verde (vitest 539, build ok, pytest 146).
   - esecutore: agy (tentativi 1)
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: 819f71a
+  - MINORE: i subject ricorrenti si contano solo sui consigli piaciuti (scelta d'implementazione, il design dice solo "subject ricorrenti"); la query dei subject duplica quella del profilo (`EVIDENCE_QUERIES`); nel riassunto titoli separati da ", " e sezioni da "; " (un titolo con virgole è ambiguo per l'LLM); cablaggio in `runController`, protocollo e worker senza test (serve un Worker); che la valutazione di ToG non passi la memoria va garantito in T50.
 
 ## T48 · Il prototipo senza dati finti [todo]
 
