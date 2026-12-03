@@ -1,3 +1,4 @@
+import { catalogueStatus, onCatalogueChange } from "../app/catalogue";
 import { state, setLlmSettings, type Provider } from "../app/state";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
@@ -118,24 +119,74 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const el = main.querySelector<HTMLInputElement>("#onb-q");
     if (el && focused) { el.focus(); el.setSelectionRange(pos, pos); }
   };
+  const wasConnected = main.isConnected;
+  let active = true;
+  const isMounted = () => active && (!wasConnected || main.isConnected);
   const search = async () => {
     const seq = ++searchSeq;
     const found = query.trim() ? await searchBooks(query, 5).catch(() => []) : [];
     if (seq !== searchSeq) return;
     results = found;
-    if (main.isConnected && step === 1) renderKeepingFocus();
+    if (isMounted() && step === 1) renderKeepingFocus();
+  };
+  let loadingSuggestions = false;
+  let suggestionsRetried = false;
+  let stopCatalogue: (() => void) | null = null;
+  const unsubscribeCatalogue = () => {
+    if (!stopCatalogue) return;
+    stopCatalogue();
+    stopCatalogue = null;
+  };
+  const cleanup = () => {
+    active = false;
+    unsubscribeCatalogue();
+  };
+  window.addEventListener("hashchange", cleanup, { once: true });
+  const waitForCatalogue = () => {
+    if (stopCatalogue || !isMounted()) return;
+    stopCatalogue = onCatalogueChange(() => {
+      if (!isMounted()) {
+        unsubscribeCatalogue();
+        return;
+      }
+      if (catalogueStatus().ready) {
+        unsubscribeCatalogue();
+        void loadSuggestions();
+      }
+    });
+  };
+  const fetchSuggestions = async () => {
+    const keys = await topConnectedWorks((cypher, queryParams) =>
+      relateClient().request("query", { cypher, params: queryParams }),
+    );
+    if (!keys.length) return [];
+    await getBooks(keys);
+    return keys;
   };
   const loadSuggestions = async () => {
+    if (loadingSuggestions || !isMounted()) return;
+    if (!catalogueStatus().ready) {
+      waitForCatalogue();
+      return;
+    }
+    loadingSuggestions = true;
     try {
-      const keys = await topConnectedWorks((cypher, queryParams) =>
-        relateClient().request("query", { cypher, params: queryParams }),
-      );
-      if (!keys.length) return;
-      await getBooks(keys);
+      let keys: string[] = [];
+      try {
+        keys = await fetchSuggestions();
+      } catch {
+        if (!suggestionsRetried && isMounted() && catalogueStatus().ready) {
+          suggestionsRetried = true;
+          keys = await fetchSuggestions();
+        }
+      }
+      if (!isMounted()) return;
       suggested = keys;
-      if (main.isConnected && step === 1) renderKeepingFocus();
+      if (keys.length && step === 1) renderKeepingFocus();
     } catch {
       suggested = [];
+    } finally {
+      loadingSuggestions = false;
     }
   };
   const scheduleSearch = debounce(() => { void search(); }, 200);
@@ -154,7 +205,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   render();
   if (picked.length) {
     void getBooks(picked).then(() => {
-      if (main.isConnected) renderKeepingFocus();
+      if (isMounted()) renderKeepingFocus();
     }).catch(() => {});
   }
   void loadSuggestions();

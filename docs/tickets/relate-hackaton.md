@@ -1635,6 +1635,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 6a72df51-cd86-4886-ad8f-384041d95c73, status SUCCESS, esito FATTO (8 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 597, build ok, pytest 166).
   - esecutore: agy (tentativi 1)
+  - review: conformità OK (2 MINORE); correttezza con 1 IMPORTANTE: se il catalogo non è ancora pronto all'apertura dell'onboarding i suggerimenti non vengono più richiesti. Costo della query sul catalogo reale misurato dal revisore: 410 ms, una volta all'apertura. Giro di fix ad Antigravity.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation 6a72df51-cd86-4886-ad8f-384041d95c73, status SUCCESS, esito FATTO (16 minuti). Verifica del master: solo `onboarding.ts`, test congelati intatti, nessun commento, suite verde (vitest 597, build ok, pytest 166). Se il catalogo non è pronto i suggerimenti si caricano con `onCatalogueChange` quando lo diventa; se la query fallisce, un nuovo tentativo.
 
 ---
 
