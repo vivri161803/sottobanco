@@ -47,7 +47,7 @@ I quattro documenti di partenza si contraddicevano in tredici punti, e tre decis
 
 | Tema | Prima | Decisione |
 | --- | --- | --- |
-| LLM sopra Pixie | Pixie: solo WebLLM locale. Piano: tutto via OpenRouter | Un solo client OpenAI-compatibile per tutte le funzioni LLM: OpenRouter nella demo, endpoint configurabile verso WebLLM o Ollama. Su Pixie la spiegazione di default è il template; l'LLM si usa solo con la chiave e con un avviso in UI, perché i titoli dei seed escono dal dispositivo |
+| LLM sopra Pixie | Pixie: solo WebLLM locale. Piano: tutto via OpenRouter | Un solo client OpenAI-compatibile per tutte le funzioni LLM: OpenRouter nella demo, endpoint configurabile verso Ollama o un altro URL compatibile (WebLLM tolto il 3 dicembre, D14). Su Pixie la spiegazione di default è il template; l'LLM si usa solo con la chiave e con un avviso in UI, perché i titoli dei seed escono dal dispositivo |
 | Perimetro | Grafo: tutti i work 2025–2026. Piano: filtro di qualità e fino a 5 anni | Entrano i work con descrizione e almeno 3 subject usciti in una finestra variabile, da 2 a 5 anni (2025–2026 al minimo, 2022–2026 al massimo): la più larga che tiene il grafo potato sotto il limite di dimensione (Parametri). Decisione dell'autore del 27 novembre, che cambia i documenti di partenza. Il nome di versione segue la finestra |
 | Lingua dello schema | Specifiche in italiano (Libro, SCRITTO\_DA), piano in inglese (Work) | Tutto in inglese: label, relazioni, proprietà, codice. I giudici ispezionano lo store e leggono il README in inglese. Anche la UI, i template e i prompt sono in inglese (vedi Vincoli) |
 | Output degli algoritmi | Pixie: cammini e affermazioni con id. ToG: spiegazione libera | Un solo contratto di output (`RunResult`) per entrambi, con cammini, affermazioni, controllo delle citazioni e template di ripiego |
@@ -80,9 +80,9 @@ Solo il worker Relate può tenere aperto lo store, quindi il main thread fa da p
 | ToG | Intento, titoli dei seed, cammini, candidati con `blurb` | Endpoint LLM configurato |
 | Memoria dell'agente | Riassunto delle sessioni passate | Endpoint LLM configurato |
 | Ricerca per gusto | Niente: la query si incorpora nel browser. Con ToG il testo va comunque nel prompt come intento | — |
-| Download dei modelli (encoder al primo uso della modalità per gusto, pesi di WebLLM) | Nessun dato dell'utente; il servizio vede l'indirizzo IP e che il modello è stato chiesto | Hugging Face, CDN dei modelli di WebLLM |
+| Download del modello (encoder al primo uso della modalità per gusto) | Nessun dato dell'utente; il servizio vede l'indirizzo IP e che il modello è stato chiesto | Hugging Face |
 
-Nella demo l'endpoint è OpenRouter, e la UI lo dice prima della prima chiamata. Con un endpoint che gira sul dispositivo (WebLLM, o Ollama in locale) le righe verso l'endpoint LLM si svuotano; Chrome chiede il permesso di accedere alla rete locale per Ollama: è la sezione "Privacy e modalità locale" del README.
+Nella demo l'endpoint è OpenRouter, e la UI lo dice prima della prima chiamata. Con un endpoint che gira sul dispositivo (Ollama in locale) le righe verso l'endpoint LLM si svuotano; Chrome chiede il permesso di accedere alla rete locale per Ollama: è la sezione "Privacy e modalità locale" del README.
 
 **Sicurezza.** La chiave LLM la porta l'utente e resta nel browser: non entra nel repo, negli snapshot, nello store né nel `.rl` (D14). Titoli, descrizioni e nomi delle liste di Open Library sono scritti da utenti e non sono fidati: nei prompt stanno in un blocco di dati separato dalle istruzioni, ogni id restituito dall'LLM passa il controllo contro i candidati, e la UI mostra testo del catalogo e risposte dell'LLM come testo semplice, mai come HTML (D16).
 
@@ -182,7 +182,7 @@ Ogni run attraversa la stessa pipeline; il riquadro Algoritmo è l'unico con due
 | `explainer` | Template e LLM con controllo delle citazioni | Spiegazione | Spiegazione nella chiamata finale |
 | `llm` | Client OpenAI-compatibile, JSON mode, scarto degli id sconosciuti | Explainer opzionale | Tutte le chiamate |
 | `runWriter` | Scrive un `RunResult` in Relate in un solo statement | Sì | Sì, più gli `Step` |
-| `vizEvents` | Eventi per sigma.js | Visite campionate | Frontiera e potature |
+| `vizEvents` | Eventi per la UI del run | — (le visite non si mostrano più, D22) | Frontiera e potature, per il pannello dei passi |
 | `eval` | Split delle liste e Recall@10 | Sì | Sì |
 | `encoder` | Embedding della query nel browser con transformers.js, stesso modello della build; caricato al primo uso della modalità per gusto | Solo tramite i seed (modalità per gusto) | Vettore di riferimento del pre-filtro (modalità per gusto) |
 | `mmr` | Selezione diversificata sugli embedding: scelta dei seed per gusto e diversità dei risultati | Top-k finali | Pool prima della chiamata finale |
@@ -334,7 +334,7 @@ Per ToG `trace` vale `{"kind": "tog", "steps": [{"i": 1, "cypher": ["..."], "cho
 
 ### Visualizzazione
 
-Un solo componente sigma.js mostra il vicinato dei seed letto da `graphIndex` e ascolta gli eventi `visit`, `frontier`, `prune` e `done`. Pixie emette le visite campionate a lotti durante il run e la UI le riproduce dopo, ToG frontiera e potature a ogni meta-hop. Selezionando una raccomandazione si accendono gli archi dei suoi `paths`; il B di un'affermazione citata si evidenzia insieme alla frase che la cita.
+Mentre l'algoritmo lavora, al posto del grafo gira un'animazione di caricamento (un video dell'autore). A run finito l'animazione sparisce e compare il grafo della raccomandazione selezionata: solo i nodi e gli archi dei suoi `paths`, dai seed al libro consigliato, e nient'altro. Selezionando un'altra raccomandazione il grafo mostra i suoi cammini; il B di un'affermazione citata si evidenzia insieme alla frase che la cita. Il pannello dei passi di ToG (frontiera, scelte, potature, query) resta, in testo (D22, decisione del 3 dicembre).
 
 ### Riproducibilità
 
@@ -402,7 +402,7 @@ Lo stesso sottografo dei cammini è quello che la visualizzazione accende.
 
 ## Agente ToG
 
-ToG è la famiglia agentica: un LLM esplora il grafo con una beam search, un meta-hop alla volta (una query per la frontiera e una per ponte), e restituisce raccomandazioni con il cammino che le giustifica. Fa D = 2 meta-hop con beam N = 3 e al massimo 5 chiamate LLM per run, più una se \|Q\| > N (vedi Costi); con un nuovo tentativo per errore le richieste HTTP possono arrivare al doppio (D15). Richiede un endpoint LLM configurato, come tutte le funzioni LLM: nella demo OpenRouter con la chiave, in alternativa WebLLM o Ollama. Senza endpoint l'app offre solo Pixie. È una demo: dove c'è una scelta vince la versione più semplice.
+ToG è la famiglia agentica: un LLM esplora il grafo con una beam search, un meta-hop alla volta (una query per la frontiera e una per ponte), e restituisce raccomandazioni con il cammino che le giustifica. Fa D = 2 meta-hop con beam N = 3 e al massimo 5 chiamate LLM per run, più una se \|Q\| > N (vedi Costi); con un nuovo tentativo per errore le richieste HTTP possono arrivare al doppio (D15). Richiede un endpoint LLM configurato, come tutte le funzioni LLM: nella demo OpenRouter con la chiave, in alternativa Ollama o un URL compatibile. Senza endpoint l'app offre solo Pixie. È una demo: dove c'è una scelta vince la versione più semplice.
 
 ### Da ToG originale al nostro grafo
 
@@ -488,7 +488,7 @@ Le sessioni sono un sottografo dell'utente nello stesso store `opfs://books`, se
 
 ### Ciclo dei seed
 
-1. All'onboarding l'utente cerca e sceglie i primi libri, che entrano nella sua libreria (serve alla modalità dai miei libri), poi indica lingue, modalità e generi. La libreria raccoglie questi libri e quelli con "mi piace"; è diversa dal pool di candidati di un singolo run di ToG o di `mmr`.
+1. All'onboarding l'utente cerca e sceglie i primi libri (sotto la ricerca l'app suggerisce i libri più collegati del catalogo, D40), che entrano nella sua libreria (serve alla modalità dai miei libri), poi indica lingue, modalità e generi. La libreria raccoglie questi libri e quelli con "mi piace"; è diversa dal pool di candidati di un singolo run di ToG o di `mmr`.
 2. A ogni sessione sceglie la modalità: per gusto scrive cosa ha voglia di leggere e conferma i seed proposti; dai miei libri sceglie Q dalla libreria. Pixie e ToG usano lo stesso Q.
 3. Un "mi piace" su una raccomandazione aggiunge il libro alla libreria, senza toccare la sessione in corso; come tutta la libreria, dalle sessioni seguenti è in `exclude`. Un "non mi piace" mette il libro in `exclude` per le sessioni future, senza modificare pesi o seed.
 
@@ -613,7 +613,7 @@ Il frontend esiste già come prototipo: `docs/ui/sottobanco-frontend-zips.md` sp
 | `web/src/core/pipeline.ts` | Crea | Nel worker degli algoritmi: algoritmo, soglia di Pixie, post-filtro, prove, explainer, `RunResult` (D38) |
 | `web/src/app/runController.ts` | Crea | Nel main thread: `Session`, id dei run, messaggi `run`, eventi `viz`, `runWriter`, ripiego di ToG su Pixie (D38) |
 | `web/src/core/explainer.ts` | Crea | Template, explainer LLM, controllo delle citazioni (D20, D23) |
-| `web/src/core/llm.ts` | Crea | Client OpenAI-compatibile e adattatore WebLLM (D14, D15) |
+| `web/src/core/llm.ts` | Crea | Client OpenAI-compatibile (D14, D15) |
 | `web/src/core/prompts.ts` | Crea | Testi dei prompt (D16) |
 | `web/src/core/encoder.ts` | Crea | transformers.js, caricato al primo uso (D5, D25) |
 | `web/src/core/vizEvents.ts` | Crea | Eventi `visit`, `frontier`, `prune`, `done` (D11, D22) |
@@ -720,7 +720,6 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 | `llm` | Due errori di rete di fila nell'explainer | Template per tutti i libri, `fallback = true`, `run.llm.calls = 2` |
 | `llm` | 429 con `Retry-After: 1`, poi risposta valida | Un nuovo tentativo dopo 1 secondo, risultato normale |
 | `llm` | 503 due volte, oppure nessuna risposta per 30 secondi | Errore dopo un nuovo tentativo; per il timeout la richiesta si annulla con `AbortController` |
-| `llm` | Provider `webllm` con motore finto | Stessa forma di richiesta e risposta degli altri provider |
 | ToG | \|Q\| = 3, N = 3 (default), nessun errore | Nessuna chiamata di scelta dei seed, al massimo 5 chiamate; i seed sono quelli di Pixie |
 | ToG | \|Q\| = 5, N = 3, nessun errore | Una chiamata di scelta dei seed in più, 6 chiamate totali al massimo |
 | ToG | La potatura dei libri risponde `sufficient: true` al primo meta-hop | Nessun secondo meta-hop |
@@ -795,7 +794,7 @@ Test della build con pytest (`cd build && uv run pytest`), test del browser con 
 
 **Fase 3 — LLM e ToG**
 
-- [ ] Client `llm`: provider OpenRouter, Ollama, URL OpenAI-compatibile e WebLLM; chiave dell'utente, errori e tentativi, controllo degli id (D14, D15).
+- [ ] Client `llm`: provider OpenRouter, Ollama e URL OpenAI-compatibile; chiave dell'utente, errori e tentativi, controllo degli id (D14, D15).
 - [ ] Avviso privacy prima della prima chiamata, tramite il dialog già presente nel prototipo (`state.consent`, salvato come in D14), con la regola di D35. Con OpenRouter il testo dice che le richieste passano anche al fornitore del modello scelto.
 - [ ] Prompt (D16) ed explainer LLM con controllo delle citazioni (D23); scelta del modello OpenRouter con il criterio di D14.
 - [ ] Loop ToG: scelta dei seed se \|Q\| > N, ponti, pre-filtro per coseno con M = 10, potature, ranking finale con citazioni (D18); dopo gli errori il pool si chiude con il template, e solo a pool vuoto si mostra Pixie (D15).
@@ -908,7 +907,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 
 - **D3: Dipendenze.**
   - **Build:** Python 3.12, `orjson`, `numpy`, `scikit-learn`, `sentence-transformers`, `jsonschema`, `pytest`, gestite con `uv`; più il pacchetto nativo di Relate che scrive i file `.rl` (D17).
-  - **Browser:** quelle del prototipo (`vite`, `typescript`) più `sigma`, `graphology`, `graphology-layout-forceatlas2`, `@sigma/node-border`, `@huggingface/transformers`, `@mlc-ai/web-llm`, `vitest` e il pacchetto WASM di Relate.
+  - **Browser:** quelle del prototipo (`vite`, `typescript`) più `sigma`, `graphology`, `graphology-layout-forceatlas2`, `@sigma/node-border`, `@huggingface/transformers`, `vitest` e il pacchetto WASM di Relate.
   - **Pacchetti di Relate (spike T2, 27 novembre):** nel browser `@relate/relate-wasm` 1.3.0 (`init({module_or_path})`, `RelateDb.open("opfs://<nome>")` solo in un worker dedicato, `execute(cypher, paramsJson)` che restituisce un envelope JSON con `rows` o `error`). Nella build il client Python `relate-db` (`pip install relate-db`, `import relate`, `relate.connect("<file>.rl")` crea o apre un file `.rl`; documentato, la prova di scrittura si fa in T11); in alternativa la CLI `relate query --database <file>.rl`. Lo stesso pacchetto WASM gira in Node in memoria (`initSync` + `new RelateDb()`): i test vitest lo usano per verificare gli statement senza Chrome.
   - **Versioni:** fissate dai lockfile al primo install.
   Perché: sono le librerie già nominate dal documento e dal prototipo; nessun framework UI.
@@ -1040,12 +1039,12 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: sì (schema dei dati e persistenza)
 
 - **D14: La chiave LLM la porta l'utente (BYOK) e resta nel browser.**
-  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey, saved}`. `saved` (facoltativo) tiene `{baseUrl, model, apiKey}` di ogni altro provider usato, così cambiare provider o spegnere il modello non perde la chiave, anche dopo un ricaricamento; "Dimentica tutto" cancella tutto il record (decisione dell'autore del 28 novembre). `provider` vale `openrouter`, `ollama`, `openai-compatible`, `webllm` o `none`. Il consenso alla prima chiamata (`state.consent`) sta sotto `sottobanco.consent`.
+  - **Impostazioni** in localStorage sotto `sottobanco.llm`: `{provider, baseUrl, model, apiKey, saved}`. `saved` (facoltativo) tiene `{baseUrl, model, apiKey}` di ogni altro provider usato, così cambiare provider o spegnere il modello non perde la chiave, anche dopo un ricaricamento; "Dimentica tutto" cancella tutto il record (decisione dell'autore del 28 novembre). `provider` vale `openrouter`, `ollama`, `openai-compatible` o `none`; un valore salvato `webllm` (di prima del 3 dicembre) si legge come `none`. Il consenso alla prima chiamata (`state.consent`) sta sotto `sottobanco.consent`.
   - **Deviazione dal prototipo.** Il prototipo suggerisce IndexedDB o OPFS anche per le impostazioni. Qui si sceglie localStorage: sono pochi valori, non servono allo store ispezionabile, e "Dimentica tutto" li cancella.
   - **Chiave:** non entra mai nel repo né nello store Relate.
   - **Criterio sul JSON:** JSON valido in almeno 19 risposte su 20 con i prompt di D16.
   - **Modello OpenRouter:** si sceglie in Fase 3, quando i prompt esistono. Si provano i modelli con JSON mode dal più economico al più caro e vince il primo che passa il criterio. Scelta (T39, 3 dicembre): `google/gemma-4-31b-it`, 50 risposte JSON valide su 50 in 14 run ToG reali sul catalogo, al massimo 5 chiamate per run, nessuna spiegazione scartata. Gemma 3 27B e Gemma 4 26B A4B, più economici, passano il JSON ma sforano le 5 richieste per timeout o nuovi tentativi; `openai/gpt-4.1-mini` passa il JSON ma metà delle spiegazioni non passa i controlli delle citazioni.
-  - **WebLLM:** usa `@mlc-ai/web-llm` con la stessa forma di richiesta e risposta degli altri provider; il modello è il più piccolo della sua lista che passa il criterio.
+  - **WebLLM:** tolto (decisione dell'autore, 3 dicembre). Nella prova di T31 nessuno dei 5 modelli della lista (da SmolLM2-135M a Qwen2.5-1.5B) arriva a 19 risposte JSON valide su 20. Per un modello sul dispositivo resta Ollama.
   - **Richieste:** `response_format: {"type": "json_object"}` per OpenRouter, Ollama e URL compatibili; per Ollama `baseUrl` di default `http://localhost:11434/v1`. Il test di connessione delle Impostazioni manda una richiesta minima in JSON mode. `sottobanco.consent` vale `{"accepted_at", "provider"}`.
   Perché: l'app è statica (Architettura) e un proxy con tetto di spesa richiederebbe un server.
   Alternativa scartata: proxy con tetto di spesa, che aggiunge un servizio da ospitare e da proteggere.
@@ -1101,14 +1100,13 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D22: Visualizzazione.**
-  - **Contenuto:** il grafo mostra i seed, i loro B e al massimo 300 libri.
-  - **Prima del run:** `neighborhood` restituisce seed e B con le posizioni.
-  - **Dopo il run:** una seconda chiamata aggiunge i libri più visitati (Pixie) o quelli in frontiera (ToG).
-  - **Layout:** ForceAtlas2 (`graphology-layout-forceatlas2`, 200 iterazioni) nel worker degli algoritmi; i nodi aggiunti dopo partono dalla media dei vicini già posizionati.
-  - **Visite di Pixie:** il run tiene una visita ogni ⌈passi / 2.000⌉, quindi al massimo 2.000, e le emette a lotti da 200. Il replay dura 3–5 secondi; con `prefers-reduced-motion` la UI mostra subito lo stato finale.
+  - **Durante il run:** l'area del grafo mostra l'animazione di caricamento: il video dell'autore, servito con l'app (nessuna richiesta esterna), muto, in loop, senza controlli. Con `prefers-reduced-motion` si vede un fotogramma fermo. Con "entrambi" resta finché non finisce il run mostrato.
+  - **Dopo il run:** l'animazione sparisce e il grafo mostra solo i cammini (`paths`) della raccomandazione selezionata: seed, B, eventuali libri intermedi e il libro consigliato. Alla fine del run è selezionata la prima raccomandazione. Nessun altro nodo: niente vicinato dei seed, libri visitati o rami potati.
+  - **Layout:** a colonne, da sinistra a destra nell'ordine del cammino (seed, B, libro intermedio, B, consiglio), con posizioni calcolate e non da simulazione fisica; si tiene sigma.js (D36).
+  - **Cosa si toglie:** la richiesta `neighborhood` e ForceAtlas2 nel worker, l'evento `visit` di Pixie e il suo replay. `frontier` e `prune` restano per il pannello dei passi di ToG (T38), non più sul grafo.
   - **Stile:** le regole restano in `web/src/lib/graph-style.ts` (D31).
-  Perché: sono i limiti del prototipo; oltre 300 nodi il grafo dovrebbe diventare difficile da leggere (stima).
-  Alternativa scartata: mostrare tutto il vicinato.
+  Perché: il vicinato con fino a 300 nodi e le liste come grossi cerchi era illeggibile (giudizio dell'autore, 3 dicembre); il cammino della singola raccomandazione è quello che la spiega.
+  Alternativa scartata: vicinato dei seed con layout ForceAtlas2 e replay delle visite (la versione di T23 e T24); grafo a tre colonne con tutti i ponti delle 10 raccomandazioni.
   Difficile da cambiare: no
 
 - **D23: Spiegazioni LLM a lotti, con id unici e controllati per libro.**
@@ -1231,7 +1229,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D35: Provider e consenso.**
-  - **`privacyState()`:** `openrouter` → `remote`; `openai-compatible` → `remote`, salvo `baseUrl` con host `localhost`, `127.0.0.1` o `[::1]`, che dà `local-llm`; `ollama` e `webllm` → `local-llm`; `none` → `device`.
+  - **`privacyState()`:** `openrouter` → `remote`; `openai-compatible` → `remote`, salvo `baseUrl` con host `localhost`, `127.0.0.1` o `[::1]`, che dà `local-llm`; `ollama` → `local-llm`; `none` → `device`.
   - **Consenso:** il dialog di `counter.ts` si apre prima di ogni run che farà chiamate LLM (ToG, o Pixie con explainer LLM, cioè con un provider diverso da `none`) se `privacyState()` è `remote` e `sottobanco.consent` manca o ha un `provider` diverso da quello attuale. "Use Pixie only" lancia Pixie con il template, senza chiamate.
   - **Nomi:** in `shell.ts` `openai-compatible` si chiama "Custom endpoint". In `settings.ts` `PROVIDERS` ha una quarta riga per `openai-compatible` (campi URL, modello e chiave); la griglia usa `sb-choice--4`, una nuova regola in `app.css` accanto a `sb-choice--3`, con lo stesso ripiego a una colonna su schermo stretto.
   Perché: nel prototipo il dialog si apre solo per ToG con OpenRouter, mentre il documento manda dati anche con l'explainer di Pixie e con un endpoint compatibile remoto.
@@ -1242,7 +1240,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   - **Funzione:** `mountGraph(el: HTMLElement, opts: {mode: "run" | "compare"}) → {update(state: GraphState), destroy()}`. `GraphState` contiene nodi (`key`, tipo, posizione, `NodeState`), archi e, in modalità `compare`, l'algoritmo di ogni nodo e arco (`pixie`, `tog` o `both`).
   - **Ciclo di vita:** il grafo graphology resta nella chiusura della schermata. Dopo ogni `render()`, che riscrive il markup, la schermata chiama `destroy()` sul vecchio montaggio, poi `mountGraph` sul nuovo `.sb-graph__canvas` e `update` con lo stato corrente; il layout non si ricalcola.
   - **Zoom:** i tre pulsanti di `.sb-graph__zoom` chiamano `camera.animatedZoom()`, `camera.animatedUnzoom()` e `camera.animatedReset()`.
-  - **Confronto:** `compare.ts` passa l'unione dei vicinati dei due run; gli archi di ToG usano `compareDash` di `edgeLook()`, reso come in D31.
+  - **Confronto:** `compare.ts` passa solo i cammini del libro selezionato, quelli del run di Pixie e quelli del run di ToG, con il layout a colonne di D22; gli archi di ToG usano `compareDash` di `edgeLook()`, reso come in D31 (decisione del 3 dicembre, Q4).
   Perché: le schermate del prototipo riscrivono tutto il markup a ogni interazione; montare di nuovo sigma sullo stesso grafo è il cambiamento più piccolo.
   Alternativa scartata: riscrivere `run.ts` e `compare.ts` per aggiornare il DOM a pezzi.
   Difficile da cambiare: no
@@ -1269,4 +1267,10 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   - **`derive.py`:** riceve l'encoder come funzione `encode(texts, prefix) -> ndarray` e i parametri di `CountVectorizer`. I test usano un encoder finto (vettori da hash del testo, più vettori fissi che mandano "science fiction" e "space opera" a `scifi`) e `min_df=1, max_df=1.0`. Un test con il modello vero è marcato `@pytest.mark.slow` e non gira di default.
   Perché: rifare embedding e LDA a ogni anno costerebbe ore; i test non devono scaricare modelli né dipendere dalla quantità di testo.
   Alternativa scartata: fixture abbastanza grandi per LDA e il modello vero nei test, lenti e dipendenti dalla rete.
+  Difficile da cambiare: no
+
+- **D40: Libri suggeriti all'onboarding.**
+  Nel primo passo dell'onboarding, sotto il campo di ricerca, l'app mostra i 10 libri del catalogo con grado più alto (archi verso autori, subject e liste nello snapshot dopo il pruning), dal più collegato. Si calcolano da `graphIndex` o con una query sullo store, senza rete. Un clic aggiunge il libro a quelli scelti, come un risultato di ricerca; un libro già scelto non compare più tra i suggerimenti. Quando la ricerca ha testo, i risultati compaiono come prima e i suggerimenti restano sotto.
+  Perché: il catalogo copre solo il 2022–2026 e chi non conosce quei titoli fatica a trovarne tre a memoria; i libri più collegati danno anche a Pixie e ToG più cammini, e un giudice arriva al primo run in pochi clic (decisione dell'autore, 3 dicembre).
+  Alternativa scartata: libri scelti a mano e fissati nel codice, che vanno rifatti a ogni nuova versione del catalogo.
   Difficile da cambiare: no

@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -937,7 +937,7 @@ Accettazione:
   - sha finale: e0e114b
   - MINORE: un corpo 200 che non è JSON (`response.json()`) o un timeout durante la lettura del corpo non si ritentano; i test di T30 controllano solo che arrivi un `Error`, non `LlmHttpError` con lo stato; con contenuto mancante `testConnection` dice "did not answer in JSON" invece di "Nothing is answering".
 
-## T31 · WebLLM come provider locale [attesa-umano]
+## T31 · WebLLM come provider locale [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate (LLM sopra Pixie); Architettura (Cosa esce dal dispositivo); D14 (WebLLM); caso di Test "`llm`" (provider webllm)
@@ -979,6 +979,7 @@ Accettazione:
   - MINORE (pagina di prova): il timeout per richiesta di `checkModel` (`timeoutMs`, `interruptGenerate`) non ha un test dedicato.
   - In attesa dell'autore (T31-A3): lanciare `web/webllm-check.html` nel proprio Chrome con WebGPU, annotare in D14 il primo modello con almeno 19 risposte JSON valide su 20 e aggiornare il default in `PROVIDERS` di `settings.ts`.
   - Esito dell'autore (2026-12-03): con `webllm-check.html` nel suo Chrome (M1 Pro) nessuno dei 5 modelli della lista arriva a 19 risposte JSON valide su 20. Criterio di D14 non soddisfatto: decisione aperta su cosa fare di WebLLM.
+  - Decisione dell'autore (2026-12-03): WebLLM si toglie dal progetto (T53). T31 si chiude senza A3.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
@@ -1276,7 +1277,7 @@ Accettazione:
 
 Tipo: fetta verticale
 Fonte: Obiettivi (confronto sullo stesso grafo e seed); Memoria delle sessioni › A cosa serve (Confronto); D13 (Letture: Confronto), D36 (Confronto); Piano › Fase 4 (vista di confronto)
-Dipende da: T40, T23
+Dipende da: T40, T23, T54
 Codice esistente toccato: `web/src/screens/compare.ts`, `web/src/lib/graph-sigma.ts`
 Esecutore: agy
 Obiettivo: Per una sessione con entrambi gli algoritmi, l'utente vede quali libri trovano tutti e due, quali solo uno, e su che tipo di prove si appoggiano.
@@ -1284,7 +1285,7 @@ Accettazione:
 
 - T43-A1 — Data una sessione con Pixie e ToG, quando si apre il confronto, allora vede i libri in comune e quelli esclusivi di ciascun algoritmo, letti dallo store anche dopo un ricaricamento.
 - T43-A2 — Dati gli stessi run, quando si guarda il confronto, allora per ogni algoritmo si vede quanti consigli si appoggiano a ciascun tipo di prova (stesso autore, subject, lista, indiretto).
-- T43-A3 — Dato il grafo del confronto, quando lo si guarda, allora mostra l'unione dei due vicinati, con gli archi di ToG più sottili e chiari, stesso colore.
+- T43-A3 — Dato un libro selezionato nel confronto, quando si guarda il grafo, allora mostra solo i cammini di quel libro, quelli di Pixie e quelli di ToG, in colonne come in T54, con gli archi di ToG più sottili e chiari, stesso colore.
   Fuori scope: —
   Registro: —
 
@@ -1431,6 +1432,73 @@ Accettazione:
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
   Registro: —
 
+## T53 · Via WebLLM dal progetto [todo]
+
+Tipo: fetta verticale
+Fonte: D14 (WebLLM, Impostazioni), D35; Architettura (Cosa esce dal dispositivo); esito di T31-A3 (3 dicembre)
+Dipende da: T31
+Codice esistente toccato: `web/src/core/llm.ts`, `web/src/screens/settings.ts`, `web/src/screens/onboarding.ts`, `web/src/screens/counter.ts`, `web/src/screens/states.ts`, `web/src/app/state.ts`, `web/src/app/shell.ts`, `web/src/check/webllmCheck.ts`, `web/src/check/webllmCheckPage.ts`, `web/webllm-check.html`, `web/vite.config.ts`, `web/package.json`
+Esecutore: claude
+Obiettivo: L'app offre solo i provider che funzionano (OpenRouter, Ollama, endpoint compatibile, nessuno); WebLLM, la sua pagina di prova e la dipendenza spariscono, e chi l'aveva scelto non resta bloccato.
+Accettazione:
+
+- T53-A1 — Dati Impostazioni e onboarding, quando l'utente sceglie il servizio LLM, allora vede OpenRouter, Ollama, "Custom endpoint" e "nessuno", e WebLLM non c'è.
+- T53-A2 — Dato un browser con `webllm` salvato come provider, quando si apre l'app, allora il provider vale "nessuno", Pixie gira con la spiegazione a template e la chiave salvata degli altri provider resta.
+- T53-A3 — Data la build dell'app, quando si guarda cosa contiene, allora non c'è più la pagina `webllm-check.html` né un chunk di `@mlc-ai/web-llm`, e la dipendenza non è più in `package.json`.
+  Fuori scope: Ollama e gli altri provider, che restano come sono.
+  Registro: —
+
+## T54 · Grafo del solo cammino della raccomandazione [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Visualizzazione; D22 (Dopo il run, Layout, Cosa si toglie, Stile), D31, D36; decisione dell'autore del 3 dicembre
+Dipende da: T23, T24, T38
+Codice esistente toccato: `web/src/screens/run.ts`, `web/src/lib/graph-sigma.ts`, `web/src/lib/graph-state.ts`, `web/src/lib/graph-style.ts`, `web/src/core/neighborhood.ts`, `web/src/workers/algo.worker.ts`, `web/src/app/runController.ts`
+Esecutore: agy
+Obiettivo: A run finito il grafo è piccolo e leggibile: mostra solo il cammino che porta dalla raccomandazione selezionata ai libri di partenza, ordinato da sinistra a destra, e nient'altro.
+Accettazione:
+
+- T54-A1 — Dato un run Pixie finito, quando il grafo compare, allora è selezionata la prima raccomandazione e il grafo contiene solo i nodi e gli archi dei suoi cammini (seed, autori, subject o liste, eventuali libri intermedi e il libro consigliato), senza altri libri, ponti o rami potati.
+- T54-A2 — Dato il grafo di una raccomandazione, quando lo si guarda, allora i nodi sono in colonne da sinistra a destra nell'ordine del cammino (seed a sinistra, consiglio a destra) e le posizioni sono le stesse rifacendo lo stesso run.
+- T54-A3 — Dato un run finito, quando l'utente seleziona un'altra raccomandazione, allora il grafo mostra solo i cammini di quella; quando seleziona un'affermazione citata, allora il suo ponte si evidenzia insieme alla frase.
+- T54-A4 — Dato un run ToG finito, quando il grafo compare, allora segue le stesse regole di Pixie, e il pannello dei passi (frontiera, scelte, potature, query) resta visibile in testo.
+  Fuori scope: animazione di caricamento (T55); grafo del confronto (T43, vedi Q4).
+  Registro: —
+
+## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
+
+Tipo: fetta verticale
+Fonte: Fondamenta comuni › Visualizzazione; D22 (Durante il run); decisione dell'autore del 3 dicembre
+Dipende da: T54
+Codice esistente toccato: `web/src/screens/run.ts`, `web/src/styles/`
+Esecutore: agy
+Obiettivo: Mentre l'algoritmo lavora l'utente vede l'animazione dell'autore al posto del grafo; quando il run finisce l'animazione sparisce e compare il grafo del cammino.
+Accettazione:
+
+- T55-A1 — Dato un run in corso, quando si guarda l'area del grafo, allora gira il video di caricamento, muto, in loop e senza controlli, servito dall'app senza richieste verso altri siti.
+- T55-A2 — Dato il video in corso, quando il run finisce, allora il video sparisce e compare il grafo della prima raccomandazione (T54); se il run fallisce o si annulla, il video sparisce e si vede il messaggio di errore o di annullamento.
+- T55-A3 — Data la scelta "entrambi", quando finisce Pixie ma ToG lavora ancora, allora il run mostrato decide: il grafo di Pixie compare appena Pixie finisce, mentre la scheda di ToG mostra il video finché ToG non finisce.
+- T55-A4 — Dato Chrome con la riduzione del movimento attiva, quando un run è in corso, allora al posto del video si vede un fotogramma fermo.
+  Fuori scope: produzione del video; il file lo fornisce l'autore (`gemini_generated_video_7d18f2ec.mp4`, 3 MB) e il master lo copia in `web/public/` nel preflight.
+  Registro: —
+
+## T56 · Libri suggeriti all'onboarding [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (punto 1, onboarding); D40; decisione dell'autore del 3 dicembre
+Dipende da: T17
+Codice esistente toccato: `web/src/screens/onboarding.ts`, `web/src/core/labels.ts`, `web/src/workers/algo.worker.ts` o `web/src/core/relateService.ts` (dove si calcolano i suggerimenti)
+Esecutore: agy
+Obiettivo: Nel primo passo dell'onboarding l'utente, o un giudice di fretta, trova sotto la ricerca i libri più collegati del catalogo e ne sceglie tre con tre clic, senza doverli ricordare.
+Accettazione:
+
+- T56-A1 — Dato il primo passo dell'onboarding con il campo di ricerca vuoto, quando si apre, allora sotto la ricerca compaiono i 10 libri con più collegamenti nel catalogo, dal più collegato, con copertina, titolo e autore.
+- T56-A2 — Dati i suggerimenti, quando l'utente ne clicca uno, allora il libro entra tra quelli scelti, come un risultato di ricerca e sparisce dai suggerimenti; con tre clic il pulsante "Next" si abilita.
+- T56-A3 — Dato del testo nella ricerca, quando arrivano i risultati, allora si vedono come prima e i suggerimenti restano sotto; cancellando il testo restano solo i suggerimenti.
+- T56-A4 — Data la rete staccata dopo il primo avvio, quando si apre il primo passo, allora i suggerimenti compaiono lo stesso.
+  Fuori scope: suggerimenti nella ricerca "dai miei libri" e nella Libreria.
+  Registro: —
+
 ---
 
 ## Copertura
@@ -1513,7 +1581,7 @@ Accettazione:
 | D11                                       | Worker e messaggi                                                                                                                               | T1, T14, T24, T35                                                   |
 | D12                                       | Cache di `graphIndex`                                                                                                                           | T13                                                                 |
 | D13                                       | Sottografo utente, scrittura, letture, esporta, dimentica                                                                                       | T17, T40, T41, T42, T43, T45, T46                                   |
-| D14                                       | BYOK, impostazioni, modelli                                                                                                                     | T29, T31, T39                                                       |
+| D14                                       | BYOK, impostazioni, modelli                                                                                                                     | T29, T31, T39, T53                                                      |
 | D15                                       | Errori del client LLM                                                                                                                           | T30, T34, T37                                                       |
 | D16                                       | Prompt e blocco dati                                                                                                                            | T33, T35, T47                                                       |
 | D17                                       | File `.rl`                                                                                                                                      | T2, T11, T49                                                        |
@@ -1521,7 +1589,7 @@ Accettazione:
 | D19                                       | Valutazione nel browser                                                                                                                         | T26, T27, T50                                                       |
 | D20                                       | Raccomandazioni senza affermazioni                                                                                                              | T1, T20                                                             |
 | D21                                       | Enumerazione dei cammini limitata                                                                                                               | T19                                                                 |
-| D22                                       | Visualizzazione                                                                                                                                 | T23, T24                                                            |
+| D22                                       | Visualizzazione                                                                                                                                 | T23, T24, T54, T55                                                  |
 | D23                                       | Spiegazioni LLM a lotti, id per libro                                                                                                           | T33, T34, T37                                                       |
 | D24                                       | Reimport con backup                                                                                                                             | T12, T44                                                            |
 | D25                                       | Modello scaricato al primo uso                                                                                                                  | T21, T52                                                            |
@@ -1539,12 +1607,14 @@ Accettazione:
 | D37                                       | TypeScript dei worker                                                                                                                           | T0                                                                  |
 | D38                                       | Orchestrazione di un run                                                                                                                        | T1, T37, T38, T40                                                   |
 | D39                                       | Build per finestre e test della build                                                                                                           | T4, T6, T8, T9                                                      |
+| D40 | Libri suggeriti all'onboarding | T56 |
 
 ## Domande aperte
 
 - Q1 — Risolta (2026-11-27): "N si dimezza se un run supera 2 secondi" (D9) è una regola di taratura che l'autore applica a mano una volta, in T28-A3; l'app non la applica da sola.
 - Q2 — Risolta (2026-11-27): video demo, topic del repo e invio su Devpost restano fuori dai ticket, come attività manuali dell'autore (nota in T52).
 - Q3 — Risolta (2026-11-27): in T1 la libreria resta in memoria; diventa persistente in T17.
+- Q4 — Risolta (2026-12-03, approvata la proposta; T43-A3 riscritto e D36 aggiornato): T43-A3 chiedeva che il grafo del confronto mostri l'unione dei due vicinati, ma con D22 nuovo il vicinato non si mostra più. Decisione: il grafo del confronto mostra solo i cammini del libro selezionato, quelli di Pixie e quelli di ToG, con gli archi di ToG più sottili e chiari.
 
 ## Deviazioni
 
