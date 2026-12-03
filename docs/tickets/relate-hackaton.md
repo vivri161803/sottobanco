@@ -1305,7 +1305,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T44 · Aggiornamento a una nuova versione del catalogo [in-corso]
+## T44 · Aggiornamento a una nuova versione del catalogo [fatto]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Build e consegna (Nuova versione); Memoria delle sessioni › Dettagli tecnici; D24, D27, D30 (Check for updates); casi di Test "Nuova versione"
@@ -1328,6 +1328,10 @@ Accettazione:
   - Precisazione su D24 passo 1: il backup esistente si tiene solo se manca `CatalogVersion` (import interrotto); se `CatalogVersion` c'è, un backup rimasto è vecchio (interruzione tra la scrittura della versione e la cancellazione del backup) e si rigenera.
   - Fermo su D15: il test congelato non compila (`intent` mancante), quindi `npm run build` fallisce; la correzione del test è stata bloccata dal controllo dei permessi. Il lavoro è in `git stash` ("T44 wip") e in `.egm/relate-hackaton/T44-wip.patch`.
   - D15 accettata dall'autore (2026-12-03): test congelati di nuovo in 293e553; lavoro ripreso dallo stash. Suite: vitest 514, build ok, pytest 146.
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: 8395105
+  - MINORE: il pulsante "Update to" in `settings.ts` non ha test (serve un DOM); un backup illeggibile con `CatalogVersion` mancante si rigenera dallo store già svuotato (stesso ripiego di D24 passo 1); una scrittura dell'utente che arriva tra il backup e la cancellazione del catalogo non entra nel backup; snapshot e `graphindex` delle versioni vecchie restano in OPFS (nessun ticket ne prevede la pulizia); le query di export e ricollegamento stanno in `core/relateReimport.ts` e non in `relateSchema.ts`/`userStore.ts` come nella tabella dei file del design (T45 riusa `exportUser` da lì); la precisazione su D24 passo 1 è solo nel registro: il testo di D24 nel design doc va allineato.
+  - Da provare a mano (T44-A2, A3, A4): aprire `web/relate-check.html` in Chrome e controllare che i 4 casi di reimport ("reimport without a cited subject…", "update interrupted after deleting…", "update interrupted twice…", "update interrupted while relinking…") diano "pass".
 
 ## T45 · "Dimentica tutto" ed "Esporta" [todo]
 
