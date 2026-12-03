@@ -1449,7 +1449,7 @@ Accettazione:
   - MINORE: se `cypher`, `params`, `claims` o `paths` arrivano già come stringa si scrivono così come sono, mentre il browser fa sempre `JSON.stringify` (la lettura accetta entrambe le forme); `Rec.explanation_meta` non si scrive perché l'esportazione non lo contiene; un'esportazione malformata (id mancanti, cammini non oggetti) fa uscire il comando con un traceback invece di un errore chiaro.
   - In attesa dell'autore (parte manuale, A1): registrare nell'app tre sessioni (una per gusto, una dai miei libri con Pixie e ToG, una con "mi piace"/"non mi piace"), premere "Esporta" e salvare il file come `demo/sessions.json`. Poi, da `build/`: `uv run python -m olbuild.cli rl --snapshot ../web/public/data/ol-2022-2026-v1/snapshot.json.gz --sessions ../demo/sessions.json --rl-out ../data`, che riscrive `data/ol-2022-2026-v1.rl.gz` con catalogo e sessioni. Il master committa i due file e chiude il ticket.
 
-## T50 · Valutazione di ToG [todo]
+## T50 · Valutazione di ToG [in-corso]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Obiettivi (confronto); Valutazione (punti 3, 4, 6); D9 (ToG in valutazione), D19 (Grafi, Liste, Uscita); caso di Test "Schede" (app ed eval insieme); Piano › Fase 5
@@ -1463,7 +1463,9 @@ Accettazione:
 - T50-A2 — Date l'app e la pagina di valutazione aperte insieme, quando entrambe partono, allora ognuna apre il proprio store senza conflitti. _manuale_ (`relate-check.html`)
 - T50-A3 — Dato il lancio della valutazione di ToG, quando finisce, allora la tabella principale mostra Pixie, ToG e baseline sulle stesse liste (al massimo 50) con intervalli e citazioni valide, e una riga in più con Pixie e baseline su tutte; prima di partire la pagina mostra la stima delle chiamate.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 1e9ece4
+  - caratterizzazione: il comportamento che T50 non deve cambiare (valutazione sincrona di Pixie, Pixie senza taglio e baseline; metriche; lock per store) è fissato dai test congelati di T27 (`web/src/eval/*.test.ts`) e T12 (`storeLock.test.ts`); nessun test in più.
 
 ## T51 · Deploy dell'app [todo]
 
