@@ -1358,7 +1358,7 @@ Accettazione:
   - sha finale: 6f416f9
   - MINORE: i pulsanti sono in `profile.ts` (come nel prototipo) e non in `settings.ts` come dice il ticket; `state.pool` (dati finti, T48) e `state.removedProfile` non si azzerano; download, dialog e ritorno all'onboarding senza test (serve un DOM).
 
-## T46 · Profilo dalle prove dei consigli piaciuti [todo]
+## T46 · Profilo dalle prove dei consigli piaciuti [in-corso]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Memoria delle sessioni › A cosa serve (Profilo); D13 (Letture: Profilo, `hidden`); Piano › Regola di taglio
@@ -1371,7 +1371,9 @@ Accettazione:
 - T46-A1 — Dati tre consigli piaciuti con lo stesso autore nelle prove, quando si apre il profilo, allora quell'autore compare con conteggio 3.
 - T46-A2 — Dato un subject nascosto dal profilo, quando si riapre il profilo, allora non compare più, e i risultati degli algoritmi non cambiano.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 1f353d2
+  - caratterizzazione: `userStore` è fissato da `userStore.test.ts`, `feedback.test.ts`, `history.test.ts` (Relate WASM reale), gli algoritmi da `pipeline.test.ts` e dai test di Pixie; `profile.ts` è DOM senza test in Node e T46 ne cambia proprio i dati del profilo; nessun test in più.
 
 ## T47 · Memoria dell'agente ToG [todo]
 
