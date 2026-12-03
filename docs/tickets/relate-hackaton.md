@@ -1333,7 +1333,7 @@ Accettazione:
   - MINORE: il pulsante "Update to" in `settings.ts` non ha test (serve un DOM); un backup illeggibile con `CatalogVersion` mancante si rigenera dallo store già svuotato (stesso ripiego di D24 passo 1); una scrittura dell'utente che arriva tra il backup e la cancellazione del catalogo non entra nel backup; snapshot e `graphindex` delle versioni vecchie restano in OPFS (nessun ticket ne prevede la pulizia); le query di export e ricollegamento stanno in `core/relateReimport.ts` e non in `relateSchema.ts`/`userStore.ts` come nella tabella dei file del design (T45 riusa `exportUser` da lì); la precisazione su D24 passo 1 è solo nel registro: il testo di D24 nel design doc va allineato.
   - Da provare a mano (T44-A2, A3, A4): aprire `web/relate-check.html` in Chrome e controllare che i 4 casi di reimport ("reimport without a cited subject…", "update interrupted after deleting…", "update interrupted twice…", "update interrupted while relinking…") diano "pass".
 
-## T45 · "Dimentica tutto" ed "Esporta" [in-corso]
+## T45 · "Dimentica tutto" ed "Esporta" [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni › A cosa serve (Controllo); D13 (Esporta, Dimentica tutto), D14 (Dimentica tutto cancella le impostazioni); Piano › Fase 4 (Uscita)
@@ -1354,6 +1354,9 @@ Accettazione:
   - esecutore: claude. Implementazione: richieste `export` (`exportUser` di T44) e `forget` (`forgetUser`: `DETACH DELETE` a lotti di `Step`, `Rec`, `Run`, `Session`, `User`, poi `user-backup.json` e il file temporaneo) nel servizio e nel protocollo; `exportFile` (nome `sottobanco-export-<data>.json`); `forgetEverything` (richiesta `forget`, poi `sottobanco.llm`, `sottobanco.consent` e stato utente in memoria); pulsanti "Export my data (JSON)" e "Forget everything" collegati in `profile.ts`, dove li mette il prototipo (il ticket nomina `settings.ts`). Suite: vitest 521, build ok, pytest 146.
   - review: correttezza OK (solo MINORE), conformità IMPORTANTE: dopo "Dimentica tutto" senza ricaricare, lingue, generi e scelte del banco restavano in memoria e l'onboarding li avrebbe riscritti nello store.
   - fix: `resetPreferences()` in `state.ts` riporta lingue, modalità lingua, generi e banco ai valori iniziali; `forgetEverything` lo chiama. Suite: vitest 521, build ok, pytest 146.
+  - verifica dei revisori sul fix: correttezza OK, conformità OK.
+  - sha finale: 6f416f9
+  - MINORE: i pulsanti sono in `profile.ts` (come nel prototipo) e non in `settings.ts` come dice il ticket; `state.pool` (dati finti, T48) e `state.removedProfile` non si azzerano; download, dialog e ritorno all'onboarding senza test (serve un DOM).
 
 ## T46 · Profilo dalle prove dei consigli piaciuti [todo]
 
