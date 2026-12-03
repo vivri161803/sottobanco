@@ -1263,7 +1263,7 @@ Accettazione:
   - sha finale: b40bb51
   - MINORE: i chip dei seed mostrano uno swatch del genere e il titolo, non la copertina vera (come il prototipo); l'errore di `getBooks` è ignorato con `catch { void 0; }` (i titoli ripiegano sulla chiave); la riga dello storico non è più un link e non si apre (apertura di una sessione passata: T43), la classe `sb-hist__row` resta su un elemento non cliccabile.
 
-## T42 · "Mi piace" e "non mi piace" [in-corso]
+## T42 · "Mi piace" e "non mi piace" [fatto]
 
 Tipo: fetta verticale
 Fonte: Decisioni fissate ("Non mi piace"); Memoria delle sessioni › Ciclo dei seed (punto 3); D13 (Valori, Esclusioni); casi di Test "`userStore`" (non mi piace, onboarding e mi piace)
@@ -1284,6 +1284,10 @@ Accettazione:
   - esecutore: claude. Implementazione: `userStore` con `addFeedback` (un solo statement: `FEEDBACK` con `MERGE` e, se `like`, `CANDIDATE` con `source: "like"` verso il work del `Rec`), `exclusions()` con i `work_key` dei `Rec` con `dislike`, `load()` con `disliked` (facoltativo: un test di `userState` costruisce `UserData` a mano), `clearDislike(workKey)` per "Undo" e "Restore" (toglie gli archi `dislike` verso i `Rec` di quel work; provato con un test temporaneo poi tolto). `userState`: `giveFeedback`, `restoreExcluded`, `liked` ed `excluded` letti dallo store (non più dai dati finti). `run.ts`: bottoni "I like it" e "Not for me" nella raccomandazione aperta, la lista resta uguale e si ridisegna solo lei (il grafo non si tocca). `library.ts`: Liked ed Excluded dai dati reali con `bookView`. Suite: vitest 490, build ok, pytest 146.
   - review: correttezza DA SISTEMARE (IMPORTANTE: "Undo" e "Restore" cancellavano gli archi `dislike`, cosa che il design non prevede e che toglie la storia all'export), conformità DA SISTEMARE (IMPORTANTE: un giudizio su un `Rec` non salvato andava perso in silenzio mentre la UI lo dava per fatto).
   - fix: `addFeedback` lancia un errore se il `Rec` non è nello store (la UI mostra "Your choice could not be saved" e lo stato in memoria non cambia); tolti `clearDislike`, "Undo" nei risultati e "Restore" in libreria: il design non prevede l'annullamento di un "non mi piace". Suite: vitest 490, build ok, pytest 146.
+  - verifica dei revisori sul fix: correttezza OK, conformità OK.
+  - sha finale: 1b66441
+  - MINORE: dopo "I like it" si può ancora premere "Not for me" e il libro finisce sia in libreria sia tra gli esclusi; un "mi piace" su un libro già in libreria (per esempio dall'onboarding) lo mostra tra i "Liked" solo fino al ricaricamento, perché l'origine resta quella di prima; controllo del `Rec` e scrittura sono due statement separati; bottoni, `paintList` e cablaggio DOM senza test.
+  - Per l'autore (domanda, non blocca): prima un "non mi piace" si poteva annullare ("Undo" nei risultati, "Restore" in libreria), ma il design non prevede l'annullamento e cancellare gli archi toglieva storia all'export. Ora un "non mi piace" è definitivo. Se lo vuoi annullabile, va deciso come registrarlo (per esempio un nuovo valore di `FEEDBACK`) e aggiunto a D13.
 
 ## T43 · Confronto Pixie/ToG [todo]
 
