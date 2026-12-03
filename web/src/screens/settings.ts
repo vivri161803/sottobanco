@@ -4,7 +4,7 @@ import { endpointOf, testConnection } from "../core/llm";
 import { langName } from "../data/genres";
 import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
-import { catalogueFacts, catalogueStatus, checkCatalogueUpdate, onCatalogueChange } from "../app/catalogue";
+import { catalogueFacts, catalogueStatus, catalogueUpdateLabel, checkCatalogueUpdate, installCatalogueUpdate, onCatalogueChange, type CurrentCatalogue } from "../app/catalogue";
 
 export const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string][] = [
   ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "google/gemma-4-31b-it"],
@@ -22,6 +22,8 @@ export function persistenceText(persisted: boolean | null): string {
 export function mountSettings(main: HTMLElement, params: URLSearchParams, rerenderShell: () => void) {
   let test: { state: "idle" | "testing" } | { state: "ok"; model: string; ms: number } | { state: "fail"; error: string } = { state: "idle" };
   let checking = false;
+  let updating = false;
+  let available: CurrentCatalogue | null = null;
   let catNote = "";
   let active = true;
 
@@ -77,7 +79,7 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
 
       <section id="catalogue" class="g-section sb-rule-top"><h2 class="t-h2">Catalogue</h2>
         <dl class="sb-facts"><div><dt>Version</dt><dd class="t-mono">${esc(facts?.version ?? "—")}</dd></div><div><dt>Built</dt><dd>${esc(facts?.built ?? "—")}</dd></div><div><dt>Books</dt><dd>${esc(facts?.books ?? "—")}</dd></div><div><dt>Nodes · edges</dt><dd>${esc(facts?.nodesEdges ?? "—")}</dd></div></dl>
-        <div class="g-wrap"><button class="sb-btn" data-action="catalogue" ${checking ? "disabled" : ""}>${checking ? "Checking…" : "Check for updates"}</button>
+        <div class="g-wrap"><button class="sb-btn" data-action="catalogue" ${checking || updating ? "disabled" : ""}>${checking ? "Checking…" : updating ? "Updating…" : catalogueUpdateLabel(available, st.version)}</button>
           <span role="status" class="t-small t-muted">${esc(catNote)}</span></div>
         <p class="t-small t-muted" role="status" data-persistence>${persistenceText(st.persisted)}</p>
         <p class="t-small t-faint">Updating the catalogue never touches your library or your history.</p>
@@ -108,16 +110,38 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
     }
     if (t.closest("[data-action='catalogue']")) {
       params.delete("section");
-      if (checking) return;
-      checking = true;
+      if (checking || updating) return;
+      const update = available && available.version !== catalogueStatus().version ? available : null;
       catNote = "";
+      if (update) {
+        updating = true;
+        render();
+        void installCatalogueUpdate(update).then(
+          () => {
+            updating = false;
+            available = null;
+            catNote = `Catalogue updated to ${update.version}.`;
+            if (active) render();
+          },
+          (error: unknown) => {
+            updating = false;
+            catNote = `The update did not finish: ${error instanceof Error ? error.message : String(error)}. Your library and history are safe; try again.`;
+            if (active) render();
+          },
+        );
+        return;
+      }
+      checking = true;
       render();
       void checkCatalogueUpdate().then((fetched) => {
         if (!active) return;
         checking = false;
         if (!fetched) catNote = "Could not check for updates.";
         else if (fetched.version === catalogueStatus().version) catNote = "You have the latest catalogue.";
-        else catNote = `A new catalogue is available: ${fetched.version}. Updating arrives in a later version.`;
+        else {
+          available = fetched;
+          catNote = `A new catalogue is available: ${fetched.version}.`;
+        }
         render();
       });
     }

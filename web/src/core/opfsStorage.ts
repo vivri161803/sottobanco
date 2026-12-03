@@ -1,4 +1,5 @@
 import type { GraphStorage } from "./graphIndex";
+import type { BackupStorage } from "./relateReimport";
 
 function isNotFoundError(error: unknown): boolean {
   return typeof error === "object" && error !== null && "name" in error && error.name === "NotFoundError";
@@ -39,5 +40,28 @@ export function opfsStorage(): GraphStorage {
         throw error;
       }
     },
+  };
+}
+
+export function opfsBackupStorage(prefix = ""): BackupStorage {
+  const files = opfsStorage();
+  const remove = async (name: string) => {
+    const dir = await rootDirectory();
+    try {
+      await dir.removeEntry(prefix + name);
+    } catch (error) {
+      if (!isNotFoundError(error)) throw error;
+    }
+  };
+  return {
+    read: (name) => files.read(prefix + name),
+    write: (name, bytes) => files.write(prefix + name, bytes),
+    async rename(from, to) {
+      const bytes = await files.read(prefix + from);
+      if (!bytes) throw new Error(`${from} not found`);
+      await files.write(prefix + to, bytes);
+      await remove(from);
+    },
+    remove,
   };
 }

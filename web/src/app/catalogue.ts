@@ -139,6 +139,18 @@ export async function checkCatalogueUpdate(): Promise<CurrentCatalogue | null> {
   return fetched;
 }
 
+export function catalogueUpdateLabel(fetched: CurrentCatalogue | null, installedVersion: string | null): string {
+  return fetched && fetched.version !== installedVersion ? `Update to ${fetched.version}` : "Check for updates";
+}
+
+export async function installCatalogueUpdate(fetched: CurrentCatalogue): Promise<void> {
+  const relate = relateClient() as CatalogueRelate;
+  await relate.request("import", { version: fetched.version, url: dataUrl(`${fetched.version}/snapshot.json.gz`) });
+  status.version = fetched.version;
+  status.current = fetched;
+  notify();
+}
+
 export function startCatalogue(): Promise<void> {
   started ??= load().catch((error: unknown) => {
     status.error = error instanceof Error ? error.message : String(error);

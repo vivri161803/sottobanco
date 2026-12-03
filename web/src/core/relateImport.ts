@@ -30,7 +30,7 @@ function inBatches<T>(rows: T[], run: (batch: T[]) => void, onBatch: (count: num
   }
 }
 
-export function importSnapshot(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
+export function importCatalog(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
   for (const statement of KEY_INDEXES) execute(statement);
   const dim = snapshot.embedding.dim;
   const workRows = snapshot.works.map(({ emb, ...props }) => ({ props, embedding: decodeEmbedding(emb) }));
@@ -48,10 +48,18 @@ export function importSnapshot(execute: Execute, snapshot: Snapshot, onProgress:
   onProgress("index", 0, 1);
   execute(FULLTEXT_INDEX);
   execute(vectorIndex(dim));
+}
+
+export function writeCatalogVersion(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
   execute(WRITE_CATALOG_VERSION, {
     version: snapshot.version, built_at: snapshot.built_at, max_work_degree: snapshot.max_work_degree,
   });
   onProgress("index", 1, 1);
+}
+
+export function importSnapshot(execute: Execute, snapshot: Snapshot, onProgress: OnProgress = () => {}) {
+  importCatalog(execute, snapshot, onProgress);
+  writeCatalogVersion(execute, snapshot, onProgress);
 }
 
 export function readCatalogVersion(execute: Execute): string | null {

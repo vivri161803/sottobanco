@@ -1,5 +1,6 @@
 import type { Snapshot } from "./snapshot";
-import { clearCatalog, importSnapshot, readCatalogVersion, searchText, searchVector, type Execute, type OnProgress } from "./relateImport";
+import { clearCatalog, importCatalog, readCatalogVersion, searchText, searchVector, writeCatalogVersion, type Execute, type OnProgress } from "./relateImport";
+import { BACKUP_FILE, memoryBackupStorage, prepareBackup, relinkUser, type BackupStorage } from "./relateReimport";
 
 export const STORE_LOCKED_MESSAGE = "Sottobanco is already open in another tab. Close it, then reload this page.";
 
@@ -7,6 +8,7 @@ export interface RelateServiceDeps {
   acquireLock(): Promise<boolean>;
   openStore(): Promise<Execute>;
   loadSnapshot(version: string, url: string, onProgress: OnProgress): Promise<Snapshot>;
+  backup?: BackupStorage;
 }
 
 type Handler = (execute: Execute, payload: never, onProgress: OnProgress) => Promise<unknown> | unknown;
@@ -14,6 +16,7 @@ type Handler = (execute: Execute, payload: never, onProgress: OnProgress) => Pro
 export function createRelateService(deps: RelateServiceDeps) {
   let locked: Promise<boolean> | null = null;
   let opened: Promise<Execute> | null = null;
+  const backupStorage = deps.backup ?? memoryBackupStorage();
 
   async function store(): Promise<Execute> {
     locked ??= deps.acquireLock();
@@ -29,8 +32,12 @@ export function createRelateService(deps: RelateServiceDeps) {
     status: (execute) => ({ version: readCatalogVersion(execute) }),
     import: async (execute, { version, url }: { version: string; url: string }, onProgress) => {
       const snapshot = await deps.loadSnapshot(version, url, onProgress);
+      const backup = await prepareBackup(execute, backupStorage);
       clearCatalog(execute);
-      importSnapshot(execute, snapshot, onProgress);
+      importCatalog(execute, snapshot, onProgress);
+      relinkUser(execute, backup);
+      writeCatalogVersion(execute, snapshot, onProgress);
+      await backupStorage.remove(BACKUP_FILE);
       return { version };
     },
     query: (execute, { cypher, params }: { cypher: string; params?: Record<string, unknown> }) => execute(cypher, params),

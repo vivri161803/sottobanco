@@ -4,6 +4,7 @@ import type { ImportPhase, Request, Response } from "../core/protocol";
 import type { Rows } from "../core/relateImport";
 import { createRelateService } from "../core/relateService";
 import { acquireStoreLock } from "../core/storeLock";
+import { opfsBackupStorage } from "../core/opfsStorage";
 import { downloadSnapshot, parseSnapshot, readStoredSnapshot, storeSnapshot } from "./snapshotFile";
 
 const storeName = self.name || "books";
@@ -33,6 +34,7 @@ const service = createRelateService({
     await storeSnapshot(version, data);
     return parseSnapshot(data);
   },
+  backup: opfsBackupStorage(storeName === "books" ? "" : `${storeName}-`),
 });
 
 self.onmessage = async (event: MessageEvent<Request>) => {

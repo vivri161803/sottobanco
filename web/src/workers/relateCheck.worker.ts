@@ -4,8 +4,9 @@ import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import type { CheckCase } from "../check/checkCase";
 import { runRelateCases } from "../check/relateCases";
 import { runWriterCases } from "../check/runWriterCases";
+import { reimportCases } from "../check/reimportCases";
 import { buildGraphIndex, graphIndexFileName, loadGraphIndex, type GraphIndex } from "../core/graphIndex";
-import { opfsStorage } from "../core/opfsStorage";
+import { opfsBackupStorage, opfsStorage } from "../core/opfsStorage";
 import type { Snapshot } from "../core/snapshot";
 
 type Envelope = { rows?: Record<string, unknown>[]; error?: string };
@@ -62,6 +63,20 @@ async function runWriterStoreCases(): Promise<CheckCase[]> {
       if (envelope.error) throw new Error(envelope.error);
       return envelope.rows ?? [];
     });
+  } finally {
+    db.free();
+  }
+}
+
+async function reimportStoreCases(): Promise<CheckCase[]> {
+  const db = await RelateDb.open("opfs://relate-check-reimport");
+  try {
+    db.reset();
+    return await reimportCases((cypher, params) => {
+      const envelope = run(db, cypher, params);
+      if (envelope.error) throw new Error(envelope.error);
+      return envelope.rows ?? [];
+    }, opfsBackupStorage("relate-check-"));
   } finally {
     db.free();
   }
@@ -211,6 +226,7 @@ async function allCases(): Promise<CheckCase[]> {
     isolationCase(smoke),
     ...(await d10Cases()),
     ...(await runWriterStoreCases()),
+    ...(await reimportStoreCases()),
     await caught("second open of the same store is locked", secondOpenCase),
     await caught("BEGIN is refused (commit per statement)", beginCase),
     await caught("graphIndex cache on OPFS", graphIndexCacheCase),

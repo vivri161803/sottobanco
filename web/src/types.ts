@@ -91,3 +91,38 @@ export interface Candidate {
   via: Record<string, number>;
   paths: Path[];
 }
+
+export interface ExportV1 {
+  format: "sottobanco-export-v1";
+  graph_version: string | null;
+  user: { languages: string[]; language_mode: "soft" | "hard"; genres: string[]; hidden: string[] } | null;
+  library: { work_key: string; source: string; at: string }[];
+  sessions: {
+    id: string;
+    at: string;
+    mode: string;
+    query: string;
+    seeds: { work_key: string; rank: number; w: number }[];
+    runs: {
+      id: string;
+      algo: string;
+      graph_version: string;
+      params: unknown;
+      at: string;
+      duration_ms: number;
+      steps: { i: number; cypher: unknown; chosen: unknown; pruned: unknown }[];
+      recs: {
+        id: string;
+        rank: number;
+        score: number;
+        work_key: string;
+        title: string;
+        explanation: string;
+        explanation_source: string;
+        claims: unknown;
+        paths: unknown;
+      }[];
+    }[];
+  }[];
+  feedback: { rec_id: string; value: string; at: string }[];
+}
