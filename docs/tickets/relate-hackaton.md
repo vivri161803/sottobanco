@@ -1586,7 +1586,7 @@ Accettazione:
   - In attesa: non può andare `fatto` finché la suite non è verde. È rossa solo per `web/src/core/noWebllm.test.ts`, i test congelati di T53 (4d23d6f), che aspettano la decisione su D18. Errore del master: quei test sono stati committati prima di sapere che T53 si sarebbe fermato. Appena la suite è verde (D18 decisa, oppure revert di 4d23d6f), T54 si chiude senza altro lavoro.
   - Suite verde dopo D18 e T53 (ce79d46): vitest 556, build ok, pytest 166. Esito: fatto.
 
-## T55 · Animazione di caricamento al posto dell'esplorazione [in-corso]
+## T55 · Animazione di caricamento al posto dell'esplorazione [fatto]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Durante il run); decisione dell'autore del 3 dicembre
@@ -1609,6 +1609,9 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation b7da1c36-64c7-47bc-8c85-26b6d3d02fdc, status SUCCESS, esito FATTO (4 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 588, build ok con `media/loading.mp4` nel `dist`, pytest 166).
   - esecutore: agy (tentativi 1)
+  - sha finale (codice): 9de7bd6
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: la schermata di attesa riscrive tutto il markup quando arriva il run partner di "entrambi" o quando il run fallisce, quindi il video riparte una volta; in `mountRun` la chiamata a `showsLoading` è ridondante e `mountRunEmpty` in fondo non si raggiunge; il cablaggio in `run.ts` (video nell'area, errore, riduzione del movimento) non ha test automatici. Consigliata una prova a mano in Chrome con la riduzione del movimento attiva (fotogramma fermo).
 
 ## T56 · Libri suggeriti all'onboarding [todo]
 
