@@ -1714,7 +1714,7 @@ Accettazione:
   - MINORE: `^https?://` accetta anche `https://` senza host; il test del campo del modello cerca solo la stringa `onb-model` nel sorgente; tornando al provider di prima la chiave va riscritta. Da provare a mano in Chrome: onboarding con "Custom endpoint", URL vuoto, sbagliato e giusto.
   - Esito: fatto.
 
-## T60 · Il grafo del run si chiude quando si lascia la schermata [in-corso]
+## T60 · Il grafo del run si chiude quando si lascia la schermata [fatto]
 
 Tipo: fetta verticale
 Fonte: D36 (Ciclo di vita); rilievi MINORE di T23 e T55
@@ -1729,10 +1729,16 @@ Accettazione:
 - T60-A3 — Dati venti passaggi tra un run e un'altra schermata, quando si torna al run, allora c'è un solo renderer attivo e il grafo si vede.
   Fuori scope: la schermata del confronto, che distrugge già il grafo all'uscita.
   Registro:
-  - base: CURBASE
+  - base: 523e1ec
   - caratterizzazione: montaggio, aggiornamento e distruzione del grafo sono fissati da `graph-sigma.test.ts`; schermata d'attesa e grafo del cammino da `runLoading.test.ts` e `graph-path.test.ts` (T54, T55); nessun test in più.
+  - test congelati: 13c561c — web/src/screens/runGraph.test.ts (interfaccia: `createRunGraph({ mountGraph, findCanvas, onLeave })` in `web/src/screens/runGraph.ts`, con `show`, `resetView`, `destroy`, `zoom`). Il collegamento a `hashchange` in `run.ts` non ha test (niente DOM).
+  - esecutore: claude. La logica di `runGraph` di `run.ts` è passata in `runGraph.ts`; alla creazione ascolta l'uscita dalla schermata (`hashchange` in `run.ts`), che distrugge il renderer e toglie l'ascolto; dopo l'uscita `show` non monta più nulla. Suite verde: vitest 638, build ok, pytest 166.
+  - sha finale (codice): c4d199d
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: in `runGraph.ts` `close` usa `stopListening` dichiarato dopo (funziona perché l'uscita arriva sempre dopo la creazione); l'ascolto di `hashchange` sta nella schermata e non nel router. Da provare a mano in Chrome: una ventina di passaggi tra un run e altre schermate, senza l'avviso "Too many active WebGL contexts" nella console.
+  - Esito: fatto.
 
-## T61 · Avviso quando un run non si salva [todo]
+## T61 · Avviso quando un run non si salva [in-corso]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (Scrittura di un run); D13; rilievo MINORE di T40
@@ -1746,7 +1752,9 @@ Accettazione:
 - T61-A2 — Dato un run salvato bene, quando si guarda la schermata, allora l'avviso non c'è.
 - T61-A3 — Dato un run non salvato, quando l'utente lo guarda, allora "I like it" e "Not for me" non ci sono.
   Fuori scope: un nuovo tentativo automatico di scrittura.
-  Registro: —
+  Registro:
+  - base: CURBASE
+  - caratterizzazione: scrittura dei run e giudizi fissati dai test congelati di T40, T42, T57 (`runWriter.test.ts`, `feedback.test.ts`, `feedbackUndo.test.ts`, `feedbackActions.test.ts`); nessun test in più.
 
 ---
 
