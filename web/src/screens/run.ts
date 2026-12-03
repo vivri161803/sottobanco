@@ -13,6 +13,8 @@ import { pathGraphState } from "../lib/graph-path";
 import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
 import { giveFeedback } from "../app/userState";
+import type { FeedbackValue } from "../core/userStore";
+import { feedbackActions, type FeedbackAction } from "./feedbackActions";
 import { bookView, bridgeLabel, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
 import type { Recommendation, RunResult } from "../types";
@@ -132,17 +134,17 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   const feedbackHTML = (r: Recommendation) => {
     const key = r.book.id;
     const busy = feedbackBusy ? "disabled" : "";
-    if (state.excluded.has(key)) {
-      return `<span class="sb-rec__actions"><span class="t-small t-muted">Not for me: it won't come back</span></span>`;
-    }
-    const liked = state.liked.has(key);
-    return `<span class="sb-rec__actions">
-      <button class="sb-btn sb-btn--sm" aria-pressed="${liked}" data-like="${r.rank}" ${liked ? "disabled" : busy}><span class="sb-icon sb-icon--add-book"></span>${liked ? "In your library" : "I like it"}</button>
-      <button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.rank}" ${busy}><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>
-    </span>`;
+    const markup: Record<FeedbackAction, string> = {
+      like: `<button class="sb-btn sb-btn--sm" aria-pressed="false" data-like="${r.rank}" ${busy}><span class="sb-icon sb-icon--add-book"></span>I like it</button>`,
+      "in-library": `<button class="sb-btn sb-btn--sm" aria-pressed="true" disabled><span class="sb-icon sb-icon--add-book"></span>In your library</button>`,
+      exclude: `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.rank}" ${busy}><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>`,
+      undo: `<span class="t-small t-muted">Not for me: it won't come back</span><button class="sb-btn sb-btn--sm sb-btn--quiet" data-undo="${r.rank}" ${busy}>Undo</button>`,
+    };
+    const actions = feedbackActions({ liked: state.liked.has(key), excluded: state.excluded.has(key) });
+    return `<span class="sb-rec__actions">${actions.map((action) => markup[action]).join("")}</span>`;
   };
 
-  const sendFeedback = (rank: number, value: "like" | "dislike") => {
+  const sendFeedback = (rank: number, value: FeedbackValue) => {
     const rec = shown.recommendations.find((r) => r.rank === rank);
     if (!rec || feedbackBusy) return;
     feedbackBusy = true;
@@ -285,6 +287,11 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
     const exclude = t.closest<HTMLElement>("[data-exclude]")?.dataset.exclude;
     if (exclude) {
       sendFeedback(Number(exclude), "dislike");
+      return;
+    }
+    const undo = t.closest<HTMLElement>("[data-undo]")?.dataset.undo;
+    if (undo) {
+      sendFeedback(Number(undo), "undo");
       return;
     }
     const claimBtn = t.closest<HTMLElement>("[data-claim]");

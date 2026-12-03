@@ -56,7 +56,7 @@ export interface UserProfile {
   genres: GenreId[];
 }
 
-export type FeedbackValue = "like" | "dislike";
+export type FeedbackValue = "like" | "dislike" | "undo";
 
 export type EvidenceNodeType = "Author" | "Subject" | "List" | "Work";
 
@@ -90,10 +90,10 @@ const ADD_TO_LIBRARY =
   "MATCH (u:User {id: 'me'}), (w:Work {key: $key}) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = $source, c.at = $at";
 const REMOVE_FROM_LIBRARY = "MATCH (:User {id: 'me'})-[c:CANDIDATE]->(:Work {key: $key}) DELETE c";
 const LIBRARY_KEYS = "MATCH (:User {id: 'me'})-[:CANDIDATE]->(w:Work) RETURN w.key AS key";
-const DISLIKED_KEYS =
-  "MATCH (:User {id: 'me'})-[:FEEDBACK {value: 'dislike'}]->(x:Rec) RETURN DISTINCT x.work_key AS key ORDER BY key";
+const READ_REC_FEEDBACK =
+  "MATCH (:User {id: 'me'})-[f:FEEDBACK]->(x:Rec) RETURN x.id AS id, x.work_key AS key, x.title AS title, f.value AS value, f.at AS at";
 const ADD_FEEDBACK =
-  "MATCH (u:User {id: 'me'}), (x:Rec {id: $id}) MERGE (u)-[f:FEEDBACK {value: $value}]->(x) ON CREATE SET f.at = $at " +
+  "MATCH (u:User {id: 'me'}), (x:Rec {id: $id}) MERGE (u)-[f:FEEDBACK {value: $value}]->(x) SET f.at = $at " +
   "WITH u, x WHERE $value = 'like' MATCH (x)-[:OF]->(w:Work) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = 'like', c.at = $at";
 const FEEDBACK_TARGET = "MATCH (:User {id: 'me'}), (x:Rec {id: $id}) RETURN x.id AS id";
 const READ_HISTORY_SESSIONS =
@@ -200,6 +200,16 @@ function parseJsonArray<T>(value: unknown): T[] {
   }
 }
 
+function latestDislikes(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  const latest = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    const id = String(row.id);
+    const prev = latest.get(id);
+    if (!prev || String(row.at ?? "") > String(prev.at ?? "")) latest.set(id, row);
+  }
+  return [...latest.values()].filter((row) => row.value === "dislike");
+}
+
 function finiteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
@@ -211,7 +221,8 @@ function compareRecOrder(a: CompareRec, b: CompareRec): number {
 export function createUserStore(relate: UserStoreRelate, now: () => string = () => new Date().toISOString()) {
   const query = (cypher: string, params?: Record<string, unknown>) => relate.request("query", { cypher, params });
   const write = (cypher: string, params?: Record<string, unknown>) => relate.request("write", { cypher, params });
-  const dislikedKeys = async () => (await query(DISLIKED_KEYS)).map((row) => String(row.key));
+  const currentDislikes = async () => latestDislikes(await query(READ_REC_FEEDBACK));
+  const dislikedKeys = async () => [...new Set((await currentDislikes()).map((row) => String(row.key)))].sort();
 
   return {
     async load(): Promise<UserData | null> {
@@ -314,7 +325,7 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
     async memorySummary(): Promise<string> {
       const [likedRows, dislikedRows, subjectRows] = await Promise.all([
         query(READ_FEEDBACK_TITLES, { value: "like" }),
-        query(READ_FEEDBACK_TITLES, { value: "dislike" }),
+        currentDislikes(),
         query(READ_MEMORY_SUBJECTS),
       ]);
       const liked = topTitles(likedRows);

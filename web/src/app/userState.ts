@@ -61,6 +61,10 @@ export async function removeFromLibrary(key: string): Promise<void> {
 
 export async function giveFeedback(recId: string, workKey: string, value: FeedbackValue): Promise<void> {
   await userStore().addFeedback(recId, value);
+  if (value === "undo") {
+    state.excluded = new Set((await userStore().load())?.disliked ?? []);
+    return;
+  }
   if (value === "dislike") {
     state.excluded.add(workKey);
     return;
