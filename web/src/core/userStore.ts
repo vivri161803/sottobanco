@@ -32,6 +32,15 @@ export interface UserProfile {
 
 export type FeedbackValue = "like" | "dislike";
 
+export type EvidenceNodeType = "Author" | "Subject" | "List" | "Work";
+
+export interface ProfileEvidenceItem {
+  key: string;
+  label: string;
+  type: EvidenceNodeType;
+  count: number;
+}
+
 export interface UserData extends UserProfile {
   hidden: string[];
   library: LibraryEntry[];
@@ -67,6 +76,21 @@ const READ_HISTORY_SEEDS =
   "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[sb:SEEDED_BY]->(w:Work) RETURN sid, w.key AS work_key, sb.rank AS rank, sb.w AS w ORDER BY rank";
 const READ_HISTORY_LIKES =
   "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: 'like'}]-(:User) RETURN sid, count(f) AS liked";
+const READ_HIDDEN = "MATCH (u:User {id: 'me'}) RETURN u.hidden AS hidden";
+const HIDE_FROM_PROFILE =
+  "MATCH (u:User {id: 'me'}) SET u.hidden = CASE WHEN u.hidden IS NULL THEN [$key] WHEN $key IN u.hidden THEN u.hidden ELSE u.hidden + [$key] END";
+
+const EVIDENCE_QUERIES: readonly [EvidenceNodeType, string][] = (
+  [
+    ["Author", "label"],
+    ["Subject", "label"],
+    ["List", "label"],
+    ["Work", "title"],
+  ] as const
+).map(([type, prop]) => [
+  type,
+  `MATCH (:User {id: 'me'})-[:FEEDBACK {value: 'like'}]->(x:Rec)-[:EVIDENCE]->(n:${type}) RETURN n.key AS key, n.${prop} AS label, count(DISTINCT x) AS count`,
+]);
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
@@ -155,6 +179,32 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
           liked: likesBySid.get(id) ?? 0,
         };
       });
+    },
+    async profileEvidence(): Promise<ProfileEvidenceItem[]> {
+      const [hiddenRows, ...groups] = await Promise.all([
+        query(READ_HIDDEN),
+        ...EVIDENCE_QUERIES.map(([, cypher]) => query(cypher)),
+      ]);
+      const hidden = new Set(strings(hiddenRows[0]?.hidden));
+      const items: ProfileEvidenceItem[] = [];
+      groups.forEach((rows, index) => {
+        const [type] = EVIDENCE_QUERIES[index];
+        for (const row of rows) {
+          const key = String(row.key);
+          if (hidden.has(key)) continue;
+          items.push({
+            key,
+            label: String(row.label ?? key),
+            type,
+            count: Number(row.count),
+          });
+        }
+      });
+      items.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label) || a.key.localeCompare(b.key));
+      return items;
+    },
+    async hideFromProfile(key: string): Promise<void> {
+      await write(HIDE_FROM_PROFILE, { key });
     },
   };
 }

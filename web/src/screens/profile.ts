@@ -1,36 +1,71 @@
-// Profile: reading profile from evidence (removable), language/genre preferences, export, forget everything.
+// Profile: reading profile from liked recommendations' evidence (hideable), language/genre preferences, export, forget everything.
 import { state } from "../app/state";
 import { relateClient } from "../core/relateClient";
+import type { ProfileEvidenceItem } from "../core/userStore";
 import { exportFile } from "../app/exportData";
 import { forgetEverything } from "../app/forget";
 import { catalogueStatus } from "../app/catalogue";
-import { saveProfile } from "../app/userState";
-import { PROFILE_SUBJECTS, PROFILE_AUTHORS } from "../data/history";
+import { saveProfile, userStore } from "../app/userState";
 import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { esc } from "../lib/explain";
 
 export function mountProfile(main: HTMLElement) {
   let saveError: string | null = null;
+  let loadError: string | null = null;
+  let loading = true;
+  let evidence: ProfileEvidenceItem[] = [];
   const save = () => {
     saveError = null;
     void saveProfile().catch((error: unknown) => {
+      if (!main.isConnected) return;
       saveError = `Your choice could not be saved: ${error instanceof Error ? error.message : String(error)}`;
       render();
     });
   };
-  function group(title: string, glyph: string, items: [string, number][], note: string) {
-    const kept = items.filter(([l]) => !state.removedProfile.has(l)); const max = Math.max(...items.map(([, n]) => n));
-    return `<div class="sb-summary__card"><h2 class="t-h3 g-inline"><span class="sb-kind ${glyph}"></span>${title}</h2>
-      <ul class="sb-evidence">${kept.map(([l, n]) => `<li><span>${l}</span><span class="sb-dist__track"><span class="sb-dist__fill" style="--v:${n / max}"></span></span><span class="sb-dist__n">${n}</span><button class="sb-evidence__x" data-forget-item="${l}" aria-label="Remove ${l}">×</button></li>`).join("")}</ul>
-      <span class="t-micro t-faint">${note}</span></div>`;
+  async function loadProfile(showLoading = true) {
+    if (showLoading) loading = true;
+    loadError = null;
+    render();
+    try {
+      const items = await userStore().profileEvidence();
+      if (!main.isConnected) return;
+      evidence = items;
+      loading = false;
+      render();
+    } catch (error: unknown) {
+      if (!main.isConnected) return;
+      loading = false;
+      loadError = error instanceof Error ? error.message : String(error);
+      render();
+    }
+  }
+  function group(title: string, glyph: string, items: ProfileEvidenceItem[], note: string, empty: string) {
+    const sorted = [...items].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    const max = Math.max(1, ...sorted.map((item) => item.count));
+    const body = sorted.length
+      ? `<ul class="sb-evidence">${sorted.map((item) => `<li><span>${esc(item.label)}</span><span class="sb-dist__track"><span class="sb-dist__fill" style="--v:${item.count / max}"></span></span><span class="sb-dist__n">${item.count}</span><button type="button" class="sb-evidence__x" data-forget-item="${esc(item.key)}" aria-label="Hide ${esc(item.label)}">×</button></li>`).join("")}</ul>`
+      : `<p class="t-small t-muted">${empty}</p>`;
+    return `<div class="sb-summary__card"><h2 class="t-h3 g-inline"><span class="sb-kind ${glyph}"></span>${title}</h2>${body}<span class="t-micro t-faint">${note}</span></div>`;
+  }
+  function evidenceSection() {
+    if (loading) return `<p class="t-muted" role="status">Loading your reading profile…</p>`;
+    if (loadError) {
+      return `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">Your reading profile could not be loaded.</span><span class="sb-alert__text">${esc(loadError)}</span><span><button type="button" class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry-profile"><span class="sb-icon sb-icon--replay"></span>Try again</button></span></span></div>`;
+    }
+    const subjects = evidence.filter((item) => item.type === "Subject");
+    const authors = evidence.filter((item) => item.type === "Author");
+    if (!subjects.length && !authors.length) {
+      return `<div class="sb-empty"><h2 class="t-h3">No reading profile yet</h2><p class="t-muted">Like a recommendation to see which subjects and authors keep coming back in its graph evidence.</p><a href="#/new">Go to the counter</a></div>`;
+    }
+    return `<section class="sb-two">${group("Subjects that keep coming back", "sb-kind--subject", subjects, "Counted over the recommendations you liked. Hiding a subject doesn't change the algorithms.", "No recurring subjects to show.")}${group("Authors you return to", "sb-kind--author", authors, "Counted over the recommendations you liked. Hiding an author doesn't exclude their books or change the algorithms.", "No recurring authors to show.")}</section>`;
   }
   function render() {
     main.className = "sb-main sb-main--narrow";
     main.innerHTML = `
-      <header class="sb-screen-head"><span class="sc sb-eyebrow">Profile</span><h1 class="t-h1">Your reading profile</h1><p class="t-muted" style="max-width:640px">Built from the books you liked, by counting what they share in the graph. Remove anything that doesn't sound like you: I'll stop leaning on it.</p></header>
+      <header class="sb-screen-head"><span class="sc sb-eyebrow">Profile</span><h1 class="t-h1">Your reading profile</h1><p class="t-muted" style="max-width:640px">Built from the recommendations you liked, by counting the subjects and authors in their graph evidence. Hide anything you'd rather not see here; it doesn't change the algorithms.</p></header>
       ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">${esc(saveError)}</span></p>` : ""}
-      <section class="sb-two">${group("Subjects that keep coming back", "sb-kind--subject", PROFILE_SUBJECTS, "Counted over the books you liked and the books in your pool.")}${group("Authors you return to", "sb-kind--author", PROFILE_AUTHORS, "Removing an author doesn't exclude their books.")}</section>
+      ${evidenceSection()}
       <section class="g-section"><h2 class="t-h2">Preferences</h2><div class="sb-two">
         <div class="g-col"><strong class="t-small">Languages</strong><div class="g-wrap">${languageOptions(state.languages).map((l) => `<button class="sb-chip sb-chip--lg" aria-pressed="${l.on}" data-lang="${esc(l.code)}">${esc(l.label)}</button>`).join("")}</div>
           <label class="g-check t-small t-muted"><input type="checkbox" ${state.languagesStrict ? "checked" : ""} data-strict> Only show books available in these languages</label></div>
@@ -49,7 +84,20 @@ export function mountProfile(main: HTMLElement) {
   }
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
-    const item = t.closest<HTMLElement>("[data-forget-item]")?.dataset.forgetItem; if (item) { state.removedProfile.add(item); return render(); }
+    if (t.closest("[data-action='retry-profile']")) { void loadProfile(true); return; }
+    const item = t.closest<HTMLElement>("[data-forget-item]")?.dataset.forgetItem;
+    if (item) {
+      saveError = null;
+      void userStore()
+        .hideFromProfile(item)
+        .then(() => loadProfile(false))
+        .catch((error: unknown) => {
+          if (!main.isConnected) return;
+          saveError = `This item could not be hidden: ${error instanceof Error ? error.message : String(error)}`;
+          render();
+        });
+      return;
+    }
     const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; save(); return render(); }
     const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; save(); return render(); }
     if (t.closest("[data-action='export']")) {
@@ -69,7 +117,7 @@ export function mountProfile(main: HTMLElement) {
         if (dlg.returnValue !== "forget") return;
         saveError = null;
         void forgetEverything(relateClient(), typeof localStorage === "undefined" ? null : localStorage)
-          .then(() => { state.pool = []; state.removedProfile.clear(); location.hash = "#/onboarding"; })
+          .then(() => { state.pool = []; location.hash = "#/onboarding"; })
           .catch((error: unknown) => { saveError = `Your data could not be deleted: ${error instanceof Error ? error.message : String(error)}`; render(); });
       };
       dlg.showModal();
@@ -77,5 +125,5 @@ export function mountProfile(main: HTMLElement) {
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "forget-confirm") main.querySelector<HTMLButtonElement>("[data-forget-confirm]")!.disabled = t.value.trim().toLowerCase() !== "forget"; };
   main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; save(); } };
-  render();
+  void loadProfile(true);
 }

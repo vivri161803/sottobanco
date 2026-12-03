@@ -1377,6 +1377,8 @@ Accettazione:
   - test congelati: c586dd8 — web/src/core/profileEvidence.test.ts (interfacce: `createUserStore(relate).profileEvidence()` → `{key, label, type, count}[]`; `hideFromProfile(key)` su `User.hidden`). Il cablaggio in `profile.ts` non ha test (serve un DOM).
   - agy: tentativo 1 avviato
   - agy: conversation cad6717f-1f8a-4c24-94d6-0fcc7b1b5b50, status SUCCESS, esito DEVIAZIONE (fondata: due test congelati sbagliati, vedi D17). Verifica del master: HEAD invariato, toccati solo `core/userStore.ts` e `screens/profile.ts`; 4 test su 6 verdi, build verde. Modifiche salvate in `.egm/relate-hackaton/agy/T46-r1.patch` e working tree riportato a HEAD.
+  - D17 accettata dall'autore (2026-12-03): test congelati di nuovo in 2e14422; riapplicate le modifiche del tentativo 1 di Antigravity (stesso codice, non rilanciato) e verificate dal master: test congelati invariati, nessun commento aggiunto (aggiornato solo quello in testa a `profile.ts`), suite verde (vitest 527, build ok, pytest 146).
+  - esecutore: agy (tentativi 1)
 
 ## T47 · Memoria dell'agente ToG [todo]
 
