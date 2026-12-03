@@ -1738,7 +1738,7 @@ Accettazione:
   - MINORE: in `runGraph.ts` `close` usa `stopListening` dichiarato dopo (funziona perché l'uscita arriva sempre dopo la creazione); l'ascolto di `hashchange` sta nella schermata e non nel router. Da provare a mano in Chrome: una ventina di passaggi tra un run e altre schermate, senza l'avviso "Too many active WebGL contexts" nella console.
   - Esito: fatto.
 
-## T61 · Avviso quando un run non si salva [in-corso]
+## T61 · Avviso quando un run non si salva [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (Scrittura di un run); D13; rilievo MINORE di T40
@@ -1753,8 +1753,14 @@ Accettazione:
 - T61-A3 — Dato un run non salvato, quando l'utente lo guarda, allora "I like it" e "Not for me" non ci sono.
   Fuori scope: un nuovo tentativo automatico di scrittura.
   Registro:
-  - base: CURBASE
+  - base: ed4eb5d
   - caratterizzazione: scrittura dei run e giudizi fissati dai test congelati di T40, T42, T57 (`runWriter.test.ts`, `feedback.test.ts`, `feedbackUndo.test.ts`, `feedbackActions.test.ts`); nessun test in più.
+  - test congelati: 13b5cfb — web/src/app/runSaveStatus.test.ts (interfaccia: `trackRunSave`, `getRunSaveStatus`, `saveWarningText`, `judgementActionsForRun` in `web/src/app/runSaveStatus.ts`). Il collegamento in `runController.ts` e `run.ts` non ha test (niente DOM).
+  - esecutore: claude. `saveRun` registra l'esito con `trackRunSave` (salvato o fallito, con il `console.warn` di prima); la schermata del risultato legge l'esito del run mostrato (anche il Pixie di ripiego di ToG) e, se è fallito, mostra in cima alla lista l'avviso "This run was not saved on this device: it won't appear in your history, and feedback on these books can't be recorded." e nessun pulsante di giudizio. Suite verde: vitest 645, build ok, pytest 166.
+  - sha finale (codice): 072424e
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: avviso e pulsanti in `run.ts` senza test di rendering (niente DOM); con un ToG vuoto e il Pixie di ripiego mostrato, conta solo il salvataggio del Pixie: se fallisce solo la scrittura del ToG vuoto (che non ha consigli da giudicare) l'avviso non compare, ma quel run manca nello storico.
+  - Esito: fatto.
 
 ---
 
