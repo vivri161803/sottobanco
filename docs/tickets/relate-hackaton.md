@@ -1690,7 +1690,7 @@ Accettazione:
   - MINORE: due import separati da `core/llm` in `settings.ts`; dopo "Withdraw consent" la sezione si ridisegna senza un messaggio di conferma e il focus da tastiera torna in cima alla pagina.
   - Esito: fatto.
 
-## T59 · Endpoint personalizzato completo nell'onboarding [in-corso]
+## T59 · Endpoint personalizzato completo nell'onboarding [fatto]
 
 Tipo: fetta verticale
 Fonte: D14 (Impostazioni), D35 (Nomi); rilievo MINORE di T53
@@ -1705,10 +1705,16 @@ Accettazione:
 - T59-A3 — Dati OpenRouter, Ollama o "nessuno", quando si arriva all'ultimo passo, allora "Start" funziona come prima.
   Fuori scope: il test di connessione nell'onboarding (resta nelle Impostazioni).
   Registro:
-  - base: CURBASE
+  - base: ea4e06d
   - caratterizzazione: scelte dei provider e impostazioni salvate fissate dai test congelati di T29, T53 (`noWebllm.test.ts`, `settingsProviders.test.ts`, `switchProvider.test.ts`); nessun test in più.
+  - test congelati: f68b2f4 — web/src/screens/onboardingEndpoint.test.ts (interfaccia: `onboardingStartState(provider, { url, key, model })` → `{ enabled, hint }` e `buildOnboardingLlmSettings(provider, fields)` in `onboarding.ts`; campo `#onb-model` nel sorgente). Il cablaggio nel DOM non ha test.
+  - esecutore: claude. I campi del passo 4 tengono i valori in memoria (cambiare provider non li perde); "Start" si abilita e il testo accanto ("Write the endpoint URL to start." / "The endpoint URL must start with http:// or https://.") si aggiorna mentre si scrive, senza ridisegnare; `finish()` salva con `buildOnboardingLlmSettings`. La descrizione di "Custom endpoint" ora dice "…with the model you name." Suite verde: vitest 633, build ok, pytest 166.
+  - review: correttezza e conformità con lo stesso IMPORTANTE: la chiave scritta per OpenRouter restava nel campo passando a "Custom endpoint" e poteva essere salvata come chiave dell'endpoint, cioè mandata a un server di terzi. Corretto in fix(T59) (77f1360): la chiave si azzera quando si cambia provider. Verifica: correttezza OK, conformità OK; rilievo chiuso, nessun rilievo nuovo.
+  - sha finale (codice): 77f1360
+  - MINORE: `^https?://` accetta anche `https://` senza host; il test del campo del modello cerca solo la stringa `onb-model` nel sorgente; tornando al provider di prima la chiave va riscritta. Da provare a mano in Chrome: onboarding con "Custom endpoint", URL vuoto, sbagliato e giusto.
+  - Esito: fatto.
 
-## T60 · Il grafo del run si chiude quando si lascia la schermata [todo]
+## T60 · Il grafo del run si chiude quando si lascia la schermata [in-corso]
 
 Tipo: fetta verticale
 Fonte: D36 (Ciclo di vita); rilievi MINORE di T23 e T55
@@ -1722,7 +1728,9 @@ Accettazione:
 - T60-A2 — Dato un risultato che arriva dopo che l'utente ha lasciato la schermata, quando arriva, allora non si crea nessun grafo nuovo.
 - T60-A3 — Dati venti passaggi tra un run e un'altra schermata, quando si torna al run, allora c'è un solo renderer attivo e il grafo si vede.
   Fuori scope: la schermata del confronto, che distrugge già il grafo all'uscita.
-  Registro: —
+  Registro:
+  - base: CURBASE
+  - caratterizzazione: montaggio, aggiornamento e distruzione del grafo sono fissati da `graph-sigma.test.ts`; schermata d'attesa e grafo del cammino da `runLoading.test.ts` e `graph-path.test.ts` (T54, T55); nessun test in più.
 
 ## T61 · Avviso quando un run non si salva [todo]
 
