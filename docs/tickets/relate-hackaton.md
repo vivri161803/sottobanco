@@ -1305,7 +1305,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T44 · Aggiornamento a una nuova versione del catalogo [todo]
+## T44 · Aggiornamento a una nuova versione del catalogo [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Build e consegna (Nuova versione); Memoria delle sessioni › Dettagli tecnici; D24, D27, D30 (Check for updates); casi di Test "Nuova versione"
@@ -1320,7 +1320,13 @@ Accettazione:
 - T44-A3 — Dato un aggiornamento interrotto dopo la cancellazione del catalogo, anche due volte di fila, quando si riapre l'app, allora libreria e sessioni tornano intere dal backup, che non si rigenera. _manuale_
 - T44-A4 — Dato un aggiornamento interrotto mentre ricollega l'utente al catalogo, quando si riapre l'app, allora non ci sono archi utente doppi. _manuale_
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 3d8e5d2
+  - caratterizzazione: l'import e il servizio Relate sono fissati da `web/src/core/relateService.test.ts` e `relateImport.test.ts` (Relate WASM reale), `userStore` da `userStore.test.ts`, `runWriter` da `runWriter.test.ts`; T44 cambia proprio il flusso di import (backup e ricollegamento); nessun test in più.
+  - test congelati: 78de8f4 — web/src/core/relateReimport.test.ts, web/src/app/catalogueUpdate.test.ts, web/src/check/reimportCases.test.ts, più `BackupStorage` (`read`, `write`, `rename`, `remove`) in web/src/test/memStorage.ts (interfacce: campo facoltativo `backup` in `RelateServiceDeps`; `catalogueUpdateLabel(fetched, installedVersion)` e `installCatalogueUpdate(fetched)` in `app/catalogue.ts`; `reimportCases(execute, backup)` in `check/reimportCases.ts`). Il cablaggio del pulsante in `settings.ts` non ha test (serve un DOM).
+  - esecutore: claude. Implementazione pronta ma non committata: `core/relateReimport.ts` (`exportUser` in formato `ExportV1`, `prepareBackup` con `user-backup.tmp.json` poi rinominato, `relinkUser` con `MERGE`: `CANDIDATE` e `SEEDED_BY` dal backup, `OF` e `EVIDENCE` dai `Rec`), `importSnapshot` diviso in `importCatalog` e `writeCatalogVersion`, handler `import` con backup, cancellazione, import, ricollegamento, `CatalogVersion` per ultimo e backup cancellato; `ExportV1` in `types.ts`; backup su OPFS nel worker (`opfsBackupStorage`); pulsante "Update to <versione>" in Impostazioni; casi di `relate-check.html` in `check/reimportCases.ts` con store e file di backup separati. Vitest 514 verdi, compreso il test che interrompe l'import a ogni statement.
+  - Precisazione su D24 passo 1: il backup esistente si tiene solo se manca `CatalogVersion` (import interrotto); se `CatalogVersion` c'è, un backup rimasto è vecchio (interruzione tra la scrittura della versione e la cancellazione del backup) e si rigenera.
+  - Fermo su D15: il test congelato non compila (`intent` mancante), quindi `npm run build` fallisce; la correzione del test è stata bloccata dal controllo dei permessi. Il lavoro è in `git stash` ("T44 wip") e in `.egm/relate-hackaton/T44-wip.patch`.
 
 ## T45 · "Dimentica tutto" ed "Esporta" [todo]
 
@@ -1733,3 +1739,10 @@ La realtà: una sessione "entrambi" ha due run, quindi la query di D13 restituir
 Proposta: limitare a 50 le sessioni (ordinate per `at`) e raccogliere poi gli algoritmi dei loro run; il test congelato di T41 lo verifica con 52 sessioni a due run.
 Impatto: T41.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D13 aggiornato nel design doc. Segnalata dall'agente dei test.
+
+### D15 · T44 · Il test del reimport non compila: manca `intent`   [aperta]
+Il design dice: `SessionInput.intent` è obbligatorio (Fondamenta comuni › Ingresso: SessionInput).
+La realtà: il test congelato `web/src/core/relateReimport.test.ts` (78de8f4) costruisce un `SessionInput` senza `intent`; vitest passa (non controlla i tipi), ma `npm run build` fallisce con TS2741 alla riga 54. Il master non aveva lanciato la build prima di congelare i test.
+Proposta: aggiungere `intent: ""` al dato del test, come in `web/src/check/runWriterCases.ts`, e congelarlo di nuovo; nessun cambio al codice né al design.
+Impatto: T44.
+
