@@ -1358,7 +1358,7 @@ Accettazione:
   - sha finale: 6f416f9
   - MINORE: i pulsanti sono in `profile.ts` (come nel prototipo) e non in `settings.ts` come dice il ticket; `state.pool` (dati finti, T48) e `state.removedProfile` non si azzerano; download, dialog e ritorno all'onboarding senza test (serve un DOM).
 
-## T46 · Profilo dalle prove dei consigli piaciuti [in-corso]
+## T46 · Profilo dalle prove dei consigli piaciuti [fatto]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Memoria delle sessioni › A cosa serve (Profilo); D13 (Letture: Profilo, `hidden`); Piano › Regola di taglio
@@ -1379,6 +1379,9 @@ Accettazione:
   - agy: conversation cad6717f-1f8a-4c24-94d6-0fcc7b1b5b50, status SUCCESS, esito DEVIAZIONE (fondata: due test congelati sbagliati, vedi D17). Verifica del master: HEAD invariato, toccati solo `core/userStore.ts` e `screens/profile.ts`; 4 test su 6 verdi, build verde. Modifiche salvate in `.egm/relate-hackaton/agy/T46-r1.patch` e working tree riportato a HEAD.
   - D17 accettata dall'autore (2026-12-03): test congelati di nuovo in 2e14422; riapplicate le modifiche del tentativo 1 di Antigravity (stesso codice, non rilanciato) e verificate dal master: test congelati invariati, nessun commento aggiunto (aggiornato solo quello in testa a `profile.ts`), suite verde (vitest 527, build ok, pytest 146).
   - esecutore: agy (tentativi 1)
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: 74611c5
+  - MINORE: `profileEvidence()` restituisce anche `List` e `Work` (la schermata mostra solo `Subject` e `Author`; D13 parla dei B) e conta per nodo invece che "per label"; `state.removedProfile`, `PROFILE_SUBJECTS` e `PROFILE_AUTHORS` non li usa più nessuno (la pulizia dei dati finti è in T48); `group()` riordina una lista già ordinata; il commento in testa a `profile.ts` è stato aggiornato.
 
 ## T47 · Memoria dell'agente ToG [todo]
 
