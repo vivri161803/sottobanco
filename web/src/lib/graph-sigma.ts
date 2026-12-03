@@ -1,7 +1,7 @@
 import Graph from "graphology";
 import Sigma from "sigma";
 import { createNodeBorderProgram } from "@sigma/node-border";
-import { edgeLook, nodeLook, type EdgeKind, type GraphMode, type NodeState } from "./graph-style";
+import { edgeLook, nodeLook, type CompareAlgo, type EdgeKind, type GraphMode, type NodeState } from "./graph-style";
 import type { GraphState } from "./graph-state";
 
 export interface CameraView {
@@ -60,7 +60,7 @@ function fillGraph(graph: Graph, state: GraphState): void {
   const nodes = visibleNodes(state);
   if (sameTopology(graph, nodes, state.edges)) {
     for (const n of nodes) {
-      graph.mergeNodeAttributes(n.key, { x: n.x, y: n.y, type: n.type, label: n.label, nodeState: n.state });
+      graph.mergeNodeAttributes(n.key, { x: n.x, y: n.y, type: n.type, label: n.label, nodeState: n.state, algo: n.algo });
     }
     for (const e of state.edges) {
       if (!graph.hasEdge(e.source, e.target)) continue;
@@ -70,13 +70,14 @@ function fillGraph(graph: Graph, state: GraphState): void {
         heat: e.heat,
         pruned: e.pruned === true,
         chosen: e.chosen === true,
+        algo: e.algo,
       });
     }
     return;
   }
   graph.clear();
   for (const n of nodes) {
-    graph.addNode(n.key, { x: n.x, y: n.y, type: n.type, label: n.label, nodeState: n.state });
+    graph.addNode(n.key, { x: n.x, y: n.y, type: n.type, label: n.label, nodeState: n.state, algo: n.algo });
   }
   for (const e of state.edges) {
     if (!graph.hasNode(e.source) || !graph.hasNode(e.target) || graph.hasEdge(e.source, e.target)) continue;
@@ -86,6 +87,7 @@ function fillGraph(graph: Graph, state: GraphState): void {
       heat: e.heat,
       pruned: e.pruned === true,
       chosen: e.chosen === true,
+      algo: e.algo,
     });
   }
 }
@@ -99,7 +101,7 @@ const borderProgram = createNodeBorderProgram({
 
 export function mountGraph(el: HTMLElement, opts: { mode: "run" | "compare" }): GraphHandle {
   const graph = new Graph({ type: "undirected", multi: false });
-  let mode: GraphMode = "rest";
+  let mode: GraphMode = opts.mode === "compare" ? "compare" : "rest";
   let renderer: Sigma | null = null;
   const camera = () => renderer?.getCamera();
   const create = () =>
@@ -130,9 +132,9 @@ export function mountGraph(el: HTMLElement, opts: { mode: "run" | "compare" }): 
           onPath: data.onPath === true,
           pruned: data.pruned === true,
           chosen: data.chosen === true,
-          algo: opts.mode === "compare" ? data.algo : undefined,
+          algo: opts.mode === "compare" ? (data.algo as CompareAlgo | undefined) : undefined,
         });
-        const thin = look.dashed || look.compareDash !== undefined;
+        const thin = mode === "compare" ? look.dashed : look.dashed || look.compareDash !== undefined;
         return {
           color: withOpacity(look.color, thin ? look.opacity * THIN_EDGE_FACTOR : look.opacity),
           size: thin ? look.size * THIN_EDGE_FACTOR : look.size,

@@ -105,9 +105,11 @@ export interface PendingRun {
 }
 
 const pending = new Map<string, PendingRun>();
+const sessionByRun = new Map<string, string>();
 
 function launchPixie(input: SessionInput, id: string, sessionId: string, explainer: "template" | "llm"): PendingRun {
   const version = catalogueVersion();
+  sessionByRun.set(id, sessionId);
   const result = ensureInit(version)
     .then(() => algoClient().request("run", { input, algo: "pixie", params: PIXIE_DEFAULTS, runId: id, llm: explainer === "llm" ? state.llm : null }))
     .then(async (run) => {
@@ -132,6 +134,7 @@ async function readTogMemory(): Promise<string | undefined> {
 
 function launchTog(input: SessionInput, id: string, sessionId: string): PendingRun {
   const version = catalogueVersion();
+  sessionByRun.set(id, sessionId);
   togStepsByRun.set(id, createTogSteps());
   const memoryReady = readTogMemory();
   const result = ensureInit(version)
@@ -215,3 +218,4 @@ export function onTogSteps(listener: (runId: string) => void): () => void {
 }
 export const getFallbackPixie = (id: string): RunResult | undefined => fallbackPixieByRun.get(id);
 export const getPendingRun = (id: string): PendingRun | undefined => pending.get(id);
+export const getRunSession = (id: string): string | undefined => sessionByRun.get(id);

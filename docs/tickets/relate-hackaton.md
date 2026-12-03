@@ -1307,6 +1307,10 @@ Accettazione:
   Registro:
   - base: d6aa458
   - caratterizzazione: `compare.ts` oggi mostra solo dati finti, non c'è comportamento reale da fissare; `graph-sigma.ts` è fissato da `graph-sigma.test.ts` (T23) e `graph-path.test.ts` (T54); nessun test in più.
+  - test congelati: e2abce7 — web/src/core/compareSession.test.ts, web/src/lib/graph-compare.test.ts (interfaccia: `compareSession(sid)` nello userStore; `compareSummary`, `compareGraphState` in `lib/graph-compare.ts`; `algo` su nodi e archi; modalità `compare` in `edgeLook`). Due fixture sbagliate (conteggio archi, libro "solo ToG" che era anche di Pixie) corrette dall'agente dei test prima del congelamento, dopo una prova con un'implementazione usa e getta del master.
+  - agy: tentativo 1 avviato
+  - agy: conversation 1040ae6b-94f9-4bea-b629-c6f1925e84b7, status SUCCESS, esito FATTO (13 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 573, build ok, pytest 166).
+  - esecutore: agy (tentativi 1)
 
 ## T44 · Aggiornamento a una nuova versione del catalogo [fatto]
 

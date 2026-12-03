@@ -42,7 +42,7 @@ function route() {
     const main = document.getElementById("view")!;
     switch (page) {
       case "run": mountRun(main, params, parts[1]); break;
-      case "compare": mountCompare(main); break;
+      case "compare": mountCompare(main, parts[1] ? decodeURIComponent(parts[1]) : undefined); break;
       case "library": mountLibrary(main); break;
       case "history": mountHistory(main, params); break;
       case "profile": mountProfile(main); break;

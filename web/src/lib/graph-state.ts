@@ -2,7 +2,7 @@ import type { NodeKind, Recommendation } from "../types";
 import type { NeighborhoodEdge, NeighborhoodNode } from "../core/neighborhood";
 import { bridgeType } from "../core/snapshot";
 import { edgeKey, type ReplayHeat } from "../core/vizEvents";
-import type { EdgeKind, GraphMode, NodeState } from "./graph-style";
+import type { CompareAlgo, EdgeKind, GraphMode, NodeState } from "./graph-style";
 
 export interface GraphStateNode {
   key: string;
@@ -11,6 +11,7 @@ export interface GraphStateNode {
   x: number;
   y: number;
   state: NodeState;
+  algo?: CompareAlgo;
 }
 
 export interface GraphStateEdge {
@@ -21,6 +22,7 @@ export interface GraphStateEdge {
   heat?: number;
   pruned?: boolean;
   chosen?: boolean;
+  algo?: CompareAlgo;
 }
 
 export interface TogGraphState {

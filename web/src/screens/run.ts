@@ -8,7 +8,7 @@ import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML, type NodeNames } from "../lib/explain";
 import { runGraphSVG } from "../lib/graph-svg";
-import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
+import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
 import { togNotebookHTML } from "./togNotebook";
 import type { TogStepView } from "../app/togSteps";
 import type { GraphState } from "../lib/graph-state";
@@ -222,10 +222,25 @@ function stepViewsOf(result: RunResult): TogStepView[] {
 
 const nodeLabel = (key: string) => (bridgeType(key) ? bridgeLabel(key) : bookView(key).title);
 
-function bothTabsHTML(active: "pixie" | "tog", otherReady: boolean): string {
-  return `<div class="sb-tabs" role="tablist" aria-label="Algorithm">
+function commonCount(a: Recommendation[], b: Recommendation[]): number {
+  const inB = new Set(b.map((r) => r.book.id));
+  let count = 0;
+  for (const rec of a) if (inB.has(rec.book.id)) count += 1;
+  return count;
+}
+
+function bothTabsHTML(
+  active: "pixie" | "tog",
+  otherReady: boolean,
+  compare?: { sessionId: string; common: number } | null,
+): string {
+  const compareTab = compare
+    ? `<a class="sb-tab" role="tab" aria-selected="false" href="#/compare/${encodeURIComponent(compare.sessionId)}">Compare · ${compare.common} in common</a>`
+    : `<button class="sb-tab" role="tab" aria-selected="false" disabled>Compare</button>`;
+  return `<div class="sb-tabs" role="tablist" aria-label="Results">
     <button class="sb-tab" role="tab" aria-selected="${active === "pixie"}" data-tab="pixie"${active !== "pixie" && !otherReady ? " disabled" : ""}><span class="sb-icon sb-icon--pixie"></span>Pixie</button>
     <button class="sb-tab" role="tab" aria-selected="${active === "tog"}" data-tab="tog"${active !== "tog" && !otherReady ? " disabled" : ""}><span class="sb-icon sb-icon--tog"></span>ToG${active === "pixie" && !otherReady ? " · after Pixie" : ""}</button>
+    ${compareTab}
   </div>`;
 }
 
@@ -235,8 +250,10 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   const shown = notice && fallbackPixie ? fallbackPixie : result;
   const togPartner = result.run.algo === "pixie" ? getTogPartner(result.run.id) : undefined;
   const pixiePartnerId = result.run.algo === "tog" ? getPixiePartner(result.run.id) : undefined;
+  const sessionId = getRunSession(result.run.id);
   const isBoth = Boolean(togPartner || pixiePartnerId);
   let togPartnerId: string | null = null;
+  let togResult: RunResult | null = null;
   const togViews = result.run.algo === "tog" ? stepViewsOf(result) : [];
   let selected: number | null = shown.recommendations.length > 0 ? 1 : null;
   let openStep: number | null = null;
@@ -342,8 +359,13 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
         ? `<span class="sb-badge sb-badge--tog"><span class="sb-icon sb-icon--16 sb-icon--tog"></span>ToG</span>`
         : `<span class="sb-badge sb-badge--pixie"><span class="sb-icon sb-icon--16 sb-icon--pixie"></span>Pixie</span>`;
     const hasPixie = Boolean(pixiePartnerId && (getRun(pixiePartnerId) || getPendingRun(pixiePartnerId)));
+    const pixieRun = result.run.algo === "pixie" ? result : pixiePartnerId ? getRun(pixiePartnerId) : undefined;
+    const togRun = result.run.algo === "tog" ? result : togResult ?? (togPartnerId ? getRun(togPartnerId) : undefined);
+    const compare = sessionId && pixieRun && togRun
+      ? { sessionId, common: commonCount(pixieRun.recommendations, togRun.recommendations) }
+      : null;
     const tabs = isBoth
-      ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : hasPixie)
+      ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : hasPixie, compare)
       : "";
     const belowGraph = isTog ? togNotebookHTML(togViews, labelOf, openStep ?? undefined) : "";
     const listMeta = shown.run.algo === "tog"
@@ -385,6 +407,10 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
     if (graph.zoom(t)) return;
+    if (t.closest("a.sb-tab")) {
+      graph.destroy();
+      return;
+    }
     const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
     if (tab === "tog" && togPartnerId) {
       graph.destroy();
@@ -441,7 +467,14 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   if (togPartner) {
     void togPartner.then((p) => {
       togPartnerId = p.id;
+      togResult = getRun(p.id) ?? null;
       if (current()) paint();
+      if (!togResult) {
+        void p.result.then((r) => {
+          togResult = r;
+          if (current()) paint();
+        }, () => undefined);
+      }
     }, () => undefined);
   }
   paint();

@@ -13,7 +13,8 @@ export const C = {
   list: "#82631E", listFill: "#F1E5C6",
 } as const;
 
-export type GraphMode = "rest" | "pixie" | "tog" | "path";
+export type GraphMode = "rest" | "pixie" | "tog" | "path" | "compare";
+export type CompareAlgo = "pixie" | "tog" | "both";
 export type NodeState = {
   kind: NodeKind; isSeed?: boolean; rank?: number;
   heat?: number;                          // 0..1, Pixie
@@ -52,17 +53,30 @@ export function nodeLook(mode: GraphMode, s: NodeState): NodeLook {
     if (s.isBridge) Object.assign(look, { borderColor: C.accent, borderSize: .4, size: look.size + 3 });
     if (s.onPath && s.kind === "book" && !s.isSeed) look.color = C.accent;
   }
+  if (mode === "compare") {
+    look.zIndex = 4;
+    if (s.onPath && s.kind === "book" && !s.isSeed) look.color = C.accent;
+  }
   return look;
 }
 
 export type EdgeKind = "written_by" | "has_subject" | "in_list";
-export function edgeLook(mode: GraphMode, e: { kind: EdgeKind; heat?: number; onPath?: boolean; pruned?: boolean; chosen?: boolean; algo?: "pixie" | "tog" }) {
+export function edgeLook(mode: GraphMode, e: { kind: EdgeKind; heat?: number; onPath?: boolean; pruned?: boolean; chosen?: boolean; algo?: CompareAlgo }) {
   let color: string = C.edge, size = 1, opacity = 0.7;
-  const dashed = e.kind === "in_list";       // in list = dashed 4·3
+  const dashed = e.kind === "in_list";
   if (mode === "pixie") opacity = 0.25 + 0.6 * (e.heat ?? 0);
   if (mode === "tog") { if (e.pruned) opacity = 0.12; else if (e.chosen) { color = C.accent; opacity = 0.8; } }
   if (mode === "path") { if (e.onPath) { color = C.accent; size = 3; opacity = 1; } else opacity = 0.15; }
-  // Compare view: same path, different stroke per algorithm (Pixie solid, ToG long dash)
+  if (mode === "compare") {
+    color = C.accent;
+    if (e.algo === "tog") {
+      size = 1.8;
+      opacity = 0.55;
+    } else {
+      size = 3;
+      opacity = 1;
+    }
+  }
   const compareDash = e.algo === "tog" ? "8 4" : undefined;
   return { color, size, opacity, dashed, compareDash };
 }

@@ -1,4 +1,4 @@
-import type { Algo, GenreId } from "../types";
+import type { Algo, Claim, GenreId, Path } from "../types";
 
 export type LibrarySource = "onboarding" | "search" | "like";
 
@@ -22,6 +22,32 @@ export interface HistorySession {
   seeds: HistorySeed[];
   algos: Algo[];
   liked: number;
+}
+
+export interface CompareRec {
+  workKey: string;
+  title: string;
+  rank: number;
+  claims: Claim[];
+  paths: Path[];
+}
+
+export interface CompareRunInfo {
+  id: string;
+  durationMs?: number;
+  llmCalls?: number;
+  graphVersion?: string;
+}
+
+export interface CompareSession {
+  id: string;
+  at: string;
+  mode: "taste" | "seeds";
+  query: string;
+  seeds: string[];
+  pixie: CompareRec[];
+  tog: CompareRec[];
+  runs: Partial<Record<Algo, CompareRunInfo>>;
 }
 
 export interface UserProfile {
@@ -85,6 +111,14 @@ const READ_FEEDBACK_TITLES =
   "MATCH (:User {id: 'me'})-[f:FEEDBACK {value: $value}]->(x:Rec) RETURN x.work_key AS key, x.title AS title, f.at AS at";
 const READ_MEMORY_SUBJECTS =
   "MATCH (:User {id: 'me'})-[:FEEDBACK {value: 'like'}]->(x:Rec)-[:EVIDENCE]->(n:Subject) RETURN n.key AS key, n.label AS label, count(DISTINCT x) AS count";
+const READ_COMPARE_SESSION =
+  "MATCH (s:Session {id: $sid}) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query";
+const READ_COMPARE_SEEDS =
+  "MATCH (s:Session {id: $sid})-[sb:SEEDED_BY]->(w:Work) RETURN w.key AS work_key, sb.rank AS rank ORDER BY rank";
+const READ_COMPARE_RUNS =
+  "MATCH (s:Session {id: $sid})-[:RAN]->(r:Run) RETURN r.id AS id, r.algo AS algo, r.duration_ms AS duration_ms, r.llm_calls AS llm_calls, r.graph_version AS graph_version, r.at AS at";
+const READ_COMPARE_RECS =
+  "MATCH (s:Session {id: $sid})-[:RAN]->(r:Run)-[:PRODUCED]->(x:Rec) RETURN r.id AS run_id, r.algo AS algo, x.work_key AS work_key, x.title AS title, x.rank AS rank, x.claims AS claims, x.paths AS paths";
 
 const EVIDENCE_QUERIES: readonly [EvidenceNodeType, string][] = (
   [
@@ -153,6 +187,25 @@ function parseAlgos(value: unknown): Algo[] {
     if ((item === "pixie" || item === "tog") && !out.includes(item)) out.push(item);
   }
   return out;
+}
+
+function parseJsonArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (typeof value !== "string" || !value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function compareRecOrder(a: CompareRec, b: CompareRec): number {
+  return a.rank - b.rank || (a.workKey < b.workKey ? -1 : a.workKey > b.workKey ? 1 : 0);
 }
 
 export function createUserStore(relate: UserStoreRelate, now: () => string = () => new Date().toISOString()) {
@@ -272,6 +325,67 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
       if (disliked.length) parts.push(`dislikes: ${disliked.join(", ")}`);
       if (subjects.length) parts.push(`subjects: ${subjects.join(", ")}`);
       return parts.join("; ");
+    },
+    async compareSession(sid: string): Promise<CompareSession | null> {
+      const [session] = await query(READ_COMPARE_SESSION, { sid });
+      if (!session) return null;
+      const [seedRows, runRows, recRows] = await Promise.all([
+        query(READ_COMPARE_SEEDS, { sid }),
+        query(READ_COMPARE_RUNS, { sid }),
+        query(READ_COMPARE_RECS, { sid }),
+      ]);
+      const seeds = [...seedRows]
+        .sort((a, b) => Number(a.rank) - Number(b.rank))
+        .map((row) => String(row.work_key));
+      const runs: Partial<Record<Algo, CompareRunInfo>> = {};
+      const sortedRuns = [...runRows].sort((a, b) => {
+        const atA = String(a.at ?? "");
+        const atB = String(b.at ?? "");
+        if (atA !== atB) return atA < atB ? -1 : 1;
+        const idA = String(a.id ?? "");
+        const idB = String(b.id ?? "");
+        return idA < idB ? -1 : idA > idB ? 1 : 0;
+      });
+      for (const row of sortedRuns) {
+        const algo = row.algo === "pixie" || row.algo === "tog" ? row.algo : null;
+        if (!algo) continue;
+        const info: CompareRunInfo = { id: String(row.id) };
+        const durationMs = finiteNumber(row.duration_ms);
+        if (durationMs !== undefined) info.durationMs = durationMs;
+        const llmCalls = finiteNumber(row.llm_calls);
+        if (llmCalls !== undefined) info.llmCalls = llmCalls;
+        if (typeof row.graph_version === "string" && row.graph_version) info.graphVersion = row.graph_version;
+        runs[algo] = info;
+      }
+      const pixie: CompareRec[] = [];
+      const tog: CompareRec[] = [];
+      for (const row of recRows) {
+        const algo = row.algo === "pixie" || row.algo === "tog" ? row.algo : null;
+        if (!algo) continue;
+        const chosenRun = runs[algo];
+        if (chosenRun && String(row.run_id ?? "") !== chosenRun.id) continue;
+        const rec: CompareRec = {
+          workKey: String(row.work_key),
+          title: String(row.title ?? row.work_key),
+          rank: Number(row.rank),
+          claims: parseJsonArray<Claim>(row.claims),
+          paths: parseJsonArray<Path>(row.paths),
+        };
+        if (algo === "pixie") pixie.push(rec);
+        else tog.push(rec);
+      }
+      pixie.sort(compareRecOrder);
+      tog.sort(compareRecOrder);
+      return {
+        id: String(session.id),
+        at: String(session.at ?? ""),
+        mode: session.mode === "taste" ? "taste" : "seeds",
+        query: String(session.query ?? ""),
+        seeds,
+        pixie,
+        tog,
+        runs,
+      };
     },
   };
 }
