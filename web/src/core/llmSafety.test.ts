@@ -18,7 +18,6 @@ describe("llm safety", () => {
     const fetchFn = vi.fn();
     const client = createLlmClient(settings({ provider: "openai-compatible", baseUrl: "/v1" }), fetchFn as unknown as typeof fetch);
     await expect(client.chatJson([{ role: "user", content: "x" }])).rejects.toThrow("endpoint URL");
-    await expect(createLlmClient(settings({ provider: "webllm" }), fetchFn as unknown as typeof fetch).chatJson([])).rejects.toThrow();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

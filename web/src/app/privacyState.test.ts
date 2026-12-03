@@ -7,7 +7,6 @@ describe("T29 privacyState", () => {
   it("T29-A3 i provider predefiniti", () => {
     expect(p("openrouter")).toBe("remote");
     expect(p("ollama")).toBe("local-llm");
-    expect(p("webllm")).toBe("local-llm");
     expect(p("none")).toBe("device");
   });
 

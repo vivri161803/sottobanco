@@ -20,9 +20,8 @@ describe("T32 stato privacy", () => {
     expect(privacyState(localhost)).toBe("local-llm");
   });
 
-  it("T32-A1 ollama e webllm locali, nessun provider sul dispositivo", () => {
+  it("T32-A1 ollama locale, nessun provider sul dispositivo", () => {
     expect(privacyState({ provider: "ollama", baseUrl: "" } as never)).toBe("local-llm");
-    expect(privacyState({ provider: "webllm", baseUrl: "" } as never)).toBe("local-llm");
     expect(privacyState({ provider: "none", baseUrl: "" } as never)).toBe("device");
   });
 });
@@ -49,7 +48,6 @@ describe("T32 consenso prima delle chiamate", () => {
 
   it("T32-A2 provider locali non chiedono consenso", () => {
     expect(needsConsent({ provider: "ollama", baseUrl: "" } as never, null, true)).toBe(false);
-    expect(needsConsent({ provider: "webllm", baseUrl: "" } as never, null, true)).toBe(false);
     expect(needsConsent(localhost, null, true)).toBe(false);
   });
 

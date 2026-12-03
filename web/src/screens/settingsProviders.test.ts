@@ -8,7 +8,7 @@ const rows = (PROVIDERS as unknown as unknown[]).map((r) =>
 
 describe("T29-A1 impostazioni provider", () => {
   it("T29-A1 quattro provider con Custom endpoint", () => {
-    expect(rows.map((r) => r.id)).toEqual(["openrouter", "ollama", "openai-compatible", "webllm"]);
+    expect(rows.map((r) => r.id)).toEqual(["openrouter", "ollama", "openai-compatible", "none"]);
     expect(rows.find((r) => r.id === "openai-compatible")?.name).toBe("Custom endpoint");
   });
 
