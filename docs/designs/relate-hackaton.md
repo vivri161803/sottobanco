@@ -1119,7 +1119,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Difficile da cambiare: no
 
 - **D24: Reimport del catalogo con backup del sottografo utente.**
-  1. Se `user-backup.json` esiste già (import precedente interrotto) e si legge come JSON con `format` uguale a `sottobanco-export-v1`, lo tiene così com'è e non lo rigenera. Altrimenti lo scrive in OPFS nel formato `ExportV1` (D13), con le chiavi dei `Work` di `CANDIDATE` e `SEEDED_BY`: prima in `user-backup.tmp.json`, poi lo rinomina, così un backup scritto a metà non viene mai usato.
+  1. Se manca `CatalogVersion` (import precedente interrotto) e `user-backup.json` esiste e si legge come JSON con `format` uguale a `sottobanco-export-v1`, lo tiene così com'è e non lo rigenera. Se `CatalogVersion` c'è, un backup rimasto è vecchio (interruzione tra il passo 5 e la sua cancellazione) e si rigenera. Negli altri casi lo scrive in OPFS nel formato `ExportV1` (D13), con le chiavi dei `Work` di `CANDIDATE` e `SEEDED_BY`: prima in `user-backup.tmp.json`, poi lo rinomina, così un backup scritto a metà non viene mai usato.
   2. Cancella prima `CatalogVersion`, poi tutti gli altri nodi con label del catalogo, a lotti. I nodi utente (`User`, `Session`, `Run`, `Rec`, `Step`) restano.
   3. Importa lo snapshot: quello in OPFS (`snapshot-<version>.json.gz`) se c'è, altrimenti lo scarica.
   4. Ricrea solo gli archi utente verso il catalogo, con `MERGE` (sugli estremi, più `path` e `order` per `EVIDENCE`): `CANDIDATE` e `SEEDED_BY` dal backup, `OF` da `Rec.work_key`, `EVIDENCE` da `Rec.paths`.
