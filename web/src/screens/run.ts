@@ -11,7 +11,8 @@ import type { TogStepView } from "../app/togSteps";
 import type { GraphState } from "../lib/graph-state";
 import { pathGraphState } from "../lib/graph-path";
 import { togFallbackNotice } from "../lib/togNotice";
-import { mountGraph, type CameraView, type GraphHandle } from "../lib/graph-sigma";
+import { mountGraph } from "../lib/graph-sigma";
+import { createRunGraph } from "./runGraph";
 import { giveFeedback } from "../app/userState";
 import type { FeedbackValue } from "../core/userStore";
 import { feedbackActions, type FeedbackAction } from "./feedbackActions";
@@ -360,37 +361,14 @@ const prefersReducedMotion = () =>
     : false;
 
 function runGraph(main: HTMLElement) {
-  let handle: GraphHandle | null = null;
-  let view: CameraView | null = null;
-  return {
-    show(graphState: GraphState) {
-      if (handle) {
-        view = handle.view() ?? view;
-        handle.destroy();
-      }
-      handle = null;
-      const canvas = main.querySelector<HTMLElement>(".sb-graph__canvas");
-      if (!canvas || graphState.nodes.length === 0) return;
-      handle = mountGraph(canvas, { mode: "run" });
-      handle.update(graphState);
-      if (view) handle.restore(view);
+  return createRunGraph({
+    mountGraph,
+    findCanvas: () => main.querySelector<HTMLElement>(".sb-graph__canvas"),
+    onLeave: (leave) => {
+      window.addEventListener("hashchange", leave);
+      return () => window.removeEventListener("hashchange", leave);
     },
-    resetView() {
-      view = null;
-    },
-    destroy() {
-      handle?.destroy();
-      handle = null;
-    },
-    zoom(target: HTMLElement): boolean {
-      const which = target.closest<HTMLElement>("[data-zoom]")?.dataset.zoom;
-      if (!which || !handle) return false;
-      if (which === "in") handle.zoomIn();
-      else if (which === "out") handle.zoomOut();
-      else handle.reset();
-      return true;
-    },
-  };
+  });
 }
 
 function mountRunPending(main: HTMLElement, pending: PendingRun) {
