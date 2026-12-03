@@ -109,7 +109,7 @@ describe("T45 esporta e dimentica tutto", () => {
     expect(data.format).toBe("sottobanco-export-v1");
     expect(data.graph_version).toBe("ol-fixture-v1");
     expect(data.user).toMatchObject({ languages: ["eng"], language_mode: "soft" });
-    expect(data.library.map((l) => l.work_key).sort()).toEqual(["OL1W", "OL2W"]);
+    expect(data.library.map((l) => l.work_key).sort()).toEqual(["OL1W", "OL2W", "OL6W"]);
     expect(data.sessions).toHaveLength(1);
     const session = data.sessions[0]!;
     expect(session.seeds.map((s) => s.work_key)).toEqual(["OL1W", "OL2W"]);

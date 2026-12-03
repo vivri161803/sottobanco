@@ -1754,3 +1754,10 @@ Proposta: aggiungere `intent: ""` al dato del test, come in `web/src/check/runWr
 Impatto: T44.
 Decisione (autore, 2026-12-03): accettata; test corretto e congelato di nuovo.
 
+### D16 · T45 · Il test dell'export ignora che un "mi piace" entra in libreria   [accettata]
+Il design dice: Memoria delle sessioni › Ciclo dei seed, punto 3: un "mi piace" su una raccomandazione aggiunge il libro alla libreria (`CANDIDATE` con `source: "like"`, D13); così fa `addFeedback` da T42.
+La realtà: il test congelato `web/src/core/relateForget.test.ts` (477a373) dà un "mi piace" al consiglio OL6W e poi si aspetta che l'export abbia in libreria solo OL1W e OL2W; l'export restituisce OL1W, OL2W e OL6W, come vuole il design.
+Proposta: nel test, libreria attesa `["OL1W", "OL2W", "OL6W"]`; nessun cambio al codice né al design.
+Impatto: T45.
+Decisione (autore, 2026-12-03): accettata; test corretto e congelato di nuovo.
+
