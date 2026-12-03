@@ -1530,7 +1530,7 @@ Accettazione:
   - test congelati: 4d23d6f — web/src/core/noWebllm.test.ts (interfaccia: `PROVIDERS` di `settings.ts` e `ONBOARDING_LLM_OPTIONS` di `onboarding.ts` con id `openrouter, ollama, openai-compatible, none`; A3 verificato sui sorgenti: `package.json`, `vite.config.ts`, `webllm-check.html`, nessun `webllm` in `web/src` fuori dai test; anche `web/src/workers/eval.worker.ts` cita `webllm` e va ripulito).
   - Fermo prima dell'implementazione per la deviazione D18 (test vecchi che verificano WebLLM): serve la decisione dell'autore. Scelte: accettare la proposta di D18 / indicare un'altra correzione dei test / rimandare T53.
 
-## T54 · Grafo del solo cammino della raccomandazione [in-corso]
+## T54 · Grafo del solo cammino della raccomandazione [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Dopo il run, Layout, Cosa si toglie, Stile), D31, D36; decisione dell'autore del 3 dicembre
@@ -1552,6 +1552,10 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation b0997988-ed78-4f4d-926c-1b5b7a65f965, status SUCCESS, esito BLOCCATO (12 minuti). Motivo fondato ma esterno a T54: i test rossi di T53 (`noWebllm.test.ts`, congelati in 4d23d6f mentre T53 aspetta D18) rendono rossa la suite e il typecheck. Il lavoro di T54 è completo; verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento; escluso `noWebllm.test.ts`, vitest 576 verdi, typecheck con il solo errore di `noWebllm.test.ts`, vite build ok, pytest 166.
   - esecutore: agy (tentativi 1)
+  - sha finale (codice): ac26834
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE (suite verificata escludendo `noWebllm.test.ts` di T53).
+  - MINORE: `MAX_GRAPH_BOOKS = 300` ora è sia in `graph-sigma.ts` sia in `core/neighborhood.ts` (che resta per i test di T23/T24); cliccare la raccomandazione già selezionata la deseleziona e svuota il grafo (comportamento di prima); il collegamento con la schermata (prima raccomandazione selezionata, cambio di selezione, clic su un'affermazione) non ha test automatici, va guardato nella prova a mano. `neighborhood.ts`, `vizEvents.ts` e `buildGraphState` non sono più usati dall'app: toglierli vuol dire cancellare test congelati di T23 e T24, decisione dell'autore.
+  - In attesa: non può andare `fatto` finché la suite non è verde. È rossa solo per `web/src/core/noWebllm.test.ts`, i test congelati di T53 (4d23d6f), che aspettano la decisione su D18. Errore del master: quei test sono stati committati prima di sapere che T53 si sarebbe fermato. Appena la suite è verde (D18 decisa, oppure revert di 4d23d6f), T54 si chiude senza altro lavoro.
 
 ## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
 
