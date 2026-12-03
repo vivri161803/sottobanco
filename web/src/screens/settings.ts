@@ -6,11 +6,11 @@ import { esc } from "../lib/explain";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { catalogueFacts, catalogueStatus, catalogueUpdateLabel, checkCatalogueUpdate, installCatalogueUpdate, onCatalogueChange, type CurrentCatalogue } from "../app/catalogue";
 
-export const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string][] = [
+export const PROVIDERS: [Provider, string, string, string, string][] = [
   ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "google/gemma-4-31b-it"],
   ["ollama", "on-device", "Ollama", "A model running on this computer. Nothing leaves.", "qwen2.5:7b-instruct"],
   ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. On this computer, nothing leaves.", ""],
-  ["webllm", "on-device", "WebLLM", "A small model inside the browser. Slowest; nothing leaves.", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"],
+  ["none", "pixie", "No model", "Pixie and the notes from the graph only. Nothing leaves.", ""],
 ];
 
 export function persistenceText(persisted: boolean | null): string {
@@ -61,11 +61,11 @@ export function mountSettings(main: HTMLElement, params: URLSearchParams, rerend
           <button class="sb-choice__opt" role="radio" aria-checked="${state.provider === id}" data-provider="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--${icon}"></span>${name}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
         ${none ? `<p class="t-muted">No model is set up: Pixie and the notes from the graph work as usual. <button class="sb-link-btn" data-provider="openrouter">Set one up</button></p>` : `
         <div class="sb-three">
-          ${state.provider === "webllm" ? `<span class="t-small t-muted">Runs inside this browser with WebGPU; the model downloads once.</span>` : `<div class="sb-field"><label class="sb-field__label" for="ep">Endpoint</label><input id="ep" class="sb-input t-mono" data-llm-field="baseUrl" value="${esc(llm.baseUrl)}" placeholder="${esc(placeholder)}" autocomplete="off"></div>`}
+          <div class="sb-field"><label class="sb-field__label" for="ep">Endpoint</label><input id="ep" class="sb-input t-mono" data-llm-field="baseUrl" value="${esc(llm.baseUrl)}" placeholder="${esc(placeholder)}" autocomplete="off"></div>
           ${needsKey ? `<div class="sb-field"><label class="sb-field__label" for="key">Key · saved only in this browser</label><input id="key" class="sb-input t-mono" type="password" data-llm-field="apiKey" value="${esc(llm.apiKey)}" autocomplete="off"></div>` : "<span></span>"}
           <div class="sb-field"><label class="sb-field__label" for="model">Model</label><input id="model" class="sb-input t-mono" data-llm-field="model" value="${esc(llm.model)}" placeholder="${esc(cur?.[4] ?? "")}" autocomplete="off"></div>
         </div>
-        <div class="g-wrap"><button class="sb-btn" data-action="test" ${test.state === "testing" ? "disabled" : ""}>${test.state === "testing" ? (state.provider === "webllm" ? "Loading the model…" : "Testing…") : "Test connection"}</button>
+        <div class="g-wrap"><button class="sb-btn" data-action="test" ${test.state === "testing" ? "disabled" : ""}>${test.state === "testing" ? "Testing…" : "Test connection"}</button>
           ${test.state === "ok" ? `<span role="status" class="g-inline t-small"><span class="sb-kind sb-kind--subject" style="background:var(--node-subject)"></span>Connected · ${esc(test.model || "default model")} · ${test.ms} ms</span>` : ""}
           ${test.state === "fail" ? `<span role="alert" class="t-small" style="color:var(--accent-strong)">${esc(test.error)}</span>` : ""}
           <button class="sb-link-btn" style="color:var(--ink-2)" data-provider="none">Turn the model off</button></div>`}

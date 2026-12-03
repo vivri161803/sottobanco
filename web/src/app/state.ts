@@ -130,8 +130,7 @@ export function privacyState(settings: Pick<LlmSettings, "provider" | "baseUrl">
   switch (settings.provider) {
     case "openrouter": return "remote";
     case "openai-compatible": return isLocalUrl(settings.baseUrl) ? "local-llm" : "remote";
-    case "ollama":
-    case "webllm": return "local-llm";
+    case "ollama": return "local-llm";
     default: return "device";
   }
 }

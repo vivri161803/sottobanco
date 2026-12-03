@@ -4,7 +4,7 @@ import type { Snapshot } from "../core/snapshot";
 import { createWorkerQuery } from "../core/algoQuery";
 import { explainWithLlm } from "../core/explainer";
 import { buildGraphIndex, type GraphIndex } from "../core/graphIndex";
-import { createLlmClient, LlmEndpointError, LlmHttpError, type LlmSettings } from "../core/llm";
+import { createLlmClient, LlmEndpointError, LlmHttpError } from "../core/llm";
 import { closeTogRun, runPipeline, type PipelineBook } from "../core/pipeline";
 import { runTog, TOG_DEFAULTS } from "../algo/tog";
 import { runBaseline } from "../eval/baseline";
@@ -116,11 +116,10 @@ async function ensureBundles(payload: EvalRunPayload): Promise<LoadedEvalData> {
   return cached;
 }
 
-function isFatalLlmError(error: unknown, provider: LlmSettings["provider"]): boolean {
+function isFatalLlmError(error: unknown): boolean {
   if (error instanceof LlmEndpointError) return true;
   if (error instanceof LlmHttpError) return error.status >= 400 && error.status < 500 && error.status !== 429;
   if (error instanceof TypeError) return true;
-  if (provider === "webllm" && !(error instanceof SyntaxError)) return true;
   return false;
 }
 
@@ -206,7 +205,7 @@ async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
       llm: client,
       vectors: evalVectors,
       onLlmError: (error) => {
-        if (isFatalLlmError(error, llmSettings.provider)) throw error;
+        if (isFatalLlmError(error)) throw error;
         llmFailed = true;
       },
     });

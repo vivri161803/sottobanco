@@ -8,6 +8,13 @@ import { coverHTML } from "../lib/cover";
 import { debounce } from "../lib/debounce";
 import { esc } from "../lib/explain";
 
+export const ONBOARDING_LLM_OPTIONS: [Provider, string, string, string][] = [
+  ["openrouter", "outbound", "OpenRouter", "Your own key. Fast; titles and paths go to OpenRouter."],
+  ["ollama", "on-device", "Ollama", "A model running on this computer. Slower, nothing leaves."],
+  ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. You can set the model later in Settings."],
+  ["none", "pixie", "Skip for now", "Pixie and notes from the graph. You can add a model later in Settings."],
+];
+
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
   let query = "";
@@ -37,18 +44,14 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     if (step === 3) return `
       <div class="sb-onb__intro"><h1 class="t-h1">Genres you enjoy</h1><p class="t-muted">Only a preference: I'll still show you good books from other shelves.</p></div>
       <div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => chip(state.genres.includes(g), `data-genre="${g}" style="--cover-bg:var(--g-${g})"`, GENRES[g].label, `<span class="sb-badge__swatch"></span>`)).join("")}</div>`;
-    const opts: [Provider, string, string, string][] = [
-      ["openrouter", "outbound", "OpenRouter", "Your own key. Fast; titles and paths go to OpenRouter."],
-      ["ollama", "on-device", "A local model", "Ollama or WebLLM on this device. Slower, nothing leaves."],
-      ["none", "pixie", "Skip for now", "Pixie and notes from the graph. You can add a model later in Settings."],
-    ];
     return `
       <div class="sb-onb__intro"><span class="sc t-faint">Optional</span><h1 class="t-h1 g-inline"><span class="sb-icon sb-icon--48 sb-icon--tog" style="--size:36px"></span>The bookseller who reasons</h1>
       <p class="t-muted">ToG and the bookseller's notes use a language model. Pixie and the notes built from the graph never need one. If you connect a model, this is what it sees:</p></div>
       <table class="sb-outflow"><tbody><tr><th scope="row">Leaves</th><td>the titles of your starting books, the paths in the graph, short descriptions of the candidates</td></tr><tr><th scope="row">Stays here</th><td>your full profile, your history, your library</td></tr></tbody></table>
-      <div class="sb-choice sb-choice--3" role="radiogroup" aria-label="Language model">${opts.map(([id, icon, title, desc]) => `
+      <div class="sb-choice sb-choice--4" role="radiogroup" aria-label="Language model">${ONBOARDING_LLM_OPTIONS.map(([id, icon, title, desc]) => `
         <button class="sb-choice__opt" role="radio" aria-checked="${choice === id}" data-llm="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--24 sb-icon--${icon}"></span>${title}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
-      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
+      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}
+      ${choice === "openai-compatible" ? `<div class="sb-field"><label class="sb-field__label" for="onb-url">Endpoint</label><input id="onb-url" class="sb-input t-mono" value="" placeholder="https://…/v1" autocomplete="off"></div><div class="sb-field"><label class="sb-field__label" for="onb-key">Key · optional</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
   }
 
   function render() {
@@ -77,7 +80,9 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   const finish = async () => {
     const key = main.querySelector<HTMLInputElement>("#onb-key")?.value.trim() ?? "";
     const model = choice === "openrouter" ? "google/gemma-4-31b-it" : choice === "ollama" ? "qwen2.5:7b-instruct" : "";
-    setLlmSettings({ provider: choice, baseUrl: "", model, apiKey: choice === "openrouter" ? key : "" });
+    const baseUrl = choice === "openai-compatible" ? main.querySelector<HTMLInputElement>("#onb-url")?.value.trim() ?? "" : "";
+    const usesKey = choice === "openrouter" || choice === "openai-compatible";
+    setLlmSettings({ provider: choice, baseUrl, model, apiKey: usesKey ? key : "" });
     saveError = null;
     try {
       await finishOnboarding(picked);

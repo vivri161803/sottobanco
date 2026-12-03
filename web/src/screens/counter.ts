@@ -122,7 +122,7 @@ export function mountCounter(main: HTMLElement) {
   }
 
   function dialogHTML() {
-    const provider = { openrouter: "OpenRouter", ollama: "Ollama", "openai-compatible": "your custom endpoint", webllm: "WebLLM", none: "" }[state.provider];
+    const provider = { openrouter: "OpenRouter", ollama: "Ollama", "openai-compatible": "your custom endpoint", none: "" }[state.provider];
     const what = s.algo === "pixie" ? "the bookseller's notes on Pixie" : "ToG";
     return `<dialog class="sb-dialog" id="dlg-llm" aria-labelledby="dlg-llm-t">
       <form method="dialog" class="sb-dialog__body">

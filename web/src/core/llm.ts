@@ -1,4 +1,4 @@
-export type LlmProvider = "openrouter" | "ollama" | "openai-compatible" | "webllm" | "none";
+export type LlmProvider = "openrouter" | "ollama" | "openai-compatible" | "none";
 
 export interface ProviderFields {
   baseUrl: string;
@@ -18,7 +18,7 @@ export interface LlmMessage {
 
 export const LLM_SETTINGS_KEY = "sottobanco.llm";
 
-const PROVIDERS: readonly LlmProvider[] = ["openrouter", "ollama", "openai-compatible", "webllm", "none"];
+const PROVIDERS: readonly LlmProvider[] = ["openrouter", "ollama", "openai-compatible", "none"];
 
 const DEFAULT_ENDPOINTS: Partial<Record<LlmProvider, string>> = {
   openrouter: "https://openrouter.ai/api/v1",
@@ -115,45 +115,9 @@ export interface LlmRequest {
   response_format: { type: "json_object" };
 }
 
-export interface WebLlmEngine {
-  chat: {
-    completions: {
-      create(request: LlmRequest): Promise<{ choices: { message: { content: string | null } }[] }>;
-    };
-  };
-  unload?(): Promise<void>;
-  interruptGenerate?(): void;
-}
-
 export interface LlmClientOptions {
   sleep?: (ms: number) => Promise<void>;
   timeoutMs?: number;
-  webllm?: (model: string) => Promise<WebLlmEngine>;
-}
-
-interface EngineSlot {
-  model: string;
-  create: (model: string) => Promise<WebLlmEngine>;
-  engine: Promise<WebLlmEngine>;
-}
-
-let activeEngine: EngineSlot | null = null;
-
-function engineFor(model: string, create: (model: string) => Promise<WebLlmEngine>): Promise<WebLlmEngine> {
-  const slot = activeEngine;
-  if (slot && slot.model === model && slot.create === create) return slot.engine;
-  const unloadPrevious = slot ? slot.engine.then((old) => old.unload?.(), () => undefined) : Promise.resolve();
-  const next: EngineSlot = { model, create, engine: unloadPrevious.then(() => create(model)) };
-  activeEngine = next;
-  next.engine.catch(() => {
-    if (activeEngine === next) activeEngine = null;
-  });
-  return next.engine;
-}
-
-async function loadWebLlmEngine(model: string): Promise<WebLlmEngine> {
-  const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
-  return (await CreateMLCEngine(model)) as unknown as WebLlmEngine;
 }
 
 class RetryableError extends Error {
@@ -175,7 +139,6 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
   const sleep = options.sleep ?? defaultSleep;
   const timeoutMs = options.timeoutMs ?? LLM_TIMEOUT_MS;
   let calls = 0;
-  const createEngine = options.webllm ?? loadWebLlmEngine;
 
   function parseContent(content: unknown): unknown {
     if (typeof content !== "string") throw new RetryableError(new SyntaxError("The model service sent no answer."));
@@ -186,26 +149,7 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
     }
   }
 
-  async function attemptLocal(request: LlmRequest): Promise<unknown> {
-    calls++;
-    const engine = await engineFor(settings.model, createEngine);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        engine.interruptGenerate?.();
-        reject(new RetryableError(new Error(`The local model did not answer within ${Math.round(timeoutMs / 1000)} seconds.`)));
-      }, timeoutMs);
-    });
-    try {
-      const reply = await Promise.race([engine.chat.completions.create(request), timeout]);
-      return parseContent(reply.choices?.[0]?.message?.content);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   async function attempt(request: LlmRequest): Promise<unknown> {
-    if (settings.provider === "webllm") return attemptLocal(request);
     const body = JSON.stringify({ model: settings.model, ...request });
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`;
@@ -234,7 +178,7 @@ export function createLlmClient(settings: LlmSettings, fetchFn: typeof fetch, op
       return calls;
     },
     async chatJson(messages: LlmMessage[], opts: { candidates?: readonly string[]; temperature?: number } = {}): Promise<unknown> {
-      if (settings.provider !== "webllm" && !hasHttpEndpoint(settings)) {
+      if (!hasHttpEndpoint(settings)) {
         throw new LlmEndpointError("Set the endpoint URL first: it must start with http:// or https://.");
       }
       const body: LlmRequest = {
@@ -277,9 +221,6 @@ export async function testConnection(
     return { ok: true, model: settings.model, ms: Math.round(now() - started) };
   } catch (error) {
     if (error instanceof LlmHttpError || error instanceof LlmEndpointError) return { ok: false, error: error.message };
-    if (settings.provider === "webllm" && !(error instanceof SyntaxError)) {
-      return { ok: false, error: `WebLLM could not start in this browser: ${error instanceof Error ? error.message : String(error)}` };
-    }
     if (error instanceof SyntaxError) return { ok: false, error: "The model service did not answer in JSON." };
     return { ok: false, error: `Nothing is answering on ${endpointOf(settings) || "this endpoint"}.` };
   }

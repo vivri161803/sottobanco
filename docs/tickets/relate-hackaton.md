@@ -1534,6 +1534,7 @@ Accettazione:
   - test congelati: 4d23d6f — web/src/core/noWebllm.test.ts (interfaccia: `PROVIDERS` di `settings.ts` e `ONBOARDING_LLM_OPTIONS` di `onboarding.ts` con id `openrouter, ollama, openai-compatible, none`; A3 verificato sui sorgenti: `package.json`, `vite.config.ts`, `webllm-check.html`, nessun `webllm` in `web/src` fuori dai test; anche `web/src/workers/eval.worker.ts` cita `webllm` e va ripulito).
   - Fermo prima dell'implementazione per la deviazione D18 (test vecchi che verificano WebLLM): serve la decisione dell'autore. Scelte: accettare la proposta di D18 / indicare un'altra correzione dei test / rimandare T53.
   - D18 accettata dall'autore (2026-12-03): test vecchi aggiornati; si riprende dal passo 4 (implementazione).
+  - esecutore: claude. `llm.ts` senza provider `webllm` né motore locale (un `webllm` salvato si legge come `none` perché non è più tra i provider validi); Impostazioni e onboarding con quattro scelte OpenRouter, Ollama, Custom endpoint e "nessuno" (`sb-choice--4`); nell'onboarding "Custom endpoint" chiede URL e chiave facoltativa, il modello si imposta poi nelle Impostazioni; tolti `webllm-check.html`, `check/webllmCheck*.ts`, l'input in `vite.config.ts` e la dipendenza `@mlc-ai/web-llm` (anche da `package-lock.json`); ripulito anche `eval.worker.ts`. Suite verde: vitest 556, build ok (in `dist` niente pagina né chunk di WebLLM), pytest 166.
 
 ## T54 · Grafo del solo cammino della raccomandazione [attesa-umano]
 
