@@ -1,5 +1,6 @@
 import { catalogueStatus, onCatalogueChange } from "../app/catalogue";
 import { state, setLlmSettings, type Provider } from "../app/state";
+import type { LlmSettings } from "../core/llm";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { relateClient } from "../core/relateClient";
@@ -13,9 +14,39 @@ import { esc } from "../lib/explain";
 export const ONBOARDING_LLM_OPTIONS: [Provider, string, string, string][] = [
   ["openrouter", "outbound", "OpenRouter", "Your own key. Fast; titles and paths go to OpenRouter."],
   ["ollama", "on-device", "Ollama", "A model running on this computer. Slower, nothing leaves."],
-  ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. You can set the model later in Settings."],
+  ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give, with the model you name."],
   ["none", "pixie", "Skip for now", "Pixie and notes from the graph. You can add a model later in Settings."],
 ];
+
+export interface OnboardingLlmFields {
+  url: string;
+  key: string;
+  model: string;
+}
+
+const ONBOARDING_DEFAULT_MODELS: Partial<Record<Provider, string>> = {
+  openrouter: "google/gemma-4-31b-it",
+  ollama: "qwen2.5:7b-instruct",
+};
+
+export function onboardingStartState(provider: Provider, fields: OnboardingLlmFields): { enabled: boolean; hint: string } {
+  if (provider !== "openai-compatible") return { enabled: true, hint: "" };
+  const url = fields.url.trim();
+  if (!url) return { enabled: false, hint: "Write the endpoint URL to start." };
+  if (!/^https?:\/\//i.test(url)) return { enabled: false, hint: "The endpoint URL must start with http:// or https://." };
+  return { enabled: true, hint: "" };
+}
+
+export function buildOnboardingLlmSettings(provider: Provider, fields: OnboardingLlmFields): LlmSettings {
+  const custom = provider === "openai-compatible";
+  const usesKey = provider === "openrouter" || custom;
+  return {
+    provider,
+    baseUrl: custom ? fields.url.trim() : "",
+    model: custom ? fields.model.trim() : ONBOARDING_DEFAULT_MODELS[provider] ?? "",
+    apiKey: usesKey ? fields.key.trim() : "",
+  };
+}
 
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
@@ -26,6 +57,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   let searchSeq = 0;
   let choice: Provider = "openrouter";
   let saveError: string | null = null;
+  const llmFields: OnboardingLlmFields = { url: "", key: "", model: "" };
 
   const chip = (on: boolean, attrs: string, label: string, extra = "") => `<button class="sb-chip sb-chip--lg" aria-pressed="${on}" ${attrs}>${extra}${label}</button>`;
   const bookRow = (b: BookView) => {
@@ -68,12 +100,13 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       <table class="sb-outflow"><tbody><tr><th scope="row">Leaves</th><td>the titles of your starting books, the paths in the graph, short descriptions of the candidates</td></tr><tr><th scope="row">Stays here</th><td>your full profile, your history, your library</td></tr></tbody></table>
       <div class="sb-choice sb-choice--4" role="radiogroup" aria-label="Language model">${ONBOARDING_LLM_OPTIONS.map(([id, icon, title, desc]) => `
         <button class="sb-choice__opt" role="radio" aria-checked="${choice === id}" data-llm="${id}"><span class="sb-choice__title g-inline"><span class="sb-icon sb-icon--24 sb-icon--${icon}"></span>${title}</span><span class="t-small t-muted">${desc}</span></button>`).join("")}</div>
-      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}
-      ${choice === "openai-compatible" ? `<div class="sb-field"><label class="sb-field__label" for="onb-url">Endpoint</label><input id="onb-url" class="sb-input t-mono" value="" placeholder="https://…/v1" autocomplete="off"></div><div class="sb-field"><label class="sb-field__label" for="onb-key">Key · optional</label><input id="onb-key" class="sb-input t-mono" type="password" value="" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
+      ${choice === "openrouter" ? `<div class="sb-field"><label class="sb-field__label" for="onb-key">OpenRouter key</label><input id="onb-key" class="sb-input t-mono" type="password" value="${esc(llmFields.key)}" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}
+      ${choice === "openai-compatible" ? `<div class="sb-field"><label class="sb-field__label" for="onb-url">Endpoint</label><input id="onb-url" class="sb-input t-mono" value="${esc(llmFields.url)}" placeholder="https://…/v1" autocomplete="off"></div><div class="sb-field"><label class="sb-field__label" for="onb-model">Model · optional</label><input id="onb-model" class="sb-input t-mono" value="${esc(llmFields.model)}" autocomplete="off"></div><div class="sb-field"><label class="sb-field__label" for="onb-key">Key · optional</label><input id="onb-key" class="sb-input t-mono" type="password" value="${esc(llmFields.key)}" autocomplete="off"><span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>The key is saved only in this browser.</span></div>` : ""}`;
   }
 
   function render() {
     const blocked = (step === 1 && !canContinue(picked)) || (step === 2 && state.languages.length === 0);
+    const start = onboardingStartState(choice, llmFields);
     main.className = "sb-onb";
     main.innerHTML = `<div class="sb-onb__inner">
       <header class="g-between" style="align-items:center"><span class="sb-brand"><span class="sb-icon sb-icon--logo"></span><span class="sb-brand__name">Sottobanco</span></span><span class="sc t-faint">Step ${step} of 4</span></header>
@@ -81,7 +114,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       <section class="sb-onb__body">${stepHTML()}</section>
       ${saveError ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">Your choices could not be saved: ${esc(saveError)} Try again.</span></p>` : ""}
       <footer class="sb-onb__foot">${step > 1 ? `<button class="sb-btn sb-btn--quiet" data-nav="-1">Back</button>` : "<span></span>"}
-        ${step < 4 ? `<button class="sb-btn sb-btn--primary sb-btn--lg" data-nav="1" ${blocked ? "disabled" : ""}>Next</button>` : `<button class="sb-btn sb-btn--primary sb-btn--lg" data-action="finish">${choice === "none" ? "Start without a model" : "Start"}</button>`}</footer>
+        ${step < 4 ? `<button class="sb-btn sb-btn--primary sb-btn--lg" data-nav="1" ${blocked ? "disabled" : ""}>Next</button>` : `<span class="g-inline"><span class="t-small t-muted" role="status" data-start-hint>${esc(start.hint)}</span><button class="sb-btn sb-btn--primary sb-btn--lg" data-action="finish" ${start.enabled ? "" : "disabled"}>${choice === "none" ? "Start without a model" : "Start"}</button></span>`}</footer>
     </div>`;
   }
 
@@ -96,11 +129,8 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     if (t.closest("[data-action='finish']")) void finish();
   };
   const finish = async () => {
-    const key = main.querySelector<HTMLInputElement>("#onb-key")?.value.trim() ?? "";
-    const model = choice === "openrouter" ? "google/gemma-4-31b-it" : choice === "ollama" ? "qwen2.5:7b-instruct" : "";
-    const baseUrl = choice === "openai-compatible" ? main.querySelector<HTMLInputElement>("#onb-url")?.value.trim() ?? "" : "";
-    const usesKey = choice === "openrouter" || choice === "openai-compatible";
-    setLlmSettings({ provider: choice, baseUrl, model, apiKey: usesKey ? key : "" });
+    if (!onboardingStartState(choice, llmFields).enabled) return;
+    setLlmSettings(buildOnboardingLlmSettings(choice, llmFields));
     saveError = null;
     try {
       await finishOnboarding(picked);
@@ -192,6 +222,16 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   const scheduleSearch = debounce(() => { void search(); }, 200);
   main.oninput = (e) => {
     const t = e.target as HTMLInputElement;
+    const llmField = ({ "onb-url": "url", "onb-key": "key", "onb-model": "model" } as const)[t.id as "onb-url" | "onb-key" | "onb-model"];
+    if (llmField) {
+      llmFields[llmField] = t.value;
+      const start = onboardingStartState(choice, llmFields);
+      const button = main.querySelector<HTMLButtonElement>("[data-action='finish']");
+      if (button) button.disabled = !start.enabled;
+      const hint = main.querySelector<HTMLElement>("[data-start-hint]");
+      if (hint) hint.textContent = start.hint;
+      return;
+    }
     if (t.id !== "onb-q") return;
     query = t.value;
     if (!query.trim()) {
