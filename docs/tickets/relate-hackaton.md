@@ -1305,7 +1305,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T44 · Aggiornamento a una nuova versione del catalogo [attesa-umano]
+## T44 · Aggiornamento a una nuova versione del catalogo [in-corso]
 
 Tipo: fetta verticale
 Fonte: Il grafo › Build e consegna (Nuova versione); Memoria delle sessioni › Dettagli tecnici; D24, D27, D30 (Check for updates); casi di Test "Nuova versione"
@@ -1740,9 +1740,10 @@ Proposta: limitare a 50 le sessioni (ordinate per `at`) e raccogliere poi gli al
 Impatto: T41.
 Decisione (master, 2026-11-28, con l'approvazione anticipata dell'autore per le decisioni non di design): accettata; D13 aggiornato nel design doc. Segnalata dall'agente dei test.
 
-### D15 · T44 · Il test del reimport non compila: manca `intent`   [aperta]
+### D15 · T44 · Il test del reimport non compila: manca `intent`   [accettata]
 Il design dice: `SessionInput.intent` è obbligatorio (Fondamenta comuni › Ingresso: SessionInput).
 La realtà: il test congelato `web/src/core/relateReimport.test.ts` (78de8f4) costruisce un `SessionInput` senza `intent`; vitest passa (non controlla i tipi), ma `npm run build` fallisce con TS2741 alla riga 54. Il master non aveva lanciato la build prima di congelare i test.
 Proposta: aggiungere `intent: ""` al dato del test, come in `web/src/check/runWriterCases.ts`, e congelarlo di nuovo; nessun cambio al codice né al design.
 Impatto: T44.
+Decisione (autore, 2026-12-03): accettata; test corretto e congelato di nuovo.
 

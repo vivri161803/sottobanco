@@ -58,6 +58,7 @@ const INPUT: SessionInput = {
   language_mode: "soft",
   genres: [],
   exclude: [],
+  intent: "",
   graph_version: "ol-fixture-v1",
 };
 
