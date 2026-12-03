@@ -1530,7 +1530,7 @@ Accettazione:
   - test congelati: 4d23d6f — web/src/core/noWebllm.test.ts (interfaccia: `PROVIDERS` di `settings.ts` e `ONBOARDING_LLM_OPTIONS` di `onboarding.ts` con id `openrouter, ollama, openai-compatible, none`; A3 verificato sui sorgenti: `package.json`, `vite.config.ts`, `webllm-check.html`, nessun `webllm` in `web/src` fuori dai test; anche `web/src/workers/eval.worker.ts` cita `webllm` e va ripulito).
   - Fermo prima dell'implementazione per la deviazione D18 (test vecchi che verificano WebLLM): serve la decisione dell'autore. Scelte: accettare la proposta di D18 / indicare un'altra correzione dei test / rimandare T53.
 
-## T54 · Grafo del solo cammino della raccomandazione [todo]
+## T54 · Grafo del solo cammino della raccomandazione [in-corso]
 
 Tipo: fetta verticale
 Fonte: Fondamenta comuni › Visualizzazione; D22 (Dopo il run, Layout, Cosa si toglie, Stile), D31, D36; decisione dell'autore del 3 dicembre
@@ -1545,7 +1545,9 @@ Accettazione:
 - T54-A3 — Dato un run finito, quando l'utente seleziona un'altra raccomandazione, allora il grafo mostra solo i cammini di quella; quando seleziona un'affermazione citata, allora il suo ponte si evidenzia insieme alla frase.
 - T54-A4 — Dato un run ToG finito, quando il grafo compare, allora segue le stesse regole di Pixie, e il pannello dei passi (frontiera, scelte, potature, query) resta visibile in testo.
   Fuori scope: animazione di caricamento (T55); grafo del confronto (T43, vedi Q4).
-  Registro: —
+  Registro:
+  - base: 9dc9cb4
+  - caratterizzazione: le parti di `run.ts` che T54 non deve cambiare (lista dei consigli, spiegazioni, giudizi, pannello dei passi di ToG) sono fissate dai test congelati di T38, T42 (`togNotebook.test.ts`, `togSteps.test.ts`, `feedback.test.ts`) e da `graph-sigma.test.ts` (montaggio, zoom, nessun ricalcolo del layout); nessun test in più. I moduli `core/neighborhood.ts` e `core/vizEvents.ts` restano con i loro test congelati di T23 e T24: T54 smette solo di usarli nell'app.
 
 ## T55 · Animazione di caricamento al posto dell'esplorazione [todo]
 
