@@ -1510,7 +1510,7 @@ Accettazione:
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
   Registro: —
 
-## T53 · Via WebLLM dal progetto [in-corso]
+## T53 · Via WebLLM dal progetto [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: D14 (WebLLM, Impostazioni), D35; Architettura (Cosa esce dal dispositivo); esito di T31-A3 (3 dicembre)
@@ -1527,6 +1527,8 @@ Accettazione:
   Registro:
   - base: 483be6f
   - caratterizzazione: il comportamento che T53 non deve cambiare (provider OpenRouter, Ollama ed endpoint compatibile, consenso, impostazioni salvate) è fissato dai test congelati di T29, T30, T32 (`llm*.test.ts`, `consent.test.ts`, `privacyState.test.ts`, `settingsProviders.test.ts`); nessun test in più.
+  - test congelati: 4d23d6f — web/src/core/noWebllm.test.ts (interfaccia: `PROVIDERS` di `settings.ts` e `ONBOARDING_LLM_OPTIONS` di `onboarding.ts` con id `openrouter, ollama, openai-compatible, none`; A3 verificato sui sorgenti: `package.json`, `vite.config.ts`, `webllm-check.html`, nessun `webllm` in `web/src` fuori dai test; anche `web/src/workers/eval.worker.ts` cita `webllm` e va ripulito).
+  - Fermo prima dell'implementazione per la deviazione D18 (test vecchi che verificano WebLLM): serve la decisione dell'autore. Scelte: accettare la proposta di D18 / indicare un'altra correzione dei test / rimandare T53.
 
 ## T54 · Grafo del solo cammino della raccomandazione [todo]
 
@@ -1819,3 +1821,9 @@ Proposta: (1) in `likedWorld` scrivere nel run anche il quarto consiglio (con il
 Impatto: T46.
 Decisione (autore, 2026-12-03): accettata; test corretti e congelati di nuovo.
 
+
+### D18 · T53 · I test vecchi verificano ancora WebLLM   [aperta]
+Il design dice: D14 › WebLLM: tolto (decisione dell'autore, 3 dicembre); `provider` vale `openrouter`, `ollama`, `openai-compatible` o `none`. T53 chiede che WebLLM, la sua pagina di prova e la dipendenza spariscano, e che Impostazioni e onboarding offrano OpenRouter, Ollama, "Custom endpoint" e "nessuno".
+La realtà: alcuni test congelati di T29, T31 e T32 verificano proprio WebLLM, quindi con T53 non possono passare. `web/src/core/llmWebllm.test.ts`, `llmWebllmLimits.test.ts` e `web/src/check/webllmCheck.test.ts` provano il motore e la pagina che si tolgono. `consent.test.ts` (2 righe), `privacyState.test.ts` (1 riga) e `llmSafety.test.ts` (1 riga) usano `provider: "webllm"`. `settingsProviders.test.ts` si aspetta gli id `openrouter, ollama, openai-compatible, webllm`.
+Proposta: cancellare i tre file che provano solo WebLLM; togliere le righe con `webllm` dagli altri tre (il resto non cambia; in `consent.test.ts` il titolo "ollama e webllm locali" diventa "ollama locale"); in `settingsProviders.test.ts` aspettarsi gli id `openrouter, ollama, openai-compatible, none` (la griglia resta a quattro scelte, `sb-choice--4`, come in D35).
+Impatto: solo T53. Il design doc non cambia.
