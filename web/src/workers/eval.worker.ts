@@ -2,6 +2,7 @@ import type { GenreId, SessionInput } from "../types";
 import type { Request, Response } from "../core/protocol";
 import type { Snapshot } from "../core/snapshot";
 import { createWorkerQuery } from "../core/algoQuery";
+import { explainWithLlm } from "../core/explainer";
 import { buildGraphIndex, type GraphIndex } from "../core/graphIndex";
 import { createLlmClient, LlmEndpointError, LlmHttpError, type LlmSettings } from "../core/llm";
 import { closeTogRun, runPipeline, type PipelineBook } from "../core/pipeline";
@@ -126,24 +127,27 @@ function isFatalLlmError(error: unknown, provider: LlmSettings["provider"]): boo
 async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
   const { evalBundle, unprunedBundle } = await ensureBundles(payload);
   let runSeq = 0;
+  const k = payload.params.k;
   const now = () => performance.now() + performance.timeOrigin;
 
-  const runPixieOn = (bundle: GraphBundle, tag: string) => (input: SessionInput) => {
+  const runPixieResult = (bundle: GraphBundle, tag: string, input: SessionInput) => {
     runSeq += 1;
-    const result = runPipeline(input, "pixie", payload.params, `eval_${tag}_${runSeq}`, {
+    return runPipeline(input, "pixie", payload.params, `eval_${tag}_${runSeq}`, {
       graphIndex: bundle.graphIndex,
-      books: (keys) => keys.flatMap((k) => bundle.books.get(k) ?? []),
+      books: (keys) => keys.flatMap((id) => bundle.books.get(id) ?? []),
       vectors: (id) => bundle.vectors.get(id),
       now,
     });
-    return result.recommendations.map((r) => r.book.id);
   };
+
+  const runPixieOn = (bundle: GraphBundle, tag: string) => (input: SessionInput) =>
+    runPixieResult(bundle, tag, input).recommendations.map((r) => r.book.id);
 
   const runBaselineOnEval = (input: SessionInput) =>
     runBaseline(
       input,
       { works: evalBundle.works, vectorOf: (id) => evalBundle.vectors.get(id) },
-      { k: payload.params.k, lambda: payload.params.lambda },
+      { k, lambda: payload.params.lambda },
     );
 
   postProgress({ stage: "running", phase: "all", done: 0, total: payload.lists.length });
@@ -157,7 +161,7 @@ async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
     },
     {
       q: payload.q,
-      k: payload.params.k,
+      k,
       graphVersion: evalBundle.graphIndex.version,
       seed: payload.seed,
       resamples: payload.resamples,
@@ -176,10 +180,20 @@ async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
     throw new Error("ToG requires an LLM endpoint. Configure one in Settings first.");
   }
 
-  const togParams = payload.tog.params ?? TOG_DEFAULTS;
+  const togParams = { ...(payload.tog.params ?? TOG_DEFAULTS), k };
   const togLists = togEvalLists(payload.lists);
-  const evalBooks = (keys: string[]) => keys.flatMap((k) => evalBundle.books.get(k) ?? []);
+  const evalBooks = (keys: string[]) => keys.flatMap((id) => evalBundle.books.get(id) ?? []);
   const evalVectors = (id: string) => evalBundle.vectors.get(id);
+
+  const runPixieWithLlm = async (input: SessionInput): Promise<RankedRun> => {
+    const piped = runPixieResult(evalBundle, "pixie_tog", input);
+    const client = createLlmClient(llmSettings, (url, init) => fetch(url, init));
+    const explained = await explainWithLlm(piped, client, llmSettings.model);
+    return {
+      ranked: explained.recommendations.map((r) => r.book.id),
+      citations: runCitations(explained),
+    };
+  };
 
   const runTogOnEval = async (input: SessionInput): Promise<RankedRun> => {
     runSeq += 1;
@@ -217,13 +231,13 @@ async function handleRun(payload: EvalRunPayload): Promise<EvalRunResult> {
   const main = await evaluateAsync<TogEvalMethodKey>(
     togLists,
     {
-      pixie: runPixieOn(evalBundle, "pixie_tog"),
+      pixie: runPixieWithLlm,
       tog: runTogOnEval,
       baseline: runBaselineOnEval,
     },
     {
       q: payload.q,
-      k: togParams.k,
+      k,
       graphVersion: evalBundle.graphIndex.version,
       seed: payload.seed,
       resamples: payload.resamples,

@@ -11,10 +11,32 @@ import {
   type TogBridgeOption,
 } from "../core/prompts";
 
-const BEAM_WIDTH = 3;
-const MAX_DEPTH = 2;
-const MAX_BOOKS_PER_BRIDGE = 10;
-const PRUNE_TEMPERATURE = 0.4;
+export interface TogParams {
+  N: number;
+  D: number;
+  M: number;
+  temp_prune: number;
+  temp_rank: number;
+  k: number;
+  tau: number;
+  lambda: number;
+}
+
+export const TOG_DEFAULTS: TogParams = {
+  N: 3,
+  D: 2,
+  M: 10,
+  temp_prune: 0.4,
+  temp_rank: 0,
+  k: 10,
+  tau: 0.15,
+  lambda: 0.7,
+};
+
+const BEAM_WIDTH = TOG_DEFAULTS.N;
+const MAX_DEPTH = TOG_DEFAULTS.D;
+const MAX_BOOKS_PER_BRIDGE = TOG_DEFAULTS.M;
+const PRUNE_TEMPERATURE = TOG_DEFAULTS.temp_prune;
 
 const BRIDGES_QUERY = [
   "UNWIND $frontier AS k",
@@ -26,18 +48,6 @@ const BRIDGE_CYPHER: Record<BridgeType, { label: string; rel: string }> = {
   author: { label: "Author", rel: "WRITTEN_BY" },
   subject: { label: "Subject", rel: "HAS_SUBJECT" },
   list: { label: "List", rel: "IN_LIST" },
-};
-
-export interface TogParams {
-  k: number;
-  lambda: number;
-  tau: number;
-}
-
-export const TOG_DEFAULTS: TogParams = {
-  k: 10,
-  lambda: 0.7,
-  tau: 0.15,
 };
 
 export type TogEvent =

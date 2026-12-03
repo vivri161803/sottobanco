@@ -144,9 +144,13 @@ function refreshLlm(): void {
 
 function renderTogEstimate(): void {
   const est = togCallEstimate(lists.length, q);
+  const pixieCalls = est.lists;
+  const totalCalls = est.calls + pixieCalls;
   togEstimateEl.textContent =
-    `ToG estimate: ${est.lists.toLocaleString("en")} lists · ~${est.calls.toLocaleString("en")} LLM calls · ` +
-    `${est.tokens[0].toLocaleString("en")}–${est.tokens[1].toLocaleString("en")} tokens (memory off).`;
+    `Estimate on ${est.lists.toLocaleString("en")} lists (memory off): ` +
+    `ToG ~${est.calls.toLocaleString("en")} calls (${est.tokens[0].toLocaleString("en")}–${est.tokens[1].toLocaleString("en")} tokens) ` +
+    `+ Pixie explanations ${pixieCalls.toLocaleString("en")} calls ` +
+    `= ~${totalCalls.toLocaleString("en")} LLM calls total.`;
   togEstimateEl.hidden = false;
 }
 

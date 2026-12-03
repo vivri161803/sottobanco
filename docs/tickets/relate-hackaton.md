@@ -241,8 +241,6 @@ Accettazione:
   - T7-A2 "la pulizia si ripete finché non cambia nulla": il taglio toglie solo Subject e List, quindi dopo la seconda pulizia il grafo è già stabile; i test verificano il punto fisso (potare di nuovo non cambia nulla).
   - `vectorizer_params`: con `main(..., vectorizer_params=None)` valgono i parametri dei test di D39 (`min_df=1, max_df=1.0`), `python -m olbuild.cli` passa quelli di produzione di D8, come per l'encoder. Le statistiche dello spike restano sul grafo prima del pruning.
   - agy: tentativo 1 avviato
-  - agy: conversation 57c1ae71-8cd1-4497-bcaa-a11d1f0a7445, status SUCCESS, esito FATTO (11 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 558, build ok, pytest 166).
-  - esecutore: agy (tentativi 1)
   - agy: conversation 51deb8e9-0114-43f8-8af3-c24bcad6bef8, status SUCCESS, esito DEVIAZIONE (fondata: vedi D3); lavoro salvato in `.egm/relate-hackaton/agy/T7-r1.patch` e `T7-r1-new/`.
   - D2 e D3 accettate: test aggiornati in 417734d (test di T1 con i valori del grafo potato; sette test di T3 e T4 con un libro compagno dello stesso autore; in `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored` una seconda lista con gli stessi libri, che cade lei nel taglio a pari entropia; `test_t7_a2_pruning_again_changes_nothing` sostituito da `test_t7_a2_one_pruning_leaves_no_small_group_and_no_isolated_work`). Test congelati di T7 da qui: 417734d — build/tests/test_prune.py.
   - Nella fixture di T1 la lista `list:OL2L` (quella con il seed edition) cade nel taglio per entropia: `test_t1_a1_list_seed_edition_becomes_its_work` ora controlla che non ci sia; il seed edition → work resta coperto da `test_t3_a3_list_edition_seed_becomes_work_and_subject_seed_ignored`.
@@ -1470,6 +1468,11 @@ Accettazione:
   - caratterizzazione: il comportamento che T50 non deve cambiare (valutazione sincrona di Pixie, Pixie senza taglio e baseline; metriche; lock per store) è fissato dai test congelati di T27 (`web/src/eval/*.test.ts`) e T12 (`storeLock.test.ts`); nessun test in più.
   - test congelati: 78b6256 — web/src/eval/evalStore.test.ts, web/src/eval/togEval.test.ts (interfaccia: `ensureEvalStore`/`EVAL_STORE_NAME`; `togEvalLists`, `evaluateAsync`, `runCitations`, `togCallEstimate`, `evalReportMarkdown`). Citazioni valide misurate per spiegazione: quota delle spiegazioni LLM tentate che passano i controlli (quelle che non li passano diventano template con `fallback`).
   - agy: tentativo 1 avviato
+  - agy: conversation 57c1ae71-8cd1-4497-bcaa-a11d1f0a7445, status SUCCESS, esito FATTO (11 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 558, build ok, pytest 166).
+  - esecutore: agy (tentativi 1)
+  - review: correttezza OK (2 MINORE); conformità con 3 IMPORTANTE: (1) righe del Registro di T50 finite per errore del master nel ticket T7, corrette dal master; (2) in `eval-results.json` `params.tog` ha solo `k`, `lambda`, `tau`, mentre D19 chiede anche `N`, `D`, `M`, `temp_prune`, `temp_rank`; (3) nella tabella principale Pixie non ha la misura delle citazioni valide, mentre il design la vuole misurata uguale per i due algoritmi. (2) e (3) accettati, più il MINORE su `k` (le due tabelle devono usare lo stesso `k`): giro di fix ad Antigravity.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation 57c1ae71-8cd1-4497-bcaa-a11d1f0a7445, status SUCCESS, esito FATTO (21 minuti). Verifica del master: solo file di produzione, test congelati intatti, nessun commento, suite verde. `TOG_DEFAULTS` ora ha tutte le chiavi di D19 (N, D, M, temp_prune, temp_rank, k, tau, lambda) ed è la fonte delle costanti di `tog.ts`; anche i run ToG dell'app salvano questi `params`.
 
 ## T51 · Deploy dell'app [todo]
 

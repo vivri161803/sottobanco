@@ -13,6 +13,7 @@ import {
 import { claimsFromPath, findEvidence } from "./evidence";
 import { togRankingMessages } from "./prompts";
 import { runPixie, type PixieParams } from "../algo/pixie";
+import { TOG_DEFAULTS } from "../algo/tog";
 import type { VizVisitEvent } from "./vizEvents";
 
 const MAX_TOG_PATHS_PER_BOOK = 2;
@@ -137,7 +138,7 @@ function togEvidence(rawPaths: Path[], graph: GraphIndex): { paths: Path[]; clai
 export async function closeTogRun(
   input: SessionInput,
   pool: Candidate[],
-  params: { k: number; lambda: number; tau: number },
+  params: { k: number; lambda: number; tau: number; temp_rank?: number },
   runId: string,
   ctx: TogCloseContext,
 ): Promise<RunResult> {
@@ -161,12 +162,16 @@ export async function closeTogRun(
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const k = Math.max(0, params.k);
+  const runParams: Record<string, number> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "number") runParams[key] = value;
+  }
   const finish = (recommendations: Recommendation[]): RunResult => ({
     run: {
       id: runId,
       algo: "tog",
       graph_version: ctx.graphIndex.version,
-      params: { ...params },
+      params: runParams,
       started_at: new Date(startedAt).toISOString(),
       duration_ms: Math.max(0, now() - startedAt),
       llm: { used: ctx.llm.calls > 0, model: ctx.llm.calls > 0 ? ctx.model : null, calls: ctx.llm.calls },
@@ -231,7 +236,7 @@ export async function closeTogRun(
   let reply: unknown;
   let failed = false;
   try {
-    reply = await ctx.llm.chatJson(messages, { candidates, temperature: 0 });
+    reply = await ctx.llm.chatJson(messages, { candidates, temperature: params.temp_rank ?? TOG_DEFAULTS.temp_rank });
   } catch {
     failed = true;
   }
