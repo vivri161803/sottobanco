@@ -1449,7 +1449,7 @@ Accettazione:
   - MINORE: se `cypher`, `params`, `claims` o `paths` arrivano già come stringa si scrivono così come sono, mentre il browser fa sempre `JSON.stringify` (la lettura accetta entrambe le forme); `Rec.explanation_meta` non si scrive perché l'esportazione non lo contiene; un'esportazione malformata (id mancanti, cammini non oggetti) fa uscire il comando con un traceback invece di un errore chiaro.
   - In attesa dell'autore (parte manuale, A1): registrare nell'app tre sessioni (una per gusto, una dai miei libri con Pixie e ToG, una con "mi piace"/"non mi piace"), premere "Esporta" e salvare il file come `demo/sessions.json`. Poi, da `build/`: `uv run python -m olbuild.cli rl --snapshot ../web/public/data/ol-2022-2026-v1/snapshot.json.gz --sessions ../demo/sessions.json --rl-out ../data`, che riscrive `data/ol-2022-2026-v1.rl.gz` con catalogo e sessioni. Il master committa i due file e chiude il ticket.
 
-## T50 · Valutazione di ToG [in-corso]
+## T50 · Valutazione di ToG [attesa-umano]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Obiettivi (confronto); Valutazione (punti 3, 4, 6); D9 (ToG in valutazione), D19 (Grafi, Liste, Uscita); caso di Test "Schede" (app ed eval insieme); Piano › Fase 5
@@ -1473,6 +1473,10 @@ Accettazione:
   - review: correttezza OK (2 MINORE); conformità con 3 IMPORTANTE: (1) righe del Registro di T50 finite per errore del master nel ticket T7, corrette dal master; (2) in `eval-results.json` `params.tog` ha solo `k`, `lambda`, `tau`, mentre D19 chiede anche `N`, `D`, `M`, `temp_prune`, `temp_rank`; (3) nella tabella principale Pixie non ha la misura delle citazioni valide, mentre il design la vuole misurata uguale per i due algoritmi. (2) e (3) accettati, più il MINORE su `k` (le due tabelle devono usare lo stesso `k`): giro di fix ad Antigravity.
   - agy: tentativo 2 avviato (giro di fix)
   - agy: conversation 57c1ae71-8cd1-4497-bcaa-a11d1f0a7445, status SUCCESS, esito FATTO (21 minuti). Verifica del master: solo file di produzione, test congelati intatti, nessun commento, suite verde. `TOG_DEFAULTS` ora ha tutte le chiavi di D19 (N, D, M, temp_prune, temp_rank, k, tau, lambda) ed è la fonte delle costanti di `tog.ts`; anche i run ToG dell'app salvano questi `params`.
+  - verifica del fix: correttezza OK, conformità OK; tutti i rilievi chiusi, nessun rilievo nuovo.
+  - sha finale (codice): 6544ffc
+  - MINORE: i due rami di `eval-results.json` (con e senza ToG) ripetono quasi tutti i campi; un errore fatale dell'LLM a metà ferma tutta la valutazione e perde i risultati parziali; l'import in `books-eval` crea anche l'indice vettoriale, che D19 non chiede (primo import più lento); `temp_rank ?? TOG_DEFAULTS.temp_rank` ripete il default; il campo "Codice esistente toccato" cita `relate.worker.ts`, che non è cambiato (usa già `self.name`).
+  - In attesa dell'autore (parte manuale, A2): in Chrome aprire insieme l'app e `eval.html` e controllare che entrambe partano, ognuna con il suo store (la valutazione importa il grafo di valutazione la prima volta, poi no). Poi, se si vuole la tabella per il README (T52), lanciare la valutazione di ToG: 34 liste, circa 170 chiamate di ToG più 34 per le spiegazioni di Pixie, con il provider configurato nell'app.
 
 ## T51 · Deploy dell'app [todo]
 
