@@ -64,6 +64,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     build.add_argument("--size-limit", type=float, default=40)
     build.add_argument("--reading-log", type=Path)
     build.add_argument("--with-places", action="store_true")
+    rl = sub.add_parser("rl")
+    rl.add_argument("--snapshot", type=Path, required=True)
+    rl.add_argument("--sessions", type=Path, required=True)
+    rl.add_argument("--rl-out", type=Path, required=True)
     return parser.parse_args(argv)
 
 
@@ -259,6 +263,22 @@ def run_build(
     return 0
 
 
+def run_rl(args: argparse.Namespace) -> int:
+    for path in (args.snapshot, args.sessions):
+        if not path.is_file():
+            print(f"missing file: {path}", file=sys.stderr)
+            return 2
+    snapshot = orjson.loads(gzip.decompress(args.snapshot.read_bytes()))
+    sessions = orjson.loads(args.sessions.read_bytes())
+    try:
+        result = write_rl(snapshot, args.rl_out, sessions=sessions)
+    except RlTooLargeError as err:
+        print(str(err), file=sys.stderr)
+        return 2
+    print(orjson.dumps(result).decode())
+    return 0
+
+
 def main(
     argv: list[str] | None = None,
     encode: Encoder | None = None,
@@ -267,8 +287,12 @@ def main(
     args = parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "build":
         return run_build(args, encode=encode, vectorizer_params=vectorizer_params)
+    if args.command == "rl":
+        return run_rl(args)
     return 2
 
 
 if __name__ == "__main__":
-    sys.exit(main(encode=sentence_encoder(), vectorizer_params=PROD_VECTORIZER_PARAMS))
+    cli_argv = sys.argv[1:]
+    cli_encode = sentence_encoder() if cli_argv[:1] == ["build"] else None
+    sys.exit(main(cli_argv, encode=cli_encode, vectorizer_params=PROD_VECTORIZER_PARAMS))
