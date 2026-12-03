@@ -1288,6 +1288,7 @@ Accettazione:
   - sha finale: 1b66441
   - MINORE: dopo "I like it" si può ancora premere "Not for me" e il libro finisce sia in libreria sia tra gli esclusi; un "mi piace" su un libro già in libreria (per esempio dall'onboarding) lo mostra tra i "Liked" solo fino al ricaricamento, perché l'origine resta quella di prima; controllo del `Rec` e scrittura sono due statement separati; bottoni, `paintList` e cablaggio DOM senza test.
   - Per l'autore (domanda, non blocca): prima un "non mi piace" si poteva annullare ("Undo" nei risultati, "Restore" in libreria), ma il design non prevede l'annullamento e cancellare gli archi toglieva storia all'export. Ora un "non mi piace" è definitivo. Se lo vuoi annullabile, va deciso come registrarlo (per esempio un nuovo valore di `FEEDBACK`) e aggiunto a D13.
+  - Decisione dell'autore (2026-12-03): per ora il "non mi piace" resta definitivo; l'annullamento è annotato come passo successivo.
 
 ## T43 · Confronto Pixie/ToG [todo]
 
@@ -1332,6 +1333,7 @@ Accettazione:
   - sha finale: 8395105
   - MINORE: il pulsante "Update to" in `settings.ts` non ha test (serve un DOM); un backup illeggibile con `CatalogVersion` mancante si rigenera dallo store già svuotato (stesso ripiego di D24 passo 1); una scrittura dell'utente che arriva tra il backup e la cancellazione del catalogo non entra nel backup; snapshot e `graphindex` delle versioni vecchie restano in OPFS (nessun ticket ne prevede la pulizia); le query di export e ricollegamento stanno in `core/relateReimport.ts` e non in `relateSchema.ts`/`userStore.ts` come nella tabella dei file del design (T45 riusa `exportUser` da lì); la precisazione su D24 passo 1 è ora anche nel testo di D24 del design doc.
   - Da provare a mano (T44-A2, A3, A4): aprire `web/relate-check.html` in Chrome e controllare che i 4 casi di reimport ("reimport without a cited subject…", "update interrupted after deleting…", "update interrupted twice…", "update interrupted while relinking…") diano "pass".
+  - Prova a mano superata (2026-12-03): in Chrome tutti i casi di `relate-check.html` danno "pass", compresi i 4 di reimport.
 
 ## T45 · "Dimentica tutto" ed "Esporta" [fatto]
 
