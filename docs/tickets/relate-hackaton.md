@@ -658,7 +658,7 @@ Accettazione:
   - sha finale: cb5a333
   - MINORE: se mancano i file del runtime attesi, `copy-ort.mjs` non copia nulla e non dà errore; il nome del runtime è scritto sia in `encoder.ts` sia in `copy-ort.mjs`; `encode` converte il vettore in `number[]` invece di trasferirlo; copia doppia del `.wasm` in `dist/assets/`.
 
-## T22 · Modalità per gusto [attesa-umano]
+## T22 · Modalità per gusto [fatto]
 
 Tipo: fetta verticale
 Fonte: Idea e confini › Problema; Fondamenta comuni › Due modalità di ingresso; Parametri (Candidati semantici); D10 (ripiego indice vettoriale), D30 (Modalità); Piano › Fase 2 (Uscita)
@@ -694,6 +694,8 @@ Accettazione:
   - T21-A4 (materiale per l'autore, 2026-11-28): 10 query (7 inglesi, 3 italiane) con i 10 libri più vicini del catalogo reale (stesso modello e prefisso `query: ` del browser, coseno sugli embedding int8 dello snapshot) in `.egm/relate-hackaton/T21-A4-queries.txt`. Lettura preliminare del master: 7 su 10 con almeno 3 libri pertinenti; deboli "un giallo con un commissario in Sicilia" (quasi nessun giallo), "space opera with political intrigue" (saggi e titoli generici) e "I feel down today…" (diari e testi senza autore). Sotto la soglia di 8: se l'autore conferma, D5 prevede il ripiego.
   - Confronto con il ripiego di D5 (approvato dall'autore, 2026-11-28): le stesse 10 query con `paraphrase-multilingual-MiniLM-L12-v2` su titolo + blurb dei 10.452 libri, senza rifare la build, in `.egm/relate-hackaton/T21-A4-minilm.txt`. Lettura del master: MiniLM non fa meglio di e5 (peggio su thriller, commedia romantica e memoir di immigrazione, simile su space opera e query storiche italiane, un po' meglio sulle poesie); "un giallo con un commissario in Sicilia" non trova gialli con nessuno dei due, segno che nel catalogo non ci sono. Limite: MiniLM ha visto solo titolo e blurb, e5 la descrizione intera. Proposta: tenere `multilingual-e5-small`; le query deboli dipendono dal catalogo, non dal modello. Decisione dell'autore da scrivere in D5.
   - Da T21: qui si controlla anche T21-A4 (10 query di prova, 7 in inglese e 3 in italiano: almeno 8 con almeno 3 libri pertinenti tra i primi 10; altrimenti il ripiego di D5).
+  - Confermato dall'autore (2026-12-03): T22-A4 funziona nel suo Chrome (rete staccata, run Pixie in entrambe le modalità).
+  - T21-A4 / D5 (2026-12-03): l'autore lascia la scelta al master; resta `multilingual-e5-small` (MiniLM non fa meglio; le query deboli dipendono dal catalogo). Annotato in D5.
 
 ## T23 · Grafo sigma.js nella schermata del run [fatto]
 
@@ -849,7 +851,7 @@ Accettazione:
   - sha finale: d95d96d (codice), cec23cb (documenti)
   - MINORE: la decodifica degli embedding è copiata in `algo.worker.ts` ed `eval.worker.ts`; `evalPage.ts` prende |Q| da `state.seedsPerSession` e così porta nel bundle della pagina i dati finti di `data/mock` (oggi vale 3); pagina e worker senza test automatici (provati in Chromium).
 
-## T28 · Misure sul catalogo reale [attesa-umano]
+## T28 · Misure sul catalogo reale [fatto]
 
 Tipo: fetta verticale (_manuale_)
 Fonte: Il grafo › Build e consegna (dimensione misurata); D9 (Budget del primo avvio, Pixie); Piano › Fase 2 (misure di `graphIndex`, taratura di N e α)
@@ -873,6 +875,7 @@ Accettazione:
   - Proposta del master per A3: tenere `N` = 100.000 e `α` = 0,5 (stanno larghi nel budget di tempo e Pixie supera già la baseline fuori dagli intervalli); se l'autore vuole, si prova `N` 200.000 o `α` 0,3 dalla pagina di valutazione.
   - A3 (decisione dell'autore, 2026-11-28): approvati `N` = 100.000 e `α` = 0,5; annotati nei Parametri del design doc con il tempo di un run.
   - In attesa dell'autore: solo A1 sul suo portatile (tempo di import e indici, modello, CPU e RAM per il README).
+  - A1 (autore, 2026-12-03): import e indici in circa 7 s su MacBook Pro con M1 Pro e 16 GB di memoria unificata, Chrome (limite 90 s). Da riportare nel README (T52).
 
 ## T29 · Client LLM e impostazioni dei provider [fatto]
 
@@ -975,6 +978,7 @@ Accettazione:
   - sha finale (pagina di prova): 72a69e8
   - MINORE (pagina di prova): il timeout per richiesta di `checkModel` (`timeoutMs`, `interruptGenerate`) non ha un test dedicato.
   - In attesa dell'autore (T31-A3): lanciare `web/webllm-check.html` nel proprio Chrome con WebGPU, annotare in D14 il primo modello con almeno 19 risposte JSON valide su 20 e aggiornare il default in `PROVIDERS` di `settings.ts`.
+  - Esito dell'autore (2026-12-03): con `webllm-check.html` nel suo Chrome (M1 Pro) nessuno dei 5 modelli della lista arriva a 19 risposte JSON valide su 20. Criterio di D14 non soddisfatto: decisione aperta su cosa fare di WebLLM.
 
 ## T32 · Avviso privacy prima delle chiamate LLM [fatto]
 
@@ -1174,7 +1178,7 @@ Accettazione:
   - sha finale: 811c919
   - MINORE: se `graphNeighborhood` fallisce durante il run, i nodi restano segnati come richiesti e non si riprovano (grafo incompleto solo in caso di errore); le query `relateQuery` sono attribuite al run tramite il valore globale `activeTogRunId` (con un solo run alla volta va bene; se il run fallisce senza `done` l'id resta fino al `frontier` successivo); `startBoth` usa due mappe globali dei partner mai svuotate e dopo un reload la scheda "Both" sparisce (da considerare in T40); gli eventi `frontier`/`prune` portano `runId` e `prune` anche `pruned`, in più rispetto alla forma di D11 (da riportare nel design doc); le correzioni del giro di fix non hanno test di regressione nuovi.
 
-## T39 · Prova reale di ToG su OpenRouter [attesa-umano]
+## T39 · Prova reale di ToG su OpenRouter [fatto]
 
 Tipo: fetta verticale (_manuale_)
 Fonte: Punti aperti (modello OpenRouter); D14 (Criterio sul JSON, Modello OpenRouter); Piano › Fase 3 (Uscita)
@@ -1190,6 +1194,15 @@ Accettazione:
   Registro:
   - base: 065700d
   - In attesa dell'autore (2026-11-28): il ticket è manuale e serve una chiave OpenRouter con credito, che in questa sessione non c'è; ogni prova costa (20 risposte per modello, più un run ToG reale). Opzioni: (a) l'autore prova a mano i modelli con JSON mode dal più economico con i prompt di ToG, annota in D14 il primo con almeno 19 JSON validi su 20 e lancia un run ToG reale controllando che faccia al massimo 5 chiamate; (b) come per T31, si prepara una pagina di sviluppo che con la sua chiave prova i modelli in ordine sui prompt veri e si ferma al primo che supera la soglia, e poi l'autore la lancia; (c) si rimanda e si tiene il modello di default attuale.
+  - Decisione dell'autore (2026-12-03): chiave in `.env.local` (fuori da git), il master sceglie il modello; va bene anche Gemma 4.
+  - Prova del master (2026-12-03): script temporaneo in Node (vitest, non versionato) che importa lo snapshot reale in Relate WASM e fa girare `runTog` e `closeTogRun` veri, con `createLlmClient` su OpenRouter e i default; 5 run per modello con 3 seed del catalogo (Fourth Wing, The Housemaid, Demon Copperhead, Legends & Lattes, Twisted Hate). JSON valido contato sulla risposta grezza (`JSON.parse` del `content`, senza togliere recinti di codice).
+    - `google/gemma-3-27b-it`: 23/23 JSON validi; due run con 6 richieste (nuovo tentativo dopo il timeout di 30 s), run da 18 a 74 s.
+    - `google/gemma-4-26b-a4b-it`: 19/20 JSON validi; un run con 6 richieste; in un run tutte e 10 le spiegazioni sono finite sul template.
+    - `google/gemma-4-31b-it`: 17/17, poi altri 9 run (4 set in più): 33/33 JSON validi, ogni run da 3 a 5 chiamate, nessun errore, nessuna spiegazione sul template, 4–21 s per run.
+    - `openai/gpt-4.1-mini` (il default di prima): 15/15 JSON validi ma 10 spiegazioni su 19 finite sul template (citazioni scartate dai controlli).
+  - A1: vince `google/gemma-4-31b-it` (0,20 $/M token in ingresso, 0,40 in uscita): passa il criterio di D14 e A2. Non è il più economico in assoluto: i modelli sotto (Gemma 3 27B, Gemma 4 26B A4B) passano il JSON ma sforano le 5 richieste o cadono sul template. Annotato in D14. Default di OpenRouter aggiornato in `web/src/screens/settings.ts` e `web/src/screens/onboarding.ts`.
+  - A2: OK con `google/gemma-4-31b-it` (al massimo 5 chiamate, nessun errore, ogni spiegazione passa i controlli).
+  - MINORE: ToG restituisce spesso meno di 10 raccomandazioni (da 3 a 9 con Gemma 4 31B, mediana 5): il pool raccolto in 2 meta-hop è piccolo. Non è un criterio di T39; da guardare con la valutazione di ToG (T50).
 
 ## T40 · Sessioni e run salvati in Relate [fatto]
 
@@ -1218,6 +1231,7 @@ Accettazione:
   - sha finale: bd60efe
   - MINORE: se la scrittura del run fallisce resta solo un `console.warn` e il run non comparirà nello storico (da valutare in T41 un avviso in UI); dopo un ricaricamento, se un run intermedio del giorno non è stato salvato, `nextRunId` (conteggio dei run del giorno + 1, come da D13) può riemettere un id già presente; il test "statement che fallisce" rifiuta la scrittura prima di eseguirla, l'atomicità reale poggia sullo spike D10.
   - In attesa dell'autore (T40-A2, manuale): aprire `web/relate-check.html` in Chrome e controllare che il caso "runWriter: EVIDENCE edges match the nodes of each path" dia "pass" (in Node lo stesso caso passa). Non blocca i ticket seguenti.
+  - Confermato dall'autore (2026-12-03): T40-A2 "pass" nel suo Chrome, insieme a tutti gli altri casi di `relate-check.html`.
 
 ## T41 · Storico delle sessioni [in-corso]
 

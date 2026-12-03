@@ -76,7 +76,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   };
   const finish = async () => {
     const key = main.querySelector<HTMLInputElement>("#onb-key")?.value.trim() ?? "";
-    const model = choice === "openrouter" ? "openai/gpt-4.1-mini" : choice === "ollama" ? "qwen2.5:7b-instruct" : "";
+    const model = choice === "openrouter" ? "google/gemma-4-31b-it" : choice === "ollama" ? "qwen2.5:7b-instruct" : "";
     setLlmSettings({ provider: choice, baseUrl: "", model, apiKey: choice === "openrouter" ? key : "" });
     saveError = null;
     try {

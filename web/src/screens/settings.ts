@@ -7,7 +7,7 @@ import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { catalogueFacts, catalogueStatus, checkCatalogueUpdate, onCatalogueChange } from "../app/catalogue";
 
 export const PROVIDERS: [Exclude<Provider, "none">, string, string, string, string][] = [
-  ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "openai/gpt-4.1-mini"],
+  ["openrouter", "outbound", "OpenRouter", "Your key, a hosted model. Fast; titles and paths leave this device.", "google/gemma-4-31b-it"],
   ["ollama", "on-device", "Ollama", "A model running on this computer. Nothing leaves.", "qwen2.5:7b-instruct"],
   ["openai-compatible", "outbound", "Custom endpoint", "Any OpenAI-compatible service at the URL you give. On this computer, nothing leaves.", ""],
   ["webllm", "on-device", "WebLLM", "A small model inside the browser. Slowest; nothing leaves.", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"],
