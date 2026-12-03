@@ -1425,7 +1425,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T49 · Store `.rl` con le sessioni demo [attesa-umano]
+## T49 · Store `.rl` con le sessioni demo [fatto]
 
 Tipo: fetta verticale (_manuale_ in parte)
 Fonte: Obiettivi (sessioni ispezionabili dai giudici); Il grafo (`.rl` con sessioni demo); Memoria delle sessioni › Dettagli tecnici; D17
@@ -1448,8 +1448,10 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: se `cypher`, `params`, `claims` o `paths` arrivano già come stringa si scrivono così come sono, mentre il browser fa sempre `JSON.stringify` (la lettura accetta entrambe le forme); `Rec.explanation_meta` non si scrive perché l'esportazione non lo contiene; un'esportazione malformata (id mancanti, cammini non oggetti) fa uscire il comando con un traceback invece di un errore chiaro.
   - In attesa dell'autore (parte manuale, A1): registrare nell'app tre sessioni (una per gusto, una dai miei libri con Pixie e ToG, una con "mi piace"/"non mi piace"), premere "Esporta" e salvare il file come `demo/sessions.json`. Poi, da `build/`: `uv run python -m olbuild.cli rl --snapshot ../web/public/data/ol-2022-2026-v1/snapshot.json.gz --sessions ../demo/sessions.json --rl-out ../data`, che riscrive `data/ol-2022-2026-v1.rl.gz` con catalogo e sessioni. Il master committa i due file e chiude il ticket.
+  - Parte manuale fatta dall'autore (2026-12-03): esportazione salvata come `demo/demo-session.json` (il design dice `demo/sessions.json`: nome diverso, stesso contenuto `sottobanco-export-v1`), con 8 sessioni invece di 3: per gusto, dai miei libri con Pixie e ToG, e con 3 "mi piace" e 3 "non mi piace"; nessuna chiave API nel file. Il comando `rl` ha riscritto `data/ol-2022-2026-v1.rl.gz` (24,6 MB); riaperto dal master con `relate-db`: 10.452 `Work`, 8 sessioni, 8 run Pixie e 5 ToG, 809 archi `EVIDENCE`, 6 `FEEDBACK`.
+  - Esito: fatto. sha finale nel commit `chore(T49): fatto`.
 
-## T50 · Valutazione di ToG [attesa-umano]
+## T50 · Valutazione di ToG [fatto]
 
 Tipo: fetta verticale (_taglio_)
 Fonte: Obiettivi (confronto); Valutazione (punti 3, 4, 6); D9 (ToG in valutazione), D19 (Grafi, Liste, Uscita); caso di Test "Schede" (app ed eval insieme); Piano › Fase 5
@@ -1477,6 +1479,8 @@ Accettazione:
   - sha finale (codice): 6544ffc
   - MINORE: i due rami di `eval-results.json` (con e senza ToG) ripetono quasi tutti i campi; un errore fatale dell'LLM a metà ferma tutta la valutazione e perde i risultati parziali; l'import in `books-eval` crea anche l'indice vettoriale, che D19 non chiede (primo import più lento); `temp_rank ?? TOG_DEFAULTS.temp_rank` ripete il default; il campo "Codice esistente toccato" cita `relate.worker.ts`, che non è cambiato (usa già `self.name`).
   - In attesa dell'autore (parte manuale, A2): in Chrome aprire insieme l'app e `eval.html` e controllare che entrambe partano, ognuna con il suo store (la valutazione importa il grafo di valutazione la prima volta, poi no). Poi, se si vuole la tabella per il README (T52), lanciare la valutazione di ToG: 34 liste, circa 170 chiamate di ToG più 34 per le spiegazioni di Pixie, con il provider configurato nell'app.
+  - Parte manuale fatta dall'autore (2026-12-03): app e `eval.html` aperte insieme in Chrome. Valutazione completa con ToG su 34 liste (Recall@10 [IC 95%]): Pixie 0,406 [0,273; 0,549], ToG 0,156 [0,092; 0,226], baseline 0,175 [0,103; 0,257]; hit rate@10: 0,706, 0,559, 0,500; citazioni valide: Pixie 0,582, ToG 0,667; Pixie senza taglio degli hub 0,415. Le 34 liste sono tutte le liste di test, quindi la tabella principale e le righe "all lists" coincidono. La tabella dell'autore è in `demo/eval.md` (non versionato: va nel README con T52).
+  - Esito: fatto.
 
 ## T51 · Deploy dell'app [todo]
 
