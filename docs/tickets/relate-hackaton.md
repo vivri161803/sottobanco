@@ -1333,7 +1333,7 @@ Accettazione:
   - MINORE: il pulsante "Update to" in `settings.ts` non ha test (serve un DOM); un backup illeggibile con `CatalogVersion` mancante si rigenera dallo store già svuotato (stesso ripiego di D24 passo 1); una scrittura dell'utente che arriva tra il backup e la cancellazione del catalogo non entra nel backup; snapshot e `graphindex` delle versioni vecchie restano in OPFS (nessun ticket ne prevede la pulizia); le query di export e ricollegamento stanno in `core/relateReimport.ts` e non in `relateSchema.ts`/`userStore.ts` come nella tabella dei file del design (T45 riusa `exportUser` da lì); la precisazione su D24 passo 1 è solo nel registro: il testo di D24 nel design doc va allineato.
   - Da provare a mano (T44-A2, A3, A4): aprire `web/relate-check.html` in Chrome e controllare che i 4 casi di reimport ("reimport without a cited subject…", "update interrupted after deleting…", "update interrupted twice…", "update interrupted while relinking…") diano "pass".
 
-## T45 · "Dimentica tutto" ed "Esporta" [todo]
+## T45 · "Dimentica tutto" ed "Esporta" [in-corso]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni › A cosa serve (Controllo); D13 (Esporta, Dimentica tutto), D14 (Dimentica tutto cancella le impostazioni); Piano › Fase 4 (Uscita)
@@ -1347,7 +1347,9 @@ Accettazione:
 - T45-A2 — Dati gli stessi dati, quando l'utente preme "Dimentica tutto", allora nello store resta solo il catalogo, e impostazioni LLM, consenso e backup sono cancellati.
 - T45-A3 — Dopo "Dimentica tutto", quando si ricarica la pagina, allora l'app riparte dall'onboarding senza reimportare il catalogo.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: 2e7a841
+  - caratterizzazione: `userStore` è fissato da `userStore.test.ts`, `feedback.test.ts` e `history.test.ts`, l'export dello store da `relateReimport.test.ts` (backup di T44), le impostazioni LLM e il consenso da `llm.test.ts` e `consent.test.ts`; T45 cambia proprio Esporta e Dimentica tutto; nessun test in più.
 
 ## T46 · Profilo dalle prove dei consigli piaciuti [todo]
 
