@@ -1418,7 +1418,7 @@ Accettazione:
   - sha finale: 819f71a
   - MINORE: i subject ricorrenti si contano solo sui consigli piaciuti (scelta d'implementazione, il design dice solo "subject ricorrenti"); la query dei subject duplica quella del profilo (`EVIDENCE_QUERIES`); nel riassunto titoli separati da ", " e sezioni da "; " (un titolo con virgole è ambiguo per l'LLM); cablaggio in `runController`, protocollo e worker senza test (serve un Worker); che la valutazione di ToG non passi la memoria va garantito in T50.
 
-## T48 · Il prototipo senza dati finti [in-corso]
+## T48 · Il prototipo senza dati finti [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Struttura del repo (`data/mock.ts`…, `graph-svg.ts`); D30 (Quando si spostano); Piano › Fase 4 (Uscita)
@@ -1439,6 +1439,10 @@ Accettazione:
   - agy: tentativo 1 avviato
   - agy: conversation 4dfe80ed-5ce3-46cc-84a5-9289d2dbcb0f, status SUCCESS, esito FATTO (17 minuti). Verifica del master: HEAD invariato, solo file di produzione, test congelati intatti, nessun commento, suite verde (vitest 578, build ok, pytest 166).
   - esecutore: agy (tentativi 1)
+  - sha finale (codice): 8340c4f
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: `mountRun` tiene il parametro `_params` che non usa più; nello stato vuoto del run il titolo e il sottotitolo dicono quasi la stessa cosa ("This run is no longer open" / "This run is not open on this device").
+  - In attesa dell'autore (parte manuale, A3): aprire `gallery.html` e `#/states` con `npm run dev` e controllare che i componenti si vedano come prima.
 
 ## T49 · Store `.rl` con le sessioni demo [fatto]
 
