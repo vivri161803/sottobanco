@@ -12,6 +12,7 @@ import { createTogSteps, type TogStepsTracker, type TogStepView } from "./togSte
 import { runBoth } from "./runBoth";
 import { createRunWriter, type RunWriter } from "../core/runWriter";
 import { userStore } from "./userState";
+import { trackRunSave } from "./runSaveStatus";
 
 let algo: WorkerClient<AlgoRequests> | null = null;
 let initialized: string | null = null;
@@ -26,11 +27,7 @@ let writer: RunWriter | null = null;
 const runWriter = (): RunWriter => (writer ??= createRunWriter(relateClient()));
 
 async function saveRun(sessionId: string, run: RunResult): Promise<void> {
-  try {
-    await runWriter().writeRun(sessionId, run);
-  } catch (error) {
-    console.warn(`Run ${run.run.id} was not saved:`, error);
-  }
+  await trackRunSave(run.run.id, () => runWriter().writeRun(sessionId, run));
 }
 
 function catalogueVersion(): string {

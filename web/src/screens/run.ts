@@ -15,7 +15,8 @@ import { mountGraph } from "../lib/graph-sigma";
 import { createRunGraph } from "./runGraph";
 import { giveFeedback } from "../app/userState";
 import type { FeedbackValue } from "../core/userStore";
-import { feedbackActions, type FeedbackAction } from "./feedbackActions";
+import type { FeedbackAction } from "./feedbackActions";
+import { getRunSaveStatus, judgementActionsForRun, saveWarningText } from "../app/runSaveStatus";
 import { bookView, bridgeLabel, cacheBridgeLabels, getBooks } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
 import type { Recommendation, RunResult } from "../types";
@@ -141,7 +142,8 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       exclude: `<button class="sb-btn sb-btn--sm sb-btn--quiet" data-exclude="${r.rank}" ${busy}><span class="sb-icon sb-icon--exclude-book"></span>Not for me</button>`,
       undo: `<span class="t-small t-muted">Not for me: it won't come back</span><button class="sb-btn sb-btn--sm sb-btn--quiet" data-undo="${r.rank}" ${busy}>Undo</button>`,
     };
-    const actions = feedbackActions({ liked: state.liked.has(key), excluded: state.excluded.has(key) });
+    const actions = judgementActionsForRun(getRunSaveStatus(shown.run.id), { liked: state.liked.has(key), excluded: state.excluded.has(key) });
+    if (!actions.length) return "";
     return `<span class="sb-rec__actions">${actions.map((action) => markup[action]).join("")}</span>`;
   };
 
@@ -225,6 +227,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
     const colophon = result.run.llm.used || isTog
       ? `Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`
       : `Everything above runs on this device — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`;
+    const saveWarning = saveWarningText(getRunSaveStatus(shown.run.id));
     main.className = "sb-main";
     main.innerHTML = `
       <header class="sb-run-head">
@@ -235,6 +238,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       <div class="sb-run">
         ${graphPanelHTML(belowGraph)}
         <section class="sb-run__list" aria-labelledby="list-h">
+          ${saveWarning ? `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">${esc(saveWarning)}</span></span></div>` : ""}
           ${notice ? `<div class="sb-alert" role="status"><span class="sc sb-alert__tag">Fallback</span><span class="sb-alert__body"><span class="sb-alert__title">${esc(notice)}</span></span></div>` : ""}
           <div class="sb-list-head"><h2 id="list-h" class="t-h2">${recs.length === 1 ? "Here is one book for you." : recs.length ? `Here are ${COUNT_WORDS[recs.length] ?? recs.length} books for you.` : "I found no books for these starting books."}</h2><span class="t-micro t-faint">${listMeta}</span></div>
           <ol class="sb-recs">${recs.map(recHTML).join("")}</ol>
