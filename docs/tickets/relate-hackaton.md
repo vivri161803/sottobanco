@@ -1514,7 +1514,7 @@ Accettazione:
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
   Registro: —
 
-## T53 · Via WebLLM dal progetto [in-corso]
+## T53 · Via WebLLM dal progetto [fatto]
 
 Tipo: fetta verticale
 Fonte: D14 (WebLLM, Impostazioni), D35; Architettura (Cosa esce dal dispositivo); esito di T31-A3 (3 dicembre)
@@ -1535,6 +1535,9 @@ Accettazione:
   - Fermo prima dell'implementazione per la deviazione D18 (test vecchi che verificano WebLLM): serve la decisione dell'autore. Scelte: accettare la proposta di D18 / indicare un'altra correzione dei test / rimandare T53.
   - D18 accettata dall'autore (2026-12-03): test vecchi aggiornati; si riprende dal passo 4 (implementazione).
   - esecutore: claude. `llm.ts` senza provider `webllm` né motore locale (un `webllm` salvato si legge come `none` perché non è più tra i provider validi); Impostazioni e onboarding con quattro scelte OpenRouter, Ollama, Custom endpoint e "nessuno" (`sb-choice--4`); nell'onboarding "Custom endpoint" chiede URL e chiave facoltativa, il modello si imposta poi nelle Impostazioni; tolti `webllm-check.html`, `check/webllmCheck*.ts`, l'input in `vite.config.ts` e la dipendenza `@mlc-ai/web-llm` (anche da `package-lock.json`); ripulito anche `eval.worker.ts`. Suite verde: vitest 556, build ok (in `dist` niente pagina né chunk di WebLLM), pytest 166.
+  - sha finale (codice): ce79d46
+  - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - MINORE: nell'onboarding "Custom endpoint" si può finire senza URL (le chiamate falliscono con "Set the endpoint URL first" e l'indicatore dice comunque "LLM on") e senza modello (molti endpoint rifiutano un modello vuoto finché non lo si imposta nelle Impostazioni); l'assenza di WebLLM nel `dist` è verificata a mano, non da un test.
 
 ## T54 · Grafo del solo cammino della raccomandazione [fatto]
 
