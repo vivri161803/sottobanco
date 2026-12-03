@@ -1425,7 +1425,7 @@ Accettazione:
   Fuori scope: —
   Registro: —
 
-## T49 · Store `.rl` con le sessioni demo [todo]
+## T49 · Store `.rl` con le sessioni demo [in-corso]
 
 Tipo: fetta verticale (_manuale_ in parte)
 Fonte: Obiettivi (sessioni ispezionabili dai giudici); Il grafo (`.rl` con sessioni demo); Memoria delle sessioni › Dettagli tecnici; D17
@@ -1439,7 +1439,9 @@ Accettazione:
 - T49-A2 — Data l'esportazione, quando si lancia lo script del `.rl`, allora le query di Memoria delle sessioni sul file restituiscono quelle sessioni, i loro run, le prove e i giudizi.
 - T49-A3 — Dato che lo strumento nativo non esiste, quando si lancia lo script, allora il repo ha snapshot ed esportazione, e il README spiega come caricarli e ispezionarli.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: df193e8
+  - caratterizzazione: il comportamento di `write_rl` e della build che T49 non deve cambiare è fissato dai test congelati di T11 (`build/tests/test_make_rl.py`) e di T1, T3–T10; nessun test in più.
 
 ## T50 · Valutazione di ToG [todo]
 
