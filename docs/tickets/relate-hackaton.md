@@ -1234,7 +1234,7 @@ Accettazione:
   - In attesa dell'autore (T40-A2, manuale): aprire `web/relate-check.html` in Chrome e controllare che il caso "runWriter: EVIDENCE edges match the nodes of each path" dia "pass" (in Node lo stesso caso passa). Non blocca i ticket seguenti.
   - Confermato dall'autore (2026-12-03): T40-A2 "pass" nel suo Chrome, insieme a tutti gli altri casi di `relate-check.html`.
 
-## T41 · Storico delle sessioni [in-corso]
+## T41 · Storico delle sessioni [fatto]
 
 Tipo: fetta verticale
 Fonte: Obiettivi (sessioni riviste nel tempo); D13 (Letture: Storico), D30 (history in Fase 4); Piano › Fase 4 (Storico, Uscita)
@@ -1259,6 +1259,9 @@ Accettazione:
   - Ripresa (2026-12-03): quota di Antigravity tornata (prova del preflight ok); agy: tentativo 1 avviato di nuovo (T41-r1b), HEAD 30e788d.
   - agy: conversation 38cc53b1-f460-42c2-ae53-2d8a1edfdd75, status SUCCESS, esito FATTO. Verifica del master: HEAD invariato, toccati solo `core/userStore.ts` e `screens/history.ts`, test congelati invariati, nessun commento aggiunto, suite verde (vitest 475, build ok, pytest 146).
   - esecutore: agy (tentativi 1)
+  - review: correttezza OK, conformità OK (solo MINORE).
+  - sha finale: b40bb51
+  - MINORE: i chip dei seed mostrano uno swatch del genere e il titolo, non la copertina vera (come il prototipo); l'errore di `getBooks` è ignorato con `catch { void 0; }` (i titoli ripiegano sulla chiave); la riga dello storico non è più un link e non si apre (apertura di una sessione passata: T43), la classe `sb-hist__row` resta su un elemento non cliccabile.
 
 ## T42 · "Mi piace" e "non mi piace" [todo]
 
