@@ -334,7 +334,7 @@ Per ToG `trace` vale `{"kind": "tog", "steps": [{"i": 1, "cypher": ["..."], "cho
 
 ### Visualizzazione
 
-Mentre l'algoritmo lavora, al posto del grafo gira un'animazione di caricamento (un video dell'autore). A run finito l'animazione sparisce e compare il grafo della raccomandazione selezionata: solo i nodi e gli archi dei suoi `paths`, dai seed al libro consigliato, e nient'altro. Selezionando un'altra raccomandazione il grafo mostra i suoi cammini; il B di un'affermazione citata si evidenzia insieme alla frase che la cita. Il pannello dei passi di ToG (frontiera, scelte, potature, query) resta, in testo (D22, decisione del 3 dicembre).
+Mentre l'algoritmo lavora, al posto del grafo gira un'animazione di caricamento (un video dell'autore). A run finito l'animazione sparisce e compare il grafo della raccomandazione selezionata: solo i nodi e gli archi dei suoi `paths`, dai seed al libro consigliato, e nient'altro. Selezionando un'altra raccomandazione il grafo mostra i suoi cammini; il B di un'affermazione citata si evidenzia insieme alla frase che la cita. Il pannello dei passi di ToG (frontiera, scelte, potature, query) resta, in testo (D22, decisione del 3 dicembre). Nel taccuino di ToG ("The bookseller's notebook"), prima dei passi, il riquadro "The bookseller remembers…" mostra il riassunto della memoria usato nel run, con un pulsante info che spiega dove ToG lo usa (potatura dei ponti a ogni salto, ranking finale); ogni passo mostra solo "Step n" e i libri scelti, e frontiera, ponti scelti, elementi messi da parte e query si aprono in una finestra a richiesta (decisione del 4 dicembre).
 
 ### Riproducibilità
 

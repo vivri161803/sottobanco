@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto dall'autore il 2026-12-04, criteri da approvare)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1507,7 +1507,7 @@ Accettazione:
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser); D4; Rischi (isolamento cross-origin); Piano › Fase 5 (deploy, Uscita)
-Dipende da: T2, T48
+Dipende da: T2, T48, T62
 Codice esistente toccato: `web/vite.config.ts`, `.github/workflows/pages.yml` o `web/vercel.json`
 Esecutore: claude
 Obiettivo: L'app è pubblicata come sito statico e si apre da un profilo Chrome pulito.
@@ -1763,6 +1763,25 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: avviso e pulsanti in `run.ts` senza test di rendering (niente DOM); con un ToG vuoto e il Pixie di ripiego mostrato, conta solo il salvataggio del Pixie: se fallisce solo la scrittura del ToG vuoto (che non ha consigli da giudicare) l'avviso non compare, ma quel run manca nello storico.
   - Esito: fatto.
+
+## T62 · Memoria del libraio e taccuino di ToG più compatto [todo]
+
+Tipo: fetta verticale
+Fonte: Memoria delle sessioni (A cosa serve › Memoria dell'agente); Fondamenta comuni › Visualizzazione (pannello dei passi di ToG); D22; decisione dell'autore del 4 dicembre
+Dipende da: T47, T38, T57
+Codice esistente toccato: `web/src/screens/togNotebook.ts`, `web/src/screens/run.ts`, `web/src/app/runController.ts`, `web/src/styles/`
+Esecutore: claude
+Obiettivo: Nella schermata di un run ToG si vede cosa ricorda il libraio delle sessioni passate e come lo usa, e "The bookseller's notebook" mostra per ogni passo solo l'essenziale, con il resto in una finestra a richiesta.
+Accettazione:
+
+- T62-A1 — Dato un run ToG con una memoria non vuota, quando si apre "The bookseller's notebook", allora prima dei passi c'è un riquadro "The bookseller remembers…" con il riassunto usato in quel run (libri piaciuti, libri scartati, subject ricorrenti), lo stesso testo che è entrato nei prompt.
+- T62-A2 — Dato un run ToG senza giudizi passati (memoria vuota), quando si apre il taccuino, allora il riquadro c'è e dice che il libraio non ricorda ancora niente e che i "mi piace" e "non mi piace" daranno la memoria.
+- T62-A3 — Dato il riquadro della memoria, quando l'utente preme il pulsante info, allora una spiegazione dice che la memoria è un riassunto delle sessioni passate costruito senza LLM e che ToG la usa in due punti: nella potatura dei ponti a ogni salto e nel ranking finale.
+- T62-A4 — Dato un passo di ToG, quando lo si guarda, allora mostra solo "Step n" e i libri scelti, più un pulsante per il resto.
+- T62-A5 — Dato il pulsante di un passo, quando l'utente lo preme, allora si apre una finestra con il resto del passo: frontiera, ponti scelti, elementi messi da parte e query Cypher eseguite; la finestra si chiude con un pulsante e con Esc.
+- T62-A6 — Dato un run Pixie, quando si apre la schermata, allora il riquadro della memoria non c'è.
+  Fuori scope: mostrare la memoria dei run riaperti dopo un ricaricamento (la pagina del run è vuota, T48); cambiare come si costruisce il riassunto (T47) o come ToG lo usa.
+  Registro: —
 
 ---
 
