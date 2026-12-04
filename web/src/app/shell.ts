@@ -2,13 +2,14 @@ import { state, privacyState } from "./state";
 import { catalogueStatus } from "./catalogue";
 import { esc } from "../lib/explain";
 
-export type NavKey = "new" | "library" | "history" | "profile" | "settings";
+export type NavKey = "new" | "library" | "history" | "profile" | "explore" | "settings";
 
 const NAV: [NavKey, string, string, string][] = [
   ["new", "New session", "#/new", "new-session"],
   ["library", "My library", "#/library", "stamp"],
   ["history", "History", "#/history", "replay"],
   ["profile", "Profile", "#/profile", "profile"],
+  ["explore", "Explore the graph", "#/explore", "tog"],
   ["settings", "Settings", "#/settings", "settings"],
 ];
 

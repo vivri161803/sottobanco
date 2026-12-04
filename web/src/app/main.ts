@@ -1,6 +1,6 @@
 // App entry: hash router + shell.
 // Routes: #/welcome, #/onboarding, #/unsupported (full-bleed); #/new, #/run/:id?algo=, #/compare/:id,
-// #/library, #/history, #/profile, #/settings, #/states (with the shell).
+// #/library, #/history, #/profile, #/explore, #/settings, #/states (with the shell).
 import { shellHTML, type NavKey } from "./shell";
 import { state } from "./state";
 import { routeFor } from "./startRoute";
@@ -14,6 +14,7 @@ import { mountCompare } from "../screens/compare";
 import { mountLibrary } from "../screens/library";
 import { mountHistory } from "../screens/history";
 import { mountProfile } from "../screens/profile";
+import { mountExplore } from "../screens/explore";
 import { mountSettings } from "../screens/settings";
 import { mountStates } from "../screens/states";
 
@@ -37,7 +38,7 @@ function route() {
     else if (page === "onboarding") mountOnboarding(main, params);
     else mountUnsupported(main);
   } else {
-    const nav: NavKey = page === "run" || page === "compare" ? "history" : (["library", "history", "profile", "settings"].includes(page) ? page as NavKey : "new");
+    const nav: NavKey = page === "run" || page === "compare" ? "history" : (["library", "history", "profile", "explore", "settings"].includes(page) ? page as NavKey : "new");
     const paint = () => { app.className = "sb-shell"; const keep = document.getElementById("view"); app.innerHTML = shellHTML(nav); if (keep) app.appendChild(keep); };
     app.className = "sb-shell";
     app.innerHTML = shellHTML(nav) + `<main id="view" class="sb-main" tabindex="-1"></main>`;
@@ -48,6 +49,7 @@ function route() {
       case "library": mountLibrary(main); break;
       case "history": mountHistory(main, params); break;
       case "profile": mountProfile(main); break;
+      case "explore": mountExplore(main); break;
       case "settings": mountSettings(main, params, paint); break;
       case "states": mountStates(main); break;
       default: mountCounter(main);
