@@ -81,7 +81,7 @@ npm run dev       # http://localhost:5173/relate-hackaton/
 ```
 
 - `npm test` runs the unit tests (Vitest).
-- `npm run build` checks the types and builds the static site in `web/dist/`. Set `VITE_BASE` to change the base path; it defaults to `/relate-hackaton/`.
+- `npm run build` checks the types and builds the static site in `web/dist/`. Set `VITE_BASE` to change the base path; it defaults to `/relate-hackaton/`. The deploy workflow sets it to the repository name, so the live demo is served under `/sottobanco/`.
 - `eval.html` is the evaluation page. It uses its own store (`opfs://books-eval`) with the evaluation graphs.
 - Pushing to `main` builds the site and publishes it on GitHub Pages (`.github/workflows/pages.yml`).
 
@@ -144,7 +144,7 @@ ollama pull qwen2.5:7b-instruct
 
 Then pick Ollama in Settings (endpoint `http://localhost:11434/v1`) and choose the model. Chrome asks for permission to access your local network the first time the app calls Ollama.
 
-**Embedding model.** The search by taste embeds your text in the browser with `Xenova/multilingual-e5-small` (the browser build of `intfloat/multilingual-e5-small`, quantized to 8 bits), through transformers.js. The model is too big for the repo and for GitHub Pages, so the browser downloads it from Hugging Face the first time you search by taste and keeps it in its cache. The ONNX runtime is served by the app itself (`web/public/ort/`), not by a CDN. Your query never leaves the device.
+**Embedding model.** The search by taste embeds your text in the browser with `Xenova/multilingual-e5-small` (the browser build of `intfloat/multilingual-e5-small`, quantized to 8 bits), through transformers.js. The model is too big for the repo and for GitHub Pages, so the browser downloads it from Hugging Face the first time you search by taste and keeps it in its cache. The ONNX runtime is served by the app itself (`web/public/ort/`), not by a CDN. Your query is embedded on your device; it reaches your LLM endpoint only if you then run ToG, as the request in its prompt.
 
 **Untrusted text.** Titles, descriptions and list names on Open Library are written by users. In the prompts they sit in a separate data block, every id the LLM returns is checked against the candidates, and the app shows catalogue text and LLM answers as plain text only.
 
@@ -160,9 +160,9 @@ Catalogue `ol-2022-2026-v1` (window 2022–2026): 10,452 books, 20,048 nodes and
 | First launch, import and indexes (MacBook Pro M1 Pro, 16 GB, Chrome) | about 7 s |
 | First launch, import and indexes (Intel i7-8665U, 2 cores, 6 GB, headless Chromium) | 12.7 s |
 | Building `graphIndex` | 56 ms, about 9 MB of heap; cached in OPFS (1.4 MB) |
-| One Pixie run (N = 100,000 steps, α = 0.5) | 49 ms median, 84 ms max over 10 runs |
+| One Pixie run (N = 100,000 steps, α = 0.5), measured in Node | 49 ms median, 84 ms max over 10 runs |
 
-After the first launch, Pixie, the search and the template explanations work offline.
+After the first launch, Pixie, the search by title or author and the template explanations work offline. The search by taste works offline too, once its model has been downloaded.
 
 ## Evaluation
 

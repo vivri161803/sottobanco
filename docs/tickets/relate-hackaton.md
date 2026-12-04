@@ -1553,6 +1553,7 @@ Accettazione:
   - sha finale: 75d713b
   - review: correttezza OK, conformità OK; nessun BLOCCANTE o IMPORTANTE, niente giro di fix.
   - MINORE: i tempi di un run Pixie (49 ms e 84 ms) sono misurati in Node, e il README non lo dice; "Getting started" cita solo il `VITE_BASE` di default `/relate-hackaton/`, mentre il workflow pubblica sotto `/sottobanco/`; "Your query never leaves the device" vale per la scelta dei seed, ma con ToG il testo va nel prompt (la tabella sopra lo dice); "After the first launch … the search … work offline" vale per la ricerca per gusto solo dopo il primo download del modello.
+  - Dopo la chiusura, su richiesta dell'autore (2026-12-04): corretti nel README i quattro rilievi MINORE.
   - Esito: fatto.
 
 ## T53 · Via WebLLM dal progetto [fatto]
