@@ -1985,7 +1985,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) se "Show more" fallisce, l'avviso prende il posto della lista già vista e non c'è un pulsante per riprovare (si riprova cambiando un filtro); (2) dopo un clic su un filtro, finché la query non risponde, la riga del conteggio mostra per un attimo i filtri nuovi con il totale vecchio; (3) l'offset di "Show more" conta i libri caricati, non le chiavi chieste (diverso solo se `getBooks` perdesse un libro); (4) `SUGGESTED_BOOKS`, `topConnectedWorks` e `visibleSuggestions` restano solo per i test di T56; (5) il collegamento dei clic nell'onboarding non ha test con DOM.
   - Da guardare a mano in Chrome: filtri, "Show more", "Clear filters", "Added" e "Next" con tre libri, anche offline dopo il primo avvio.
 
-## T70 · Ricerca con i filtri e preferenze precompilate   [in-corso]
+## T70 · Ricerca con i filtri e preferenze precompilate   [fatto]
 
 Tipo: fetta verticale
 Fonte: D45; Memoria delle sessioni (punto 1: lingue, modalità e generi); Q9, Q10
@@ -2014,6 +2014,9 @@ Accettazione:
   - agy: tentativo 2 avviato (giro di fix)
   - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO; verifica superata (solo `suggestions.ts` e `onboarding.ts`: nuova funzione pura `navigatePreferences`, usata dalla schermata; suite verde, test congelati intatti). Claude ha aggiunto il test non congelato `web/src/core/suggestions.navigate.test.ts` (percorso passo 2 → passo 1 → filtri cambiati → passo 2, A3 e A4).
   - file toccati in tutto da T70: `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts` (`labels.ts` non è servito).
+  - fix: 8d63c4a. Verifica dei due revisori: OK, rilievo IMPORTANTE risolto.
+  - Rilievi MINORE (non corretti): (1) con i filtri attivi la ricerca guarda i primi 80 risultati del testo e li filtra: se i libri giusti sono più in basso, l'app dice che non c'è nulla con i filtri; (2) aprendo direttamente `#/onboarding?step=2` o `step=3` non c'è precompilazione (i filtri partono comunque vuoti); (3) il controllo "ci sono filtri attivi" è scritto due volte (`suggestions.ts` e `catalogueBrowser.ts`).
+  - Da guardare a mano in Chrome: ricerca con filtri attivi, "Search all languages and genres", lingue e generi già selezionati ai passi 2 e 3, e scelte che restano tornando al passo 1.
 
 ---
 
