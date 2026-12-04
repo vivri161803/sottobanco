@@ -1298,3 +1298,9 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Perché: il criterio "Relate and connected context" chiede che i giudici esplorino il grafo; lo store in OPFS non si apre da fuori e il `.rl` va scompattato (decisione dell'autore, 4 dicembre).
   Alternativa scartata: scrittura libera, che potrebbe rompere catalogo, indici e sottografo utente.
   Difficile da cambiare: no
+
+- **D45: Catalogo da sfogliare all'onboarding, con filtri per lingua e genere.**
+  Estende D40. Nel primo passo dell'onboarding, al posto dei 10 libri suggeriti, l'utente sfoglia il catalogo dal libro più collegato, a pagine, con "Show more". Sopra la lista ci sono filtri per lingua (le 5 di `LANGS`) e per genere (`GENRES`): un libro passa se è disponibile in almeno una delle lingue scelte e se è di uno dei generi scelti. Una riga dice quanti libri passano i filtri e ogni riga mostra la sigla della lingua. La ricerca per titolo o autore resta e rispetta i filtri; se con i filtri non trova nulla ma senza sì, offre "Search all languages and genres". Lingue e generi attivi nei filtri precompilano i passi 2 e 3, se l'utente non li ha ancora scelti; i passi restano, perché il passo 2 ha anche la modalità "Prefer these" / "Only these". Tutto funziona senza rete, come D40.
+  Perché: il catalogo copre solo il 2022–2026 e mescola lingue, così i suggerimenti mostrano libri in tedesco e in inglese insieme; sfogliando con i filtri l'utente vede cosa c'è e sceglie i libri nella sua lingua (decisione dell'autore, 4 dicembre; Q9–Q11 del file dei ticket).
+  Alternativa scartata: togliere i passi 2 e 3 e usare solo i filtri, che perderebbe la scelta tra "Prefer these" e "Only these"; ricerca che ignora i filtri, che mescolerebbe di nuovo le lingue.
+  Difficile da cambiare: no

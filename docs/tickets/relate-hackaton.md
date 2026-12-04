@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04; T63–T66 e T68: approvati dall'autore il 2026-12-04)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04; T63–T66 e T68: approvati dall'autore il 2026-12-04; T69–T70: approvati dall'autore il 2026-12-04)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1869,7 +1869,7 @@ Accettazione:
   - Nota: caricare le demo prima dell'onboarding crea l'utente con la libreria demo e senza lingue, quindi l'app lo considera già "onboarded" (conseguenza di D41: libreria aggiunta, preferenze del file ignorate).
   - Da guardare a mano in Chrome: "Load demo sessions" nello storico vuoto e nel Profilo, e il messaggio con "Try again" offline.
 
-## T65 · Riaprire un run salvato   [todo]
+## T65 · Riaprire un run salvato   [fatto]
 
 Tipo: fetta verticale
 Fonte: D43; Fondamenta comuni › Visualizzazione; D22; storico ("with its graph and the bookseller's notebook to replay"); limite di T48 e T62 (la pagina del run è vuota dopo un ricaricamento)
@@ -1884,7 +1884,23 @@ Accettazione:
 - T65-A3 — Dato un run salvato di cui un libro non è più nel catalogo, quando l'utente lo apre, allora la raccomandazione si vede col titolo salvato e il grafo mostra solo i nodi che esistono ancora.
 - T65-A4 — Dato un id di run che non esiste, quando l'utente apre il suo indirizzo, allora vede ancora "This run is not open on this device".
   Fuori scope: rieseguire il run; il riquadro della memoria per i run riaperti (la memoria non è salvata nel run).
-  Registro: —
+  Registro:
+  - base: 7abf92d
+  - caratterizzazione: nessun test nuovo; la pagina del run non ha test con DOM nel repo, e storico e scrittura dei run sono già fissati da `history.test.ts`, `runWriter.test.ts`, `userStore.test.ts`.
+  - nota: lo storico oggi non ha link ai run; T65-A1 ("lo apre dallo storico") richiede di aggiungerli, quindi si tocca anche `web/src/screens/history.ts`.
+  - test congelati: adf5aaf — `web/src/core/reopenRun.test.ts`
+  - nota: l'export (D13) non contiene `Rec.explanation_meta`, quindi un run importato riaperto non ha `cited` e `fallback` della spiegazione; i test lo verificano su un run rimasto nello store (ricaricamento) e, sui run importati, solo testo e fonte della spiegazione.
+  - agy: tentativo 1 avviato
+  - agy: conversation e987bdc1-fc29-4c91-b6e3-13335c2361d5, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo file di produzione in `web/src` (le modifiche a `docs/` presenti nel working tree, D45/T69/T70, non sono di Antigravity: risalgono alle 11:27, prima della sua risposta, e vengono da un'altra sessione), test congelati intatti, nessun commento, suite verde (711 vitest, build, 183 pytest).
+  - esecutore: agy (tentativi 1)
+  - feat: 9bc418e
+  - Review: correttezza OK; conformità DA SISTEMARE: 1 IMPORTANTE (un run riaperto mostra "0 LLM calls" e "steps 0", valori che il run non salva), 2 MINORE. Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation e987bdc1-fc29-4c91-b6e3-13335c2361d5, status SUCCESS, esito FATTO; verifica superata (solo `userStore.ts` e `run.ts`, suite verde, test congelati intatti)
+  - fix: 563c46d. Verifica dei due revisori: OK, rilievo IMPORTANTE risolto (un run riaperto mostra "—" al posto di chiamate LLM, modello e passi totali di Pixie; i run in memoria non cambiano).
+  - Rilievi MINORE (non corretti): (1) il testo sotto "This run is not open on this device" dice ancora che i run restano solo in memoria; (2) `existingKeys` dello store non ha un test proprio (A3 è coperto sul filtro del grafo); (3) il passaggio da run inesistente alla schermata vuota e il link dallo storico non hanno test con DOM; (4) per un run riaperto la scheda "Compare" resta disattivata, perché il legame run-sessione è solo in memoria; lo storico non ha un link al confronto, quindi per le sessioni riaperte o importate il confronto Pixie/ToG non è raggiungibile dall'interfaccia.
+  - Da guardare a mano in Chrome: dallo storico, dopo un ricaricamento e con le sessioni demo, aprire un run Pixie e uno ToG (taccuino, finestra dei passi, grafo).
 
 ## T66 · Esplorare il grafo con Cypher   [todo]
 
@@ -1918,6 +1934,41 @@ Accettazione:
 - T68-A2 — Dato "Evaluation", quando lo si legge, allora spiega perché ToG non supera la baseline (2 salti con 3 cammini: vede meno candidati di Pixie) e che le sue citazioni sono valide più spesso, senza numeri diversi da quelli della tabella.
 - T68-A3 — Dato "Try it", quando lo si legge, allora cita "Load demo sessions" per vedere ToG senza chiave, "Import my data" e "Explore the graph", con i nomi che compaiono nell'app.
   Fuori scope: la storia su Devpost e il video (attività dell'autore, Q2).
+  Registro: —
+
+## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [todo]
+
+Tipo: fetta verticale
+Fonte: D45; D40 (libri suggeriti all'onboarding); Memoria delle sessioni (punto 1, onboarding); richiesta dell'autore del 4 dicembre (filtri per lingua e genere, lista da scorrere)
+Dipende da: T56
+Codice esistente toccato: `web/src/screens/onboarding.ts`, `web/src/core/suggestions.ts`, `web/src/core/labels.ts`
+Esecutore: agy
+Obiettivo: Nel primo passo dell'onboarding, al posto dei 10 libri suggeriti, l'utente sfoglia il catalogo filtrato per lingua e per genere, vede quanti libri ci sono e ne sceglie tre senza doverli conoscere già.
+Accettazione:
+
+- T69-A1 — Dato il primo passo dell'onboarding, quando si apre, allora sopra la lista ci sono i filtri per lingua (English, Italian, French, German, Spanish) e per genere (i generi dell'app), nessuno attivo, e sotto la ricerca compare la lista dei libri del catalogo, dal più collegato, con copertina, titolo, autore, anno e la sigla della lingua (EN, DE…).
+- T69-A2 — Dati i filtri, quando l'utente attiva una o più lingue e uno o più generi, allora la lista mostra solo i libri disponibili in almeno una delle lingue scelte e di uno dei generi scelti, e una riga dice quanti sono (es. "214 books · German · Crime & thriller").
+- T69-A3 — Data una lista con più libri di quelli mostrati, quando l'utente preme "Show more", allora sotto compaiono i libri successivi nello stesso ordine, senza perdere quelli già visti né i filtri; quando non ce ne sono altri il pulsante sparisce.
+- T69-A4 — Dati filtri che non trovano nessun libro, quando si applicano, allora la lista dice che non c'è nessun libro con questi filtri e offre di toglierli.
+- T69-A5 — Dato un libro della lista, quando l'utente lo clicca, allora entra tra quelli scelti come prima (T56-A2) e resta nella lista segnato come "Added"; con tre libri "Next" si abilita, anche con la rete staccata dopo il primo avvio.
+  Fuori scope: filtri nella ricerca (T70); filtri nella Libreria e nella modalità "dai miei libri"; altri filtri (anno, autore).
+  Registro: —
+
+## T70 · Ricerca con i filtri e preferenze precompilate   [todo]
+
+Tipo: fetta verticale
+Fonte: D45; Memoria delle sessioni (punto 1: lingue, modalità e generi); Q9, Q10
+Dipende da: T69
+Codice esistente toccato: `web/src/screens/onboarding.ts`, `web/src/core/labels.ts`
+Esecutore: agy
+Obiettivo: La ricerca per titolo o autore resta e rispetta i filtri attivi; lingue e generi scelti nei filtri arrivano già selezionati nei passi 2 e 3, così l'utente non li sceglie due volte.
+Accettazione:
+
+- T70-A1 — Dati dei filtri attivi, quando l'utente cerca un titolo o un autore, allora vede solo i risultati che rispettano i filtri, fino a 8.
+- T70-A2 — Dati dei filtri attivi e una ricerca che con i filtri non trova nulla ma senza filtri sì, quando arrivano i risultati, allora l'app lo dice e offre "Search all languages and genres", che mostra i risultati senza filtri.
+- T70-A3 — Date delle lingue attive nei filtri e nessuna lingua scelta prima, quando l'utente arriva al passo 2, allora quelle lingue sono già selezionate e può cambiarle; lo stesso vale per i generi al passo 3.
+- T70-A4 — Dato un utente che torna al passo 1 e cambia i filtri dopo aver già scelto lingue o generi nei passi 2 e 3, quando avanza di nuovo, allora le scelte fatte nei passi 2 e 3 restano le sue.
+  Fuori scope: togliere i passi 2 e 3; filtri nella ricerca della modalità "dai miei libri".
   Registro: —
 
 ---
@@ -2033,6 +2084,8 @@ Accettazione:
 | D43 | Riaprire un run salvato (storico "to replay") | T65 |
 | D44 | Esplorare lo store con Cypher di sola lettura | T66 |
 | Decisione dell'autore del 4 dicembre | Diagramma del grafo e spiegazione di ToG nel README | T68 |
+| D45 (estende D40) | Catalogo da sfogliare all'onboarding, filtri per lingua e genere | T69 |
+| D45; Q9, Q10 | Ricerca con i filtri; lingue e generi precompilati nei passi 2 e 3 | T70 |
 
 ## Domande aperte
 
@@ -2044,6 +2097,9 @@ Accettazione:
 - Q6 — Risolta (2026-12-04, approvata la proposta; D42): le sessioni demo si mescolano alle proprie nello storico, senza contrassegno; "Forget everything" le toglie con il resto.
 - Q7 — Risolta (2026-12-04: T65 si fa, con esecutore agy; D43): oggi la pagina di un run si apre solo nella sessione del browser in cui è nato. Senza T65 le sessioni demo si vedono nello storico e nel confronto, ma il loro taccuino di ToG no. Proposta: fare T65, perché è ciò che rende utili le sessioni demo.
 - Q8 — Risolta (2026-12-04): decisioni scritte nel design doc come D41–D44. L'import da Goodreads o StoryGraph (T67) è tolto e messo in Considerati e scartati, troppo complesso per una demo.
+- Q9 — Risolta (2026-12-04, approvata la proposta; D45): i passi 2 (lingue) e 3 (generi) restano dopo i filtri di T69? Proposta: restano, precompilati con i filtri del passo 1 (T70-A3), perché il passo 2 contiene anche la scelta "Prefer these" / "Only these", che i filtri non hanno.
+- Q10 — Risolta (2026-12-04, approvata la proposta; D45): la ricerca del passo 1 rispetta i filtri? Proposta: sì, con "Search all languages and genres" quando con i filtri non trova nulla (T70-A1, T70-A2), perché il catalogo non ha tutti i libri e l'utente deve capire se un titolo manca o è solo filtrato.
+- Q11 — Risolta (2026-12-04): decisione scritta nel design doc come D45, che estende D40.
 
 ## Deviazioni
 
