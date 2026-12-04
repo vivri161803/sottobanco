@@ -120,12 +120,13 @@ function launchPixie(input: SessionInput, id: string, sessionId: string, explain
   return entry;
 }
 
-async function readTogMemory(): Promise<string | undefined> {
+const togMemoryByRun = new Map<string, string>();
+
+async function readTogMemory(): Promise<string> {
   try {
-    const summary = await userStore().memorySummary();
-    return summary || undefined;
+    return await userStore().memorySummary();
   } catch {
-    return undefined;
+    return "";
   }
 }
 
@@ -133,7 +134,11 @@ function launchTog(input: SessionInput, id: string, sessionId: string): PendingR
   const version = catalogueVersion();
   sessionByRun.set(id, sessionId);
   togStepsByRun.set(id, createTogSteps());
-  const memoryReady = readTogMemory();
+  const memoryReady = readTogMemory().then((memory) => {
+    togMemoryByRun.set(id, memory);
+    for (const listener of togListeners) listener(id);
+    return memory;
+  });
   const result = ensureInit(version)
     .then(async () => {
       const memory = await memoryReady;
@@ -208,6 +213,7 @@ const pixiePartner = new Map<string, string>();
 export const getRun = (id: string): RunResult | undefined => runs.get(id);
 export const getTogPartner = (pixieRunId: string): Promise<PendingRun> | undefined => togPartner.get(pixieRunId);
 export const getPixiePartner = (togRunId: string): string | undefined => pixiePartner.get(togRunId);
+export const getTogMemory = (id: string): string | undefined => togMemoryByRun.get(id);
 export const getTogSteps = (id: string): TogStepView[] => togStepsByRun.get(id)?.views() ?? [];
 export function onTogSteps(listener: (runId: string) => void): () => void {
   togListeners.add(listener);

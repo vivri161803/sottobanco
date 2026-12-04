@@ -69,6 +69,12 @@
 .sb-notebook { display: flex; flex-direction: column; gap: 10px; }
 .sb-notebook .sb-step { border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 var(--s-4); }
 .sb-notebook .sb-step--active { border: 2px solid var(--accent); }
+.sb-notebook .sb-step__body { padding-bottom: var(--s-3); }
+.sb-memory { display: flex; flex-direction: column; gap: 6px; padding: var(--s-3) var(--s-4); border: 1px dashed var(--rule); border-radius: var(--radius); background: var(--paper-raised); }
+.sb-memory__head { align-items: center; }
+.sb-memory__text { overflow-wrap: anywhere; }
+.sb-step-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
+.sb-step-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---------- Compare ---------- */
 .sb-summary { display: grid; grid-template-columns: 3fr 4fr 4fr 1fr; gap: var(--s-5); }

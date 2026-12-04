@@ -4,8 +4,8 @@ import { GENRES, langLabel } from "../data/genres";
 import { coverHTML } from "../lib/cover";
 import { formatNum } from "../lib/weights";
 import { esc, explanationHTML, claimHTML } from "../lib/explain";
-import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
-import { togNotebookHTML } from "./togNotebook";
+import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogMemory, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
+import { runNotebookHTML } from "./togNotebook";
 import { loadingAreaHTML, showsLoading } from "./runLoading";
 import type { TogStepView } from "../app/togSteps";
 import type { GraphState } from "../lib/graph-state";
@@ -108,7 +108,6 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   let togResult: RunResult | null = null;
   const togViews = result.run.algo === "tog" ? stepViewsOf(result) : [];
   let selected: number | null = shown.recommendations.length > 0 ? 1 : null;
-  let openStep: number | null = null;
   let claim: string | null = null;
   let feedbackBusy = false;
   let feedbackError: string | null = null;
@@ -220,7 +219,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
     const tabs = isBoth
       ? bothTabsHTML(result.run.algo, result.run.algo === "pixie" ? togPartnerId !== null : hasPixie, compare)
       : "";
-    const belowGraph = isTog ? togNotebookHTML(togViews, labelOf, openStep ?? undefined) : "";
+    const belowGraph = runNotebookHTML(result.run.algo, togViews, labelOf, { memory: getTogMemory(result.run.id) });
     const listMeta = shown.run.algo === "tog"
       ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
       : `Pixie · ${formatNum(shown.run.duration_ms / 1000)} s · on this device`;
@@ -249,7 +248,9 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   }
 
   const paint = () => {
+    const reopen = openDialogSelector(main);
     render();
+    reopenDialog(main, reopen);
     graph.show(graphState());
   };
 
@@ -277,13 +278,7 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       location.hash = `#/run/${pixiePartnerId}?algo=both`;
       return;
     }
-    const step = t.closest<HTMLElement>("[data-step]")?.dataset.step;
-    if (step) {
-      const n = Number(step);
-      openStep = openStep === n ? null : n;
-      paint();
-      return;
-    }
+    if (openNotebookDialog(main, t)) return;
     const like = t.closest<HTMLElement>("[data-like]")?.dataset.like;
     if (like) {
       sendFeedback(Number(like), "like");
@@ -343,6 +338,32 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   });
 }
 
+function openDialogSelector(main: HTMLElement): string | null {
+  const open = main.querySelector<HTMLDialogElement>("dialog[open]");
+  if (!open) return null;
+  if (open.hasAttribute("data-memory-dialog")) return "dialog[data-memory-dialog]";
+  const step = open.getAttribute("data-step-dialog");
+  return step ? `dialog[data-step-dialog="${step}"]` : null;
+}
+
+function reopenDialog(main: HTMLElement, selector: string | null) {
+  if (!selector) return;
+  main.querySelector<HTMLDialogElement>(selector)?.showModal();
+}
+
+function openNotebookDialog(main: HTMLElement, target: HTMLElement): boolean {
+  if (target.closest("[data-memory-info]")) {
+    main.querySelector<HTMLDialogElement>("dialog[data-memory-dialog]")?.showModal();
+    return true;
+  }
+  const step = target.closest<HTMLElement>("[data-step-open]")?.dataset.stepOpen;
+  if (step) {
+    main.querySelector<HTMLDialogElement>(`dialog[data-step-dialog="${step}"]`)?.showModal();
+    return true;
+  }
+  return false;
+}
+
 const graphPanelHTML = (belowGraph = "") => `<section class="sb-run__graph" aria-label="Graph of your books">
   <div class="sb-graph">
     <div class="sb-graph__canvas"></div>
@@ -399,7 +420,10 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     const list = views();
     fetchStepBooks(list);
     const slot = main.querySelector<HTMLElement>(".sb-notebook-slot");
-    if (slot) slot.innerHTML = togNotebookHTML(list, nodeLabel);
+    if (!slot) return;
+    const reopen = openDialogSelector(slot);
+    slot.innerHTML = runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) });
+    reopenDialog(slot, reopen);
   };
   const paint = () => {
     if (!current()) return;
@@ -409,7 +433,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     const tabs = isBoth
       ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : hasPixie)
       : "";
-    const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${togNotebookHTML(list, nodeLabel)}</div>` : "";
+    const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) })}</div>` : "";
     const loadingHTML = loadingAreaHTML({
       state: failure ? "failed" : "running",
       reducedMotion: prefersReducedMotion(),
@@ -420,6 +444,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
       : pending.algo === "tog"
         ? "The bookseller is reasoning over the graph…"
         : "Walking the graph from your books…";
+    const reopen = openDialogSelector(main);
     main.className = "sb-main";
     main.innerHTML = `
       ${tabs}
@@ -430,6 +455,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
           ${failure ? `<p class="sb-alert sb-alert--error">${esc(failure)}</p>` : `<p class="t-small t-muted">${seedIds.map((id) => `<em>${esc(bookView(id).title)}</em>`).join(", ")}</p>`}
         </section>
       </div>`;
+    reopenDialog(main, reopen);
   };
   const unsubscribe = pending.algo === "tog"
     ? onTogSteps((id) => {
@@ -442,6 +468,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     : null;
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
+    if (openNotebookDialog(main, t)) return;
     const tab = t.closest<HTMLElement>("[data-tab]")?.dataset.tab;
     if (tab === "tog" && togPartnerId) {
       active = false;
