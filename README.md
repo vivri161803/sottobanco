@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/sottobanco-logo-paper.png" alt="Sottobanco logo" width="360">
+</p>
+
 # Sottobanco
 
 Recent books picked for you. Pixie runs entirely on your device; ToG and LLM explanations are optional and send data only to the service you choose.
