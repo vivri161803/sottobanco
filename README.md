@@ -9,7 +9,15 @@ Sottobanco is a book recommender for books published from 2022 to 2026, built on
 
 Every recommendation comes with the graph paths that justify it. Explanations cite those paths, and a check drops any citation that does not match a real path.
 
-Live demo: <https://vivri161803.github.io/sottobanco/> (Chrome only, see [Browser support](#browser-support)).
+<p align="center">
+  <a href="https://vivri161803.github.io/sottobanco/"><img src="https://img.shields.io/badge/Live%20demo-Open%20Sottobanco-2ea44f?style=for-the-badge" alt="Live demo: open Sottobanco"></a>
+</p>
+
+<p align="center">Chrome only, see <a href="#browser-support">Browser support</a>.</p>
+
+## Why
+
+Recommender systems collect a lot of private information about the people who use them: what they read, what they like, what they skip. AI agents with memory collect even more. Today, though, recommendation and retrieval are much closer than they used to be: a graph, a vector index and a small model are enough to suggest something worth reading. So a recommender with current data can run inside the browser, keep the user's data in the browser's own storage and keep working offline. Sottobanco is built on this idea. After the catalogue is downloaded on first launch, your library, your likes and your history never leave your device. Pixie calls no server at all, and the LLM features can run on localhost with Ollama or a similar service, so no request goes to an outside provider (see [Privacy and local mode](#privacy-and-local-mode)).
 
 ## Storage
 
