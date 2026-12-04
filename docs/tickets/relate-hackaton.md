@@ -1503,7 +1503,7 @@ Accettazione:
   - Parte manuale fatta dall'autore (2026-12-03): app e `eval.html` aperte insieme in Chrome. Valutazione completa con ToG su 34 liste (Recall@10 [IC 95%]): Pixie 0,406 [0,273; 0,549], ToG 0,156 [0,092; 0,226], baseline 0,175 [0,103; 0,257]; hit rate@10: 0,706, 0,559, 0,500; citazioni valide: Pixie 0,582, ToG 0,667; Pixie senza taglio degli hub 0,415. Le 34 liste sono tutte le liste di test, quindi la tabella principale e le righe "all lists" coincidono. La tabella dell'autore è in `demo/eval.md` (non versionato: va nel README con T52).
   - Esito: fatto.
 
-## T51 · Deploy dell'app [in-corso]
+## T51 · Deploy dell'app [attesa-umano]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser); D4; Rischi (isolamento cross-origin); Piano › Fase 5 (deploy, Uscita)
@@ -1519,6 +1519,15 @@ Accettazione:
   Fuori scope: —
   Registro:
   - base: a683a21
+  - caratterizzazione: 3966bd7 — web/src/screens/browserSupportKeep.test.ts
+  - test congelati: e557125 — web/src/app/startRoute.test.ts
+  - esecutore: claude
+  - nota: `web/vite.config.ts` non è cambiato (il `base` viene già da `VITE_BASE`, che il workflow imposta al nome del repo); toccato in più `web/src/app/main.ts`, che ora usa `routeFor` così un browser non supportato vede "unsupported" anche aprendo un link diretto (`#/new`, `#/run/…`).
+  - sha finale (codice): 3218b6b
+  - review: correttezza OK, conformità OK; nessun BLOCCANTE o IMPORTANTE, niente giro di fix.
+  - MINORE: il workflow non lancia i test prima della build (la build fa solo il controllo dei tipi).
+  - Build come in CI (`VITE_BASE=/relate-hackaton/`): `dist` di 81 MB con `data/ol-2022-2026-v1/` e `ort/`, nessun file sopra i 50 MB.
+  - In attesa dell'autore (parte manuale, A1 e A2): il repo locale non ha ancora un remote GitHub. Serve: creare il repo pubblico su GitHub, in Settings › Pages scegliere "GitHub Actions" come sorgente, fare il push e portare il lavoro su `main` (il deploy parte dal push su `main`, oppure a mano da Actions con "Run workflow"). Poi aprire l'indirizzo `https://<utente>.github.io/<nome repo>/` da un profilo Chrome pulito, controllare che il catalogo si importi e che un run di Pixie funzioni, e aprirlo anche da Firefox o Safari per vedere la schermata "Sottobanco needs Chrome".
 
 ## T52 · README del progetto [todo]
 
