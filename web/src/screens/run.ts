@@ -84,7 +84,7 @@ function mountRunSaved(main: HTMLElement, runId: string) {
         bridgeKeys.length ? getBridgeLabels(bridgeKeys) : Promise.resolve(),
       ]);
       if (!current()) return;
-      mountRunResult(main, result, { exists: (key) => existing.has(key), preloaded: true });
+      mountRunResult(main, result, { exists: (key) => existing.has(key), preloaded: true, reopened: true });
     } catch (error) {
       if (!current()) return;
       const message = error instanceof Error ? error.message : String(error);
@@ -163,7 +163,7 @@ function bothTabsHTML(
 function mountRunResult(
   main: HTMLElement,
   result: RunResult,
-  options: { exists?: (key: string) => boolean; preloaded?: boolean } = {},
+  options: { exists?: (key: string) => boolean; preloaded?: boolean; reopened?: boolean } = {},
 ) {
   const fallbackPixie = result.run.algo === "tog" ? getFallbackPixie(result.run.id) : undefined;
   const notice = togFallbackNotice(result, fallbackPixie);
@@ -260,15 +260,19 @@ function mountRunResult(
   const techHTML = () => {
     const trace = result.trace;
     const steps = trace.kind === "pixie"
-      ? `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}`
+      ? options.reopened
+        ? "—"
+        : `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}`
       : String(trace.steps.length);
     const params = Object.entries(result.run.params).map(([k, v]) => `${k}=${v}`).join(" ");
     const llmCalls = `${result.run.llm.calls} ${result.run.llm.calls === 1 ? "call" : "calls"}`;
-    const llmText = result.run.algo === "tog"
-      ? `${llmCalls}${result.run.llm.model ? ` · ${result.run.llm.model}` : ""}`
-      : result.run.llm.used
-        ? `${llmCalls} · notes only`
-        : "none";
+    const llmText = options.reopened
+      ? "—"
+      : result.run.algo === "tog"
+        ? `${llmCalls}${result.run.llm.model ? ` · ${result.run.llm.model}` : ""}`
+        : result.run.llm.used
+          ? `${llmCalls} · notes only`
+          : "none";
     const rows: [string, string][] = [["algo", result.run.algo], ["params", params], ["steps", steps], ["duration", `${Math.round(result.run.duration_ms)} ms`], ["LLM", llmText], ["catalogue", result.run.graph_version]];
     return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
   };
@@ -292,7 +296,9 @@ function mountRunResult(
       : "";
     const belowGraph = runNotebookHTML(result.run.algo, togViews, labelOf, { memory: getTogMemory(result.run.id) });
     const listMeta = shown.run.algo === "tog"
-      ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
+      ? options.reopened
+        ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s`
+        : `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
       : `Pixie · ${formatNum(shown.run.duration_ms / 1000)} s · on this device`;
     const colophon = result.run.llm.used || isTog
       ? `Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`

@@ -112,7 +112,7 @@ const READ_HISTORY_SEEDS =
 const READ_HISTORY_LIKES =
   "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: 'like'}]-(:User) RETURN sid, count(f) AS liked";
 const READ_RUN =
-  "MATCH (r:Run {id: $runId}) OPTIONAL MATCH (s:Session)-[:RAN]->(r) RETURN r.id AS id, r.algo AS algo, r.graph_version AS graph_version, r.params AS params, r.at AS at, r.duration_ms AS duration_ms, r.llm_calls AS llm_calls, s.id AS sid";
+  "MATCH (r:Run {id: $runId}) OPTIONAL MATCH (s:Session)-[:RAN]->(r) RETURN r.id AS id, r.algo AS algo, r.graph_version AS graph_version, r.params AS params, r.at AS at, r.duration_ms AS duration_ms, s.id AS sid";
 const READ_RUN_SEEDS =
   "MATCH (s:Session {id: $sid})-[sb:SEEDED_BY]->(w:Work) RETURN w.key AS id, w.title AS title, sb.rank AS rank, sb.w AS w ORDER BY rank";
 const READ_RUN_RECS =
@@ -470,7 +470,7 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
           llm: {
             used: recommendations.some((r) => r.explanation.source === "llm"),
             model: null,
-            calls: finiteNumber(runRow.llm_calls) ?? 0,
+            calls: 0,
           },
         },
         profile: {
