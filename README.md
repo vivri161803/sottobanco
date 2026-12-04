@@ -23,6 +23,28 @@ Every recommendation comes with the graph paths that justify it. Explanations ci
 
 Recommender systems collect a lot of private information about the people who use them: what they read, what they like, what they skip. AI agents with memory collect even more. Today, though, recommendation and retrieval are much closer than they used to be: a graph, a vector index and a small model are enough to suggest something worth reading. So a recommender with current data can run inside the browser, keep the user's data in the browser's own storage and keep working offline. Sottobanco is built on this idea. After the catalogue is downloaded on first launch, your library, your likes and your history never leave your device. Pixie calls no server at all, and the LLM features can run on localhost with Ollama or a similar service, so no request goes to an outside provider (see [Privacy and local mode](#privacy-and-local-mode)).
 
+## Try it
+
+**1. In the browser.** Open the [live demo](https://vivri161803.github.io/sottobanco/) in Chrome on a desktop. The first launch imports the catalogue into Relate in a few seconds. Pick three books you like, or describe your taste in a sentence, and run Pixie: it needs no account and no API key. To try ToG and the LLM explanations, add an [OpenRouter](https://openrouter.ai) key or a local [Ollama](#privacy-and-local-mode) endpoint in Settings.
+
+**2. On your machine.** With Node.js 22 and Chrome:
+
+```sh
+git clone https://github.com/vivri161803/sottobanco.git
+cd sottobanco/web && npm ci
+npm run dev       # then open http://localhost:5173/relate-hackaton/ in Chrome
+```
+
+**3. Inspect the Relate store.** `data/ol-2022-2026-v1.rl.gz` is a native Relate database with the catalogue and 8 recorded demo sessions. Unzip it and query it with the Python client:
+
+```sh
+gunzip -k data/ol-2022-2026-v1.rl.gz
+pip install relate-db==1.3.0
+python -c 'import relate; c = relate.connect("data/ol-2022-2026-v1.rl"); print(c.execute("MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY n DESC").fetchall())'
+```
+
+More queries to explore it are in [Exploring the demo store](#exploring-the-demo-store).
+
 ## Storage
 
 Everything the app knows lives in one Relate database inside the browser: the store `opfs://books`, kept in OPFS (the Origin Private File System). Only one dedicated web worker opens the store. The main thread and the algorithm worker reach it through that worker, and every read and write is a Cypher statement.
@@ -120,12 +142,61 @@ uv run python -m olbuild.cli rl --snapshot ../web/public/data/ol-2022-2026-v1/sn
 - `web/public/data/ol-2022-2026-v1/snapshot.json.gz`: the demo graph that the browser imports.
 - `web/public/data/ol-2022-2026-v1/eval.json.gz` and `eval-unpruned.json.gz`: the evaluation graphs, without the test lists, with and without the hub cut. Only `eval.html` reads them.
 - `web/public/data/ol-2022-2026-v1/test_lists.json` and `stats.json`: the held-out lists and the build statistics.
-- `data/ol-2022-2026-v1.rl.gz`: a native Relate database with the demo graph and 8 recorded demo sessions (8 Pixie runs, 5 ToG runs, 809 `EVIDENCE` links, 6 feedbacks), so the sessions can be inspected outside the browser. The browser build of Relate cannot open `.rl` files, so this file is written by the build with the Python client `relate-db`. To inspect it, unzip it and open it with `relate-db` (`relate.connect("ol-2022-2026-v1.rl")`) or the Relate CLI (`relate query --database ol-2022-2026-v1.rl < query.cypher`). For example:
+- `data/ol-2022-2026-v1.rl.gz`: a native Relate database with the demo graph and 8 recorded demo sessions (8 Pixie runs, 5 ToG runs, 809 `EVIDENCE` links, 6 feedbacks), so the sessions can be inspected outside the browser. The browser build of Relate cannot open `.rl` files, so this file is written by the build with the Python client `relate-db`. To inspect it, unzip it and open it with `relate-db` (`relate.connect("ol-2022-2026-v1.rl")`) or the Relate CLI (`relate query --database ol-2022-2026-v1.rl < query.cypher`).
+
+### Exploring the demo store
+
+Each query below runs on the unzipped `data/ol-2022-2026-v1.rl`; all of them were checked against the file in the repo. With the Python client, pass a query to `conn.execute(...).fetchall()`.
+
+The demo sessions, with the time each algorithm took (Pixie runs in tens of milliseconds, ToG in seconds):
 
 ```cypher
-MATCH (:Session)-[:RAN]->(r:Run)-[:PRODUCED]->(rec:Rec)-[e:EVIDENCE]->(n)
-RETURN r.algo, rec.title, e.path, e.order, n.key
-ORDER BY r.id, rec.rank, e.path, e.order
+MATCH (:User)-[:HAD]->(s:Session)-[:RAN]->(r:Run)
+RETURN s.at, s.mode, s.query, r.algo, r.duration_ms
+ORDER BY s.at, r.algo
+```
+
+The graph paths behind each top Pixie recommendation, node by node:
+
+```cypher
+MATCH (r:Run {algo: 'pixie'})-[:PRODUCED]->(rec:Rec {rank: 1})-[e:EVIDENCE]->(n)
+RETURN r.id, rec.title, e.path, e.order, labels(n)[0] AS kind, coalesce(n.title, n.label) AS node
+ORDER BY r.id, e.path, e.order
+```
+
+Books that Pixie and ToG both recommended in the same session:
+
+```cypher
+MATCH (s:Session)-[:RAN]->(r:Run)-[:PRODUCED]->(:Rec)-[:OF]->(w:Work)
+WITH s, w, collect(DISTINCT r.algo) AS algos
+WHERE size(algos) = 2
+RETURN s.at AS session, w.title
+ORDER BY session
+```
+
+The Cypher queries ToG wrote at each hop:
+
+```cypher
+MATCH (r:Run {algo: 'tog'})-[st:STEP]->(step:Step)
+RETURN r.id, st.i AS hop, step.cypher, step.chosen, step.pruned
+ORDER BY r.id, hop
+```
+
+Your likes and dislikes, and which algorithm produced the book:
+
+```cypher
+MATCH (:User)-[f:FEEDBACK]->(rec:Rec)<-[:PRODUCED]-(r:Run)
+RETURN rec.title, r.algo, f.value
+ORDER BY f.at
+```
+
+The catalogue itself: books that share an author, subject or list with *Fourth Wing*:
+
+```cypher
+MATCH (a:Work)-[e1]->(b)<-[e2]-(c:Work)
+WHERE a.title STARTS WITH 'Fourth Wing' AND c <> a
+RETURN type(e1) AS via, coalesce(b.label, b.key) AS shared, c.title AS other
+LIMIT 20
 ```
 
 ## Browser support
