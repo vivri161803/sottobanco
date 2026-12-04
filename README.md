@@ -15,6 +15,7 @@ Every recommendation comes with the graph paths that justify it. Explanations ci
 
 <p align="center">
   <a href="https://vivri161803.github.io/sottobanco/"><img src="https://img.shields.io/badge/Live%20demo-Open%20Sottobanco-2ea44f?style=for-the-badge" alt="Live demo: open Sottobanco"></a>
+  <a href="https://youtu.be/yN-mhc63Yyk"><img src="https://img.shields.io/badge/Video-Watch%20the%20demo-c4302b?style=for-the-badge&logo=youtube&logoColor=white" alt="Video: watch the demo on YouTube"></a>
 </p>
 
 <p align="center">Chrome only, see <a href="#browser-support">Browser support</a>.</p>
@@ -46,6 +47,15 @@ python -c 'import relate; c = relate.connect("data/ol-2022-2026-v1.rl"); print(c
 ```
 
 More queries to explore it are in [Exploring the demo store](#exploring-the-demo-store).
+
+## How it uses Relate
+
+**Mode: directory**, with a single-file copy for inspection.
+
+- **Directory, in the app.** The app opens one durable store, `opfs://books`, with [`@relate/relate-wasm`](https://www.npmjs.com/package/@relate/relate-wasm) in a dedicated web worker (`web/src/workers/relate.worker.ts`). Relate keeps it as a directory in Chrome's Origin Private File System. It holds the catalogue graph and your own subgraph: library, sessions, runs, recommendations with their evidence paths, likes, and ToG's steps. Pixie, ToG, the search, the comparison and the ToG memory all read and write it with Cypher.
+- **Single file, in the repo.** `data/ol-2022-2026-v1.rl.gz` is the same graph with 8 recorded demo sessions, written as a native `.rl` file by the build with `relate-db`.
+
+**Why.** Sottobanco runs entirely in the browser and keeps your reading history on your device, so it needs a store that survives reloads without a server. An in-memory database would lose your history at every reload. The OPFS directory store is the durable option that Relate WASM offers. A browser store cannot be copied out of Chrome, so the repo also ships the `.rl` file: judges can open the graph and the demo sessions with the Python client without running the app.
 
 ## Storage
 
