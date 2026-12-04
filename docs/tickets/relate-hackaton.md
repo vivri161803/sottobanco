@@ -1532,7 +1532,7 @@ Accettazione:
   - Parte manuale fatta dall'autore (2026-12-04): da un profilo Chrome pulito l'app importa il catalogo e un run di Pixie funziona; da un browser diverso da Chrome compare la schermata "unsupported".
   - Esito: fatto.
 
-## T52 · README del progetto [in-corso]
+## T52 · README del progetto [fatto]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser, Lingua); Architettura (privacy, Ollama); Similarità tra grafi (lavoro futuro); Considerati e scartati; D9 (misure), D17, D19, D25; Piano › Fase 5 (README)
@@ -1548,6 +1548,12 @@ Accettazione:
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
   Registro:
   - base: fbdbf71
+  - test congelati: 110958d — build/tests/test_readme.py
+  - esecutore: claude
+  - sha finale: 75d713b
+  - review: correttezza OK, conformità OK; nessun BLOCCANTE o IMPORTANTE, niente giro di fix.
+  - MINORE: i tempi di un run Pixie (49 ms e 84 ms) sono misurati in Node, e il README non lo dice; "Getting started" cita solo il `VITE_BASE` di default `/relate-hackaton/`, mentre il workflow pubblica sotto `/sottobanco/`; "Your query never leaves the device" vale per la scelta dei seed, ma con ToG il testo va nel prompt (la tabella sopra lo dice); "After the first launch … the search … work offline" vale per la ricerca per gusto solo dopo il primo download del modello.
+  - Esito: fatto.
 
 ## T53 · Via WebLLM dal progetto [fatto]
 
