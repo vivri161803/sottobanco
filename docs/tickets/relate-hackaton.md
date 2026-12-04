@@ -1956,7 +1956,7 @@ Accettazione:
   - Da guardare a mano: il diagramma Mermaid su GitHub (nessun renderer Mermaid in locale).
   - Decisione dell'autore (2026-12-04) sul MINORE (1): attenuare la frase. README aggiornato: "in this sample ToG's citations are valid more often than Pixie's, though the two intervals overlap"; test di T68 verdi.
 
-## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [in-corso]
+## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [fatto]
 
 Tipo: fetta verticale
 Fonte: D45; D40 (libri suggeriti all'onboarding); Memoria delle sessioni (punto 1, onboarding); richiesta dell'autore del 4 dicembre (filtri per lingua e genere, lista da scorrere)
@@ -1981,6 +1981,9 @@ Accettazione:
   - D19 accettata dall'autore (2026-12-04): corretta la riga del test ("DE" e "IT" al posto di "EN"). Test congelati ora: 6a6e819 — `web/src/core/suggestions.catalogue.test.ts`.
   - riapplicato `T69-r1.patch` (lavoro di Antigravity, tentativo 1); verifica: solo file di produzione e CSS (`suggestions.ts`, nuovo `screens/catalogueBrowser.ts`, `onboarding.ts`, `styles/app.css`), test congelati intatti, nessun commento, suite verde (765 vitest, build, 210 pytest).
   - esecutore: agy (tentativi 1)
+  - feat: b7c8142. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) se "Show more" fallisce, l'avviso prende il posto della lista già vista e non c'è un pulsante per riprovare (si riprova cambiando un filtro); (2) dopo un clic su un filtro, finché la query non risponde, la riga del conteggio mostra per un attimo i filtri nuovi con il totale vecchio; (3) l'offset di "Show more" conta i libri caricati, non le chiavi chieste (diverso solo se `getBooks` perdesse un libro); (4) `SUGGESTED_BOOKS`, `topConnectedWorks` e `visibleSuggestions` restano solo per i test di T56; (5) il collegamento dei clic nell'onboarding non ha test con DOM.
+  - Da guardare a mano in Chrome: filtri, "Show more", "Clear filters", "Added" e "Next" con tre libri, anche offline dopo il primo avvio.
 
 ## T70 · Ricerca con i filtri e preferenze precompilate   [todo]
 
