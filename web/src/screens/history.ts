@@ -25,6 +25,18 @@ function algoHTML(algos: HistorySession["algos"]): string {
   return `${hasPixie ? `<span class="sb-icon sb-icon--pixie"></span>` : ""}${hasTog ? `<span class="sb-icon sb-icon--tog"></span>` : ""}${label}`;
 }
 
+function runsHTML(session: HistorySession): string {
+  const runs = session.runs;
+  if (!runs || !runs.length) return algoHTML(session.algos);
+  return runs
+    .map((run) => {
+      const icon = run.algo === "tog" ? "sb-icon--tog" : "sb-icon--pixie";
+      const label = run.algo === "tog" ? "ToG" : "Pixie";
+      return `<a class="g-inline" href="#/run/${esc(encodeURIComponent(run.id))}"><span class="sb-icon ${icon}"></span>${label}</a>`;
+    })
+    .join(" ");
+}
+
 function seedChipsHTML(
   seeds: HistorySession["seeds"],
   titleOf: (workKey: string) => string,
@@ -64,7 +76,7 @@ export function historyHTML(
             return `<li><div class="sb-hist__row">
               <span class="sb-hist__date"><span class="serif" style="font-size:1.375rem;font-weight:500">${esc(day)}</span><span class="t-micro t-faint">${esc(time)}</span></span>
               <span class="sb-hist__what"><span class="sc t-faint">${mode}</span>${query ? `<span class="serif" style="font-style:italic;font-size:1.1875rem">“${esc(query)}”</span>` : ""}<span class="sb-seed-chips">${seedChipsHTML(s.seeds, titleOf, genreOf)}</span></span>
-              <span class="g-inline t-small">${algoHTML(s.algos)}</span>
+              <span class="g-inline t-small">${runsHTML(s)}</span>
               <span class="g-inline t-small t-muted"><span class="sb-icon sb-icon--16 sb-icon--add-book"></span>${s.liked} liked</span>
             </div></li>`;
           })

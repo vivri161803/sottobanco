@@ -1,4 +1,5 @@
-import type { ToGStep } from "../types";
+import type { RunResult, ToGStep } from "../types";
+import { bridgeType } from "./snapshot";
 
 export type TogStepView = ToGStep & {
   frontier: string[];
@@ -91,4 +92,16 @@ export function createTogSteps(): TogStepsTracker {
       return list;
     },
   };
+}
+
+export function savedStepViews(result: RunResult): TogStepView[] {
+  if (result.trace.kind !== "tog") return [];
+  let prevFrontier = result.profile.seeds.map((s) => s.id);
+  return result.trace.steps.map((st) => {
+    const bridges = st.chosen.filter((k) => bridgeType(k) !== null);
+    const books = st.chosen.filter((k) => !bridgeType(k));
+    const view: TogStepView = { ...st, frontier: prevFrontier, bridges, books };
+    if (books.length > 0) prevFrontier = books;
+    return view;
+  });
 }

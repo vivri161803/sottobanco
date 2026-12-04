@@ -105,5 +105,5 @@ export function runNotebookHTML(
   options: { activeStep?: number; memory?: string },
 ): string {
   if (algo !== "tog") return "";
-  return togNotebookHTML(steps, label, options.activeStep, options.memory ?? "");
+  return togNotebookHTML(steps, label, options.activeStep, options.memory);
 }
