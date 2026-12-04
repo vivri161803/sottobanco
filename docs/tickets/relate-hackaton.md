@@ -1764,7 +1764,7 @@ Accettazione:
   - MINORE: avviso e pulsanti in `run.ts` senza test di rendering (niente DOM); con un ToG vuoto e il Pixie di ripiego mostrato, conta solo il salvataggio del Pixie: se fallisce solo la scrittura del ToG vuoto (che non ha consigli da giudicare) l'avviso non compare, ma quel run manca nello storico.
   - Esito: fatto.
 
-## T62 · Memoria del libraio e taccuino di ToG più compatto [todo]
+## T62 · Memoria del libraio e taccuino di ToG più compatto [in-corso]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (A cosa serve › Memoria dell'agente); Fondamenta comuni › Visualizzazione (pannello dei passi di ToG); D22; decisione dell'autore del 4 dicembre
@@ -1781,7 +1781,8 @@ Accettazione:
 - T62-A5 — Dato il pulsante di un passo, quando l'utente lo preme, allora si apre una finestra con il resto del passo: frontiera, ponti scelti, elementi messi da parte e query Cypher eseguite; la finestra si chiude con un pulsante e con Esc.
 - T62-A6 — Dato un run Pixie, quando si apre la schermata, allora il riquadro della memoria non c'è.
   Fuori scope: mostrare la memoria dei run riaperti dopo un ricaricamento (la pagina del run è vuota, T48); cambiare come si costruisce il riassunto (T47) o come ToG lo usa.
-  Registro: —
+  Registro:
+  - base: 477ef7f
 
 ---
 
