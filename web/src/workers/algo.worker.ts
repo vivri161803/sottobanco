@@ -66,7 +66,8 @@ const handlers: Record<string, (payload: never) => Promise<unknown>> = {
   },
   encode: async ({ text }: { text: string }) => {
     const { encodeQuery } = await import("../core/encoder");
-    return { vector: Array.from(await encodeQuery(text)) };
+    const onProgress = (progress: { loaded: number; total: number }) => self.postMessage({ type: "encoderProgress", payload: progress });
+    return { vector: Array.from(await encodeQuery(text, onProgress)) };
   },
   tasteSeeds: async ({ vector, candidates, count }: { vector: number[]; candidates: string[] | null; count: number }) => {
     const { data } = await ensureData();
