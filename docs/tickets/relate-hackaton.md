@@ -1764,7 +1764,7 @@ Accettazione:
   - MINORE: avviso e pulsanti in `run.ts` senza test di rendering (niente DOM); con un ToG vuoto e il Pixie di ripiego mostrato, conta solo il salvataggio del Pixie: se fallisce solo la scrittura del ToG vuoto (che non ha consigli da giudicare) l'avviso non compare, ma quel run manca nello storico.
   - Esito: fatto.
 
-## T62 · Memoria del libraio e taccuino di ToG più compatto [in-corso]
+## T62 · Memoria del libraio e taccuino di ToG più compatto [fatto]
 
 Tipo: fetta verticale
 Fonte: Memoria delle sessioni (A cosa serve › Memoria dell'agente); Fondamenta comuni › Visualizzazione (pannello dei passi di ToG); D22; decisione dell'autore del 4 dicembre
@@ -1783,6 +1783,14 @@ Accettazione:
   Fuori scope: mostrare la memoria dei run riaperti dopo un ricaricamento (la pagina del run è vuota, T48); cambiare come si costruisce il riassunto (T47) o come ToG lo usa.
   Registro:
   - base: 477ef7f
+  - caratterizzazione: ef94751 — web/src/screens/togNotebookKeep.test.ts
+  - test congelati: 5cf59a4 — web/src/screens/togNotebookMemory.test.ts
+  - esecutore: claude
+  - sha finale (codice): 4c3a605
+  - review: correttezza OK, conformità OK; nessun BLOCCANTE o IMPORTANTE, niente giro di fix.
+  - MINORE: la memoria dei run ToG resta in una mappa per tutta la sessione; `activeStep` e `sb-step--active` ora evidenziano sempre l'ultimo passo (il passo non si apre più cliccandolo); mentre la memoria si sta ancora leggendo, o per un run ToG senza memoria registrata, il riquadro dice per un attimo "doesn't remember anything yet"; quando arriva un nuovo passo con una finestra aperta, la finestra si ridisegna e torna in cima; il passaggio della memoria nel controller (`getTogMemory`) non ha test automatici.
+  - Da guardare a mano in Chrome: le finestre dei passi e dell'info si aprono con i pulsanti e si chiudono con "Close" ed Esc.
+  - Esito: fatto.
 
 ---
 
