@@ -1930,7 +1930,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) il controllo di sola lettura è una lista di parole: non conosce altre istruzioni di scrittura che Relate potesse avere (CALL di procedure, LOAD, ALTER); una protezione vera richiederebbe una connessione in sola lettura nel worker; (2) rifiuta per errore query di lettura con proprietà o alias chiamati `set`, `remove` e simili; (3) aggiornato il commento esistente con l'elenco delle rotte in `main.ts`.
   - Da guardare a mano in Chrome: voce "Explore the graph" nel menu, esempi, Ctrl/Cmd+Enter, tabella con le sessioni demo caricate.
 
-## T68 · README: diagramma del grafo e risultato di ToG   [todo]
+## T68 · README: diagramma del grafo e risultato di ToG   [in-corso]
 
 Tipo: fetta verticale
 Fonte: Valutazione; README (T52); decisione dell'autore del 4 dicembre (requisito "what connects to what")
@@ -1944,7 +1944,11 @@ Accettazione:
 - T68-A2 — Dato "Evaluation", quando lo si legge, allora spiega perché ToG non supera la baseline (2 salti con 3 cammini: vede meno candidati di Pixie) e che le sue citazioni sono valide più spesso, senza numeri diversi da quelli della tabella.
 - T68-A3 — Dato "Try it", quando lo si legge, allora cita "Load demo sessions" per vedere ToG senza chiave, "Import my data" e "Explore the graph", con i nomi che compaiono nell'app.
   Fuori scope: la storia su Devpost e il video (attività dell'autore, Q2).
-  Registro: —
+  Registro:
+  - base: f4bfebc
+  - caratterizzazione: nessun test nuovo; le parti del README da non cambiare sono già fissate da `build/tests/test_readme.py` e dal confronto delle query di esempio in `web/src/app/explore.test.ts`.
+  - test congelati: 6044053 — `build/tests/test_readme_t68.py`
+  - esecutore: claude
 
 ## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [todo]
 

@@ -27,6 +27,8 @@ Recommender systems collect a lot of private information about the people who us
 
 **1. In the browser.** Open the [live demo](https://vivri161803.github.io/sottobanco/) in Chrome on a desktop. The first launch imports the catalogue into Relate in a few seconds. Pick three books you like, or describe your taste in a sentence, and run Pixie: it needs no account and no API key. To try ToG and the LLM explanations, add an [OpenRouter](https://openrouter.ai) key or a local [Ollama](#privacy-and-local-mode) endpoint in Settings.
 
+Without a key you can still see ToG at work: in History, or in your Profile, press **Load demo sessions** to load 8 sessions recorded by the authors, 5 of them with a ToG run. Open a run to replay its recommendations, its graph paths and the bookseller's notebook with each hop. **Import my data** in the Profile brings in a file saved with "Export my data", from this or another computer. **Explore the graph**, in the menu, runs read-only Cypher queries on the Relate store in your browser, with the queries of [Exploring the demo store](#exploring-the-demo-store) ready to try.
+
 **2. On your machine.** With Node.js 22 and Chrome:
 
 ```sh
@@ -83,7 +85,31 @@ How the catalogue is built (offline, in Python):
 2. **Derived attributes.** Languages from the editions; one of 12 genres mapped from the subjects; a 50-topic LDA model, used only for pruning; a sentence embedding of title and description (`intfloat/multilingual-e5-small`), normalized and quantized to int8.
 3. **Pruning, as in the Pixie paper.** B nodes with a single book are dropped. Then the 10% of subjects and lists with the highest topic entropy are cut (authors are never cut), and the leftovers are cleaned again.
 
-The user subgraph sits next to the catalogue, in the same store:
+The user subgraph sits next to the catalogue, in the same store. How the two connect:
+
+```mermaid
+graph LR
+  subgraph Catalogue
+    Work -- WRITTEN_BY --> Author
+    Work -- HAS_SUBJECT --> Subject
+    Work -- IN_LIST --> List
+  end
+  subgraph Your data
+    User -- CANDIDATE --> Work
+    User -- HAD --> Session
+    Session -- SEEDED_BY --> Work
+    Session -- RAN --> Run
+    Run -- PRODUCED --> Rec
+    Rec -- OF --> Work
+    Rec -- EVIDENCE --> Author
+    Rec -- EVIDENCE --> Subject
+    Rec -- EVIDENCE --> List
+    Run -- STEP --> Step
+    User -- FEEDBACK --> Rec
+  end
+```
+
+`EVIDENCE` also points to the `Work` nodes on a path. With their properties:
 
 ```
 (:User)-[:CANDIDATE {source, at}]->(:Work)
@@ -269,6 +295,8 @@ Results on all 34 test lists, with 95% confidence intervals:
 - ToG and the baseline are within each other's intervals, so the table does not show an advantage for either.
 - With and without the hub cut, Pixie scores about the same: here the pruning of the paper neither helps nor hurts.
 - With 34 lists the intervals are wide. Only differences outside them should be read as real.
+
+Why ToG does not beat the baseline: it explores 2 hops (seed → author, subject or list → book, twice) and keeps a beam of 3 paths at each hop, so it sees far fewer candidates than Pixie, whose random walks spread over a much wider part of the graph from the same seeds. When the targets sit outside those few paths, ToG cannot find them. Its strength is elsewhere: ToG's citations are valid more often than Pixie's, likely because the LLM explains paths it picked itself, hop by hop.
 
 ## Future work
 
