@@ -2009,6 +2009,11 @@ Accettazione:
   - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO
   - verifica: HEAD invariato, solo `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts`; `labels.ts` non è servito; test congelati intatti, nessun commento, suite verde. La ricerca ora mostra fino a 8 risultati (prima 5), come chiede T70-A1.
   - esecutore: agy (tentativi 1)
+  - feat: 6c7987a
+  - Review: correttezza OK; conformità DA SISTEMARE: 1 IMPORTANTE (la logica dei passi 2 e 3 che decide se precompilare, con i segni "già scelto", sta nella schermata e nessun test la copre, quindi T70-A4 non è davvero verificato), 3 MINORE. Giro di fix affidato ad Antigravity (estrarre una funzione pura); il test della funzione lo scrive Claude.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO; verifica superata (solo `suggestions.ts` e `onboarding.ts`: nuova funzione pura `navigatePreferences`, usata dalla schermata; suite verde, test congelati intatti). Claude ha aggiunto il test non congelato `web/src/core/suggestions.navigate.test.ts` (percorso passo 2 → passo 1 → filtri cambiati → passo 2, A3 e A4).
+  - file toccati in tutto da T70: `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts` (`labels.ts` non è servito).
 
 ---
 

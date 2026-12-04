@@ -32,6 +32,13 @@ export interface ChosenPreferences {
   genres: string[];
 }
 
+export interface OnboardingPreferences {
+  languages: string[];
+  genres: string[];
+  languagesChosen: boolean;
+  genresChosen: boolean;
+}
+
 const TOP_CONNECTED_WORKS =
   "MATCH (w:Work) OPTIONAL MATCH (w)-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->() RETURN w.key AS key, count(r) AS degree ORDER BY degree DESC, key ASC LIMIT $limit";
 
@@ -155,4 +162,26 @@ export function prefilledPreferences(
     languages: chosen.languages.length ? [...chosen.languages] : [...filters.languages],
     genres: chosen.genres.length ? [...chosen.genres] : [...filters.genres],
   };
+}
+
+export function navigatePreferences(
+  from: number,
+  to: number,
+  filters: CatalogueFilters,
+  current: OnboardingPreferences,
+  initial: { languages: string[]; genres: string[] },
+): OnboardingPreferences {
+  const languagesChosen = current.languagesChosen || (to > from && from === 2);
+  const genresChosen = current.genresChosen || (to > from && from === 3);
+  let languages = [...current.languages];
+  let genres = [...current.genres];
+  if (to === 2 && !languagesChosen) {
+    const prefilled = prefilledPreferences(filters, { languages: [], genres }).languages;
+    languages = prefilled.length ? prefilled : [...initial.languages];
+  }
+  if (to === 3 && !genresChosen) {
+    const prefilled = prefilledPreferences(filters, { languages, genres: [] }).genres;
+    genres = prefilled.length ? prefilled : [...initial.genres];
+  }
+  return { languages, genres, languagesChosen, genresChosen };
 }

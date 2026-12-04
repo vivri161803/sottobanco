@@ -7,7 +7,7 @@ import { relateClient } from "../core/relateClient";
 import {
   browseCatalogue,
   canContinue,
-  prefilledPreferences,
+  navigatePreferences,
   searchCatalogue,
   toggleFilter,
   type CatalogueFilters,
@@ -153,18 +153,19 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const t = e.target as HTMLElement;
     const nav = t.closest<HTMLElement>("[data-nav]")?.dataset.nav;
     if (nav) {
-      const delta = Number(nav);
-      if (delta > 0 && step === 2) languagesChosen = true;
-      if (delta > 0 && step === 3) genresChosen = true;
-      step += delta;
-      if (step === 2 && !languagesChosen) {
-        const prefilled = prefilledPreferences(filters, { languages: [], genres: state.genres }).languages;
-        state.languages = prefilled.length ? prefilled : [...initialLanguages];
-      }
-      if (step === 3 && !genresChosen) {
-        const prefilled = prefilledPreferences(filters, { languages: state.languages, genres: [] }).genres as GenreId[];
-        state.genres = prefilled.length ? prefilled : [...initialGenres];
-      }
+      const nextStep = step + Number(nav);
+      const next = navigatePreferences(
+        step,
+        nextStep,
+        filters,
+        { languages: state.languages, genres: state.genres, languagesChosen, genresChosen },
+        { languages: initialLanguages, genres: initialGenres },
+      );
+      state.languages = next.languages;
+      state.genres = next.genres as GenreId[];
+      languagesChosen = next.languagesChosen;
+      genresChosen = next.genresChosen;
+      step = nextStep;
       return render();
     }
     const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick; if (pick) { picked = picked.includes(pick) ? picked.filter((x) => x !== pick) : [...picked, pick]; return render(); }
