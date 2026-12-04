@@ -153,6 +153,12 @@
 .sb-steps span { height: 3px; background: var(--skeleton); }
 .sb-steps span.on { background: var(--accent); }
 .sb-pool--boxed { border: 1px solid var(--rule); background: var(--paper-raised); border-radius: var(--radius); padding: 0 12px; }
+.sb-cat-filters { display: flex; flex-direction: column; gap: var(--s-3); }
+.sb-cat-filters__group { display: flex; flex-direction: column; gap: 6px; }
+.sb-cat-book { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sb-cat-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sb-cat-langs { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sb-cat-more { display: flex; justify-content: center; }
 
 /* ---------- Shared controls ---------- */
 .sb-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-raised); }

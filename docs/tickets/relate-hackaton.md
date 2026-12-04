@@ -1953,7 +1953,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) la frase "ToG's citations are valid more often than Pixie's" (0.667 contro 0.582) è chiesta da T68-A2, ma gli intervalli al 95% si sovrappongono e la stessa sezione dice di leggere come reali solo le differenze fuori dagli intervalli: conviene aggiungere "in this sample, though the intervals overlap"; (2) in History "Load demo sessions" compare solo a storico vuoto (nel Profilo sempre); (3) il README scrive "Export my data", il pulsante è "Export my data (JSON)".
   - Da guardare a mano: il diagramma Mermaid su GitHub (nessun renderer Mermaid in locale).
 
-## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [attesa-umano]
+## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [in-corso]
 
 Tipo: fetta verticale
 Fonte: D45; D40 (libri suggeriti all'onboarding); Memoria delle sessioni (punto 1, onboarding); richiesta dell'autore del 4 dicembre (filtri per lingua e genere, lista da scorrere)
@@ -1975,6 +1975,9 @@ Accettazione:
   - test congelati: c96ca10 — `web/src/core/suggestions.catalogue.test.ts`
   - agy: tentativo 1 avviato
   - agy: conversation c7505caa-616c-49bf-8d4e-87676cbf3cf2, status SUCCESS, esito DEVIAZIONE (fondata, vedi D19 in Deviazioni): 23 test su 24 verdi, l'unico rosso è un errore del test congelato. Lavoro salvato in `.egm/relate-hackaton/agy/T69-r1.patch`, working tree riportato a HEAD.
+  - D19 accettata dall'autore (2026-12-04): corretta la riga del test ("DE" e "IT" al posto di "EN"). Test congelati ora: 6a6e819 — `web/src/core/suggestions.catalogue.test.ts`.
+  - riapplicato `T69-r1.patch` (lavoro di Antigravity, tentativo 1); verifica: solo file di produzione e CSS (`suggestions.ts`, nuovo `screens/catalogueBrowser.ts`, `onboarding.ts`, `styles/app.css`), test congelati intatti, nessun commento, suite verde (765 vitest, build, 210 pytest).
+  - esecutore: agy (tentativi 1)
 
 ## T70 · Ricerca con i filtri e preferenze precompilate   [todo]
 
@@ -2254,8 +2257,9 @@ Proposta: cancellare i tre file che provano solo WebLLM; togliere le righe con `
 Impatto: solo T53. Il design doc non cambia.
 Decisione (autore, 2026-12-03): accettata la proposta ("easier is better" per i test): cancellati i tre file che provano solo WebLLM, tolte le righe con `webllm` dagli altri tre, id attesi in `settingsProviders.test.ts` aggiornati. Il design doc non cambia.
 
-### D19 · T69 · Un test congelato si aspetta "EN" per libri che non sono in inglese   [aperta]
+### D19 · T69 · Un test congelato si aspetta "EN" per libri che non sono in inglese   [accettata]
 Il design dice: D45, ogni riga della lista mostra la sigla della lingua del libro (T69-A1).
 La realtà: il test "T69-A1 la riga mostra copertina, titolo, autore, anno e sigla lingua" (`web/src/core/suggestions.catalogue.test.ts`, riga 112) prende i primi due libri del catalogo di prova, OL10W (tedesco) e OL5W (italiano), e controlla che la pagina contenga "EN". L'app mostra giustamente "DE" e "IT", quindi il test non può passare senza mostrare una sigla falsa. Gli altri 23 test di T69 passano con il codice di Antigravity.
 Proposta: correggere solo quella riga del test, controllando "DE" e "IT" (le sigle vere dei due libri), poi riapplicare il lavoro salvato, verificarlo e passare alla review.
 Impatto: T69 (in attesa) e T70, che dipende da T69.
+Decisione (autore, 2026-12-04): accettata la proposta (opzione A). Il design doc non cambia.

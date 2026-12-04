@@ -4,7 +4,8 @@ import type { LlmSettings } from "../core/llm";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { relateClient } from "../core/relateClient";
-import { canContinue, topConnectedWorks, visibleSuggestions } from "../core/suggestions";
+import { browseCatalogue, canContinue, toggleFilter, type CatalogueFilters } from "../core/suggestions";
+import { catalogueFiltersHTML, catalogueSectionHTML } from "./catalogueBrowser";
 import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
@@ -49,11 +50,16 @@ export function buildOnboardingLlmSettings(provider: Provider, fields: Onboardin
 }
 
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
+  const PAGE_SIZE = 20;
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
   let query = "";
   let picked = [...state.library];
   let results: BookView[] = [];
-  let suggested: string[] = [];
+  let filters: CatalogueFilters = { languages: [], genres: [] };
+  let catalogueBooks: BookView[] = [];
+  let catalogueTotal = 0;
+  let catalogueLoaded = false;
+  let catalogueError: string | null = null;
   let searchSeq = 0;
   let choice: Provider = "openrouter";
   let saveError: string | null = null;
@@ -72,15 +78,17 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       const searchList = hasSearch
         ? `<ul class="sb-pool sb-pool--boxed">${results.map(bookRow).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>`
         : "";
-      const shownSuggestions = visibleSuggestions(suggested, picked).map(bookView);
-      const suggestionsSection = shownSuggestions.length
-        ? `<div class="g-col"><h2 class="t-small t-muted">Well connected in this catalogue</h2><ul class="sb-pool sb-pool--boxed" aria-label="Well connected in this catalogue">${shownSuggestions.map(bookRow).join("")}</ul></div>`
-        : "";
+      const catalogueBody = catalogueError
+        ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">Could not load the catalogue: ${esc(catalogueError)}</span></p>`
+        : catalogueLoaded
+          ? catalogueSectionHTML({ books: catalogueBooks, total: catalogueTotal, filters, picked })
+          : `<p class="t-small t-muted">Loading catalogue…</p>`;
+      const catalogueSection = `<div class="g-col">${catalogueFiltersHTML(filters)}${catalogueBody}</div>`;
       return `
       <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from recent years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
       <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
       ${searchList}
-      ${suggestionsSection}
+      ${catalogueSection}
       <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookView(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookView(id).title)}</span></span>`).join("")}</span>
         <strong role="status" style="color:${canContinue(picked) ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
     }
@@ -122,6 +130,10 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     const t = e.target as HTMLElement;
     const nav = t.closest<HTMLElement>("[data-nav]")?.dataset.nav; if (nav) { step += Number(nav); return render(); }
     const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick; if (pick) { picked = picked.includes(pick) ? picked.filter((x) => x !== pick) : [...picked, pick]; return render(); }
+    const catLang = t.closest<HTMLElement>("[data-cat-lang]")?.dataset.catLang; if (catLang) { filters = toggleFilter(filters, "languages", catLang); renderKeepingFocus(); void loadCatalogue(false); return; }
+    const catGenre = t.closest<HTMLElement>("[data-cat-genre]")?.dataset.catGenre; if (catGenre) { filters = toggleFilter(filters, "genres", catGenre); renderKeepingFocus(); void loadCatalogue(false); return; }
+    if (t.closest("[data-cat-clear]")) { filters = { languages: [], genres: [] }; renderKeepingFocus(); void loadCatalogue(false); return; }
+    if (t.closest("[data-cat-more]")) { void loadCatalogue(true); return; }
     const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
     const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; return render(); }
     const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
@@ -159,8 +171,9 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     results = found;
     if (isMounted() && step === 1) renderKeepingFocus();
   };
-  let loadingSuggestions = false;
-  let suggestionsRetried = false;
+  let catalogueLoading = false;
+  let catalogueRetried = false;
+  let catalogueSeq = 0;
   let stopCatalogue: (() => void) | null = null;
   const unsubscribeCatalogue = () => {
     if (!stopCatalogue) return;
@@ -181,42 +194,56 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       }
       if (catalogueStatus().ready) {
         unsubscribeCatalogue();
-        void loadSuggestions();
+        void loadCatalogue(false);
       }
     });
   };
-  const fetchSuggestions = async () => {
-    const keys = await topConnectedWorks((cypher, queryParams) =>
-      relateClient().request("query", { cypher, params: queryParams }),
-    );
-    if (!keys.length) return [];
-    await getBooks(keys);
-    return keys;
+  const runCatalogueQuery = (cypher: string, queryParams?: Record<string, unknown>) =>
+    relateClient().request("query", { cypher, params: queryParams });
+  const fetchCataloguePage = async (activeFilters: CatalogueFilters, offset: number) => {
+    const page = await browseCatalogue(runCatalogueQuery, activeFilters, offset, PAGE_SIZE);
+    const books = page.keys.length ? await getBooks(page.keys) : [];
+    return { books, total: page.total };
   };
-  const loadSuggestions = async () => {
-    if (loadingSuggestions || !isMounted()) return;
+  const loadCatalogue = async (append: boolean) => {
+    if (!isMounted()) return;
+    if (append && catalogueLoading) return;
     if (!catalogueStatus().ready) {
       waitForCatalogue();
       return;
     }
-    loadingSuggestions = true;
+    const seq = ++catalogueSeq;
+    const activeFilters: CatalogueFilters = {
+      languages: [...filters.languages],
+      genres: [...filters.genres],
+    };
+    const offset = append ? catalogueBooks.length : 0;
+    catalogueLoading = true;
+    catalogueError = null;
     try {
-      let keys: string[] = [];
+      let page: { books: BookView[]; total: number };
       try {
-        keys = await fetchSuggestions();
-      } catch {
-        if (!suggestionsRetried && isMounted() && catalogueStatus().ready) {
-          suggestionsRetried = true;
-          keys = await fetchSuggestions();
+        page = await fetchCataloguePage(activeFilters, offset);
+      } catch (firstError) {
+        if (!catalogueRetried && isMounted() && catalogueStatus().ready && seq === catalogueSeq) {
+          catalogueRetried = true;
+          page = await fetchCataloguePage(activeFilters, offset);
+        } else {
+          throw firstError;
         }
       }
-      if (!isMounted()) return;
-      suggested = keys;
-      if (keys.length && step === 1) renderKeepingFocus();
-    } catch {
-      suggested = [];
+      if (!isMounted() || seq !== catalogueSeq) return;
+      catalogueRetried = false;
+      catalogueBooks = append ? [...catalogueBooks, ...page.books] : page.books;
+      catalogueTotal = page.total;
+      catalogueLoaded = true;
+      if (step === 1) renderKeepingFocus();
+    } catch (error) {
+      if (!isMounted() || seq !== catalogueSeq) return;
+      catalogueError = error instanceof Error ? error.message : String(error);
+      if (step === 1) renderKeepingFocus();
     } finally {
-      loadingSuggestions = false;
+      if (seq === catalogueSeq) catalogueLoading = false;
     }
   };
   const scheduleSearch = debounce(() => { void search(); }, 200);
@@ -248,5 +275,5 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       if (isMounted()) renderKeepingFocus();
     }).catch(() => {});
   }
-  void loadSuggestions();
+  void loadCatalogue(false);
 }
