@@ -1503,7 +1503,7 @@ Accettazione:
   - Parte manuale fatta dall'autore (2026-12-03): app e `eval.html` aperte insieme in Chrome. Valutazione completa con ToG su 34 liste (Recall@10 [IC 95%]): Pixie 0,406 [0,273; 0,549], ToG 0,156 [0,092; 0,226], baseline 0,175 [0,103; 0,257]; hit rate@10: 0,706, 0,559, 0,500; citazioni valide: Pixie 0,582, ToG 0,667; Pixie senza taglio degli hub 0,415. Le 34 liste sono tutte le liste di test, quindi la tabella principale e le righe "all lists" coincidono. La tabella dell'autore è in `demo/eval.md` (non versionato: va nel README con T52).
   - Esito: fatto.
 
-## T51 · Deploy dell'app [attesa-umano]
+## T51 · Deploy dell'app [fatto]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser); D4; Rischi (isolamento cross-origin); Piano › Fase 5 (deploy, Uscita)
@@ -1529,8 +1529,10 @@ Accettazione:
   - Build come in CI (`VITE_BASE=/relate-hackaton/`): `dist` di 81 MB con `data/ol-2022-2026-v1/` e `ort/`, nessun file sopra i 50 MB.
   - In attesa dell'autore (parte manuale, A1 e A2): il repo locale non ha ancora un remote GitHub. Serve: creare il repo pubblico su GitHub, in Settings › Pages scegliere "GitHub Actions" come sorgente, fare il push e portare il lavoro su `main` (il deploy parte dal push su `main`, oppure a mano da Actions con "Run workflow"). Poi aprire l'indirizzo `https://<utente>.github.io/<nome repo>/` da un profilo Chrome pulito, controllare che il catalogo si importi e che un run di Pixie funzioni, e aprirlo anche da Firefox o Safari per vedere la schermata "Sottobanco needs Chrome".
   - Deploy (2026-12-04, con l'ok dell'autore): remote `origin` = github.com/vivri161803/sottobanco (pubblico, Pages da GitHub Actions); `main` portato avanti in fast-forward fino a `feat/relate-hackaton` e pushato insieme al branch. Run "Deploy to GitHub Pages" 47301814154 riuscito (avviso di GitHub: le azioni v4/v5 girano su Node 24 perché Node 20 è deprecato). Su https://vivri161803.github.io/sottobanco/ rispondono 200 la pagina, `data/current.json`, lo snapshot (6,0 MB) e il runtime ONNX; gli asset usano il base `/sottobanco/`. A1 verificato; restano A2 e la prova da Firefox o Safari (A3), a mano.
+  - Parte manuale fatta dall'autore (2026-12-04): da un profilo Chrome pulito l'app importa il catalogo e un run di Pixie funziona; da un browser diverso da Chrome compare la schermata "unsupported".
+  - Esito: fatto.
 
-## T52 · README del progetto [todo]
+## T52 · README del progetto [in-corso]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser, Lingua); Architettura (privacy, Ollama); Similarità tra grafi (lavoro futuro); Considerati e scartati; D9 (misure), D17, D19, D25; Piano › Fase 5 (README)
@@ -1544,7 +1546,8 @@ Accettazione:
 - T52-A2 — Dato il README, quando si legge "Privacy and local mode", allora spiega cosa esce verso quale servizio, come usare Ollama in locale (con `OLLAMA_ORIGINS`) e il download del modello di embedding.
 - T52-A3 — Dato il README, quando si arriva in fondo, allora riporta dimensione misurata dello snapshot, tempi del primo avvio, tabella della valutazione e lavoro futuro (similarità tra grafi e varianti scartate).
   Fuori scope: video demo, topic del repo e invio su Devpost (attività manuali dell'autore).
-  Registro: —
+  Registro:
+  - base: fbdbf71
 
 ## T53 · Via WebLLM dal progetto [fatto]
 
