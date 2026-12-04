@@ -296,7 +296,7 @@ Results on all 34 test lists, with 95% confidence intervals:
 - With and without the hub cut, Pixie scores about the same: here the pruning of the paper neither helps nor hurts.
 - With 34 lists the intervals are wide. Only differences outside them should be read as real.
 
-Why ToG does not beat the baseline: it explores 2 hops (seed → author, subject or list → book, twice) and keeps a beam of 3 paths at each hop, so it sees far fewer candidates than Pixie, whose random walks spread over a much wider part of the graph from the same seeds. When the targets sit outside those few paths, ToG cannot find them. Its strength is elsewhere: ToG's citations are valid more often than Pixie's, likely because the LLM explains paths it picked itself, hop by hop.
+Why ToG does not beat the baseline: it explores 2 hops (seed → author, subject or list → book, twice) and keeps a beam of 3 paths at each hop, so it sees far fewer candidates than Pixie, whose random walks spread over a much wider part of the graph from the same seeds. When the targets sit outside those few paths, ToG cannot find them. Its strength is elsewhere: in this sample ToG's citations are valid more often than Pixie's, though the two intervals overlap; a likely reason is that the LLM explains paths it picked itself, hop by hop.
 
 ## Future work
 

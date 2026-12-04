@@ -1868,6 +1868,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) nello storico vuoto, mentre carica, "Loading demo sessions…" compare due volte (riga di stato e pulsante); (2) se il caricamento fallisce, il messaggio con "Try again" sta sopra il riquadro vuoto e il pulsante resta anche dentro il riquadro; (3) se l'import riesce ma il ricaricamento dello stato fallisce, l'errore appare come errore di caricamento (come il MINORE 4 di T63). Il rilievo sulle righe di Registro finite sotto T7 è corretto.
   - Nota: caricare le demo prima dell'onboarding crea l'utente con la libreria demo e senza lingue, quindi l'app lo considera già "onboarded" (conseguenza di D41: libreria aggiunta, preferenze del file ignorate).
   - Da guardare a mano in Chrome: "Load demo sessions" nello storico vuoto e nel Profilo, e il messaggio con "Try again" offline.
+  - Decisione dell'autore (2026-12-04) sulla nota dell'onboarding: va bene così (caricare le demo prima dell'onboarding lascia l'utente "onboarded" con la libreria demo).
 
 ## T65 · Riaprire un run salvato   [fatto]
 
@@ -1901,6 +1902,7 @@ Accettazione:
   - fix: 563c46d. Verifica dei due revisori: OK, rilievo IMPORTANTE risolto (un run riaperto mostra "—" al posto di chiamate LLM, modello e passi totali di Pixie; i run in memoria non cambiano).
   - Rilievi MINORE (non corretti): (1) il testo sotto "This run is not open on this device" dice ancora che i run restano solo in memoria; (2) `existingKeys` dello store non ha un test proprio (A3 è coperto sul filtro del grafo); (3) il passaggio da run inesistente alla schermata vuota e il link dallo storico non hanno test con DOM; (4) per un run riaperto la scheda "Compare" resta disattivata, perché il legame run-sessione è solo in memoria; lo storico non ha un link al confronto, quindi per le sessioni riaperte o importate il confronto Pixie/ToG non è raggiungibile dall'interfaccia.
   - Da guardare a mano in Chrome: dallo storico, dopo un ricaricamento e con le sessioni demo, aprire un run Pixie e uno ToG (taccuino, finestra dei passi, grafo).
+  - Decisione dell'autore (2026-12-04) sul MINORE (4): il link dallo storico al confronto Pixie/ToG non si aggiunge.
 
 ## T66 · Esplorare il grafo con Cypher   [fatto]
 
@@ -1952,6 +1954,7 @@ Accettazione:
   - feat: 83e264a. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - Rilievi MINORE (non corretti): (1) la frase "ToG's citations are valid more often than Pixie's" (0.667 contro 0.582) è chiesta da T68-A2, ma gli intervalli al 95% si sovrappongono e la stessa sezione dice di leggere come reali solo le differenze fuori dagli intervalli: conviene aggiungere "in this sample, though the intervals overlap"; (2) in History "Load demo sessions" compare solo a storico vuoto (nel Profilo sempre); (3) il README scrive "Export my data", il pulsante è "Export my data (JSON)".
   - Da guardare a mano: il diagramma Mermaid su GitHub (nessun renderer Mermaid in locale).
+  - Decisione dell'autore (2026-12-04) sul MINORE (1): attenuare la frase. README aggiornato: "in this sample ToG's citations are valid more often than Pixie's, though the two intervals overlap"; test di T68 verdi.
 
 ## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [in-corso]
 
