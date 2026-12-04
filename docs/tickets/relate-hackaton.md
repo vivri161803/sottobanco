@@ -1528,6 +1528,7 @@ Accettazione:
   - MINORE: il workflow non lancia i test prima della build (la build fa solo il controllo dei tipi).
   - Build come in CI (`VITE_BASE=/relate-hackaton/`): `dist` di 81 MB con `data/ol-2022-2026-v1/` e `ort/`, nessun file sopra i 50 MB.
   - In attesa dell'autore (parte manuale, A1 e A2): il repo locale non ha ancora un remote GitHub. Serve: creare il repo pubblico su GitHub, in Settings › Pages scegliere "GitHub Actions" come sorgente, fare il push e portare il lavoro su `main` (il deploy parte dal push su `main`, oppure a mano da Actions con "Run workflow"). Poi aprire l'indirizzo `https://<utente>.github.io/<nome repo>/` da un profilo Chrome pulito, controllare che il catalogo si importi e che un run di Pixie funzioni, e aprirlo anche da Firefox o Safari per vedere la schermata "Sottobanco needs Chrome".
+  - Deploy (2026-12-04, con l'ok dell'autore): remote `origin` = github.com/vivri161803/sottobanco (pubblico, Pages da GitHub Actions); `main` portato avanti in fast-forward fino a `feat/relate-hackaton` e pushato insieme al branch. Run "Deploy to GitHub Pages" 47301814154 riuscito (avviso di GitHub: le azioni v4/v5 girano su Node 24 perché Node 20 è deprecato). Su https://vivri161803.github.io/sottobanco/ rispondono 200 la pagina, `data/current.json`, lo snapshot (6,0 MB) e il runtime ONNX; gli asset usano il base `/sottobanco/`. A1 verificato; restano A2 e la prova da Firefox o Safari (A3), a mano.
 
 ## T52 · README del progetto [todo]
 
