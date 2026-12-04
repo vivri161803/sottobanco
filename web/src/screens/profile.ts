@@ -4,6 +4,7 @@ import { relateClient } from "../core/relateClient";
 import type { ProfileEvidenceItem } from "../core/userStore";
 import { exportFile } from "../app/exportData";
 import { importFile } from "../app/importData";
+import { demoButtonHTML, demoErrorHTML, loadDemoSessions } from "../app/demoSessions";
 import { forgetEverything } from "../app/forget";
 import { catalogueStatus } from "../app/catalogue";
 import { loadUser, saveProfile, userStore } from "../app/userState";
@@ -15,6 +16,8 @@ export function mountProfile(main: HTMLElement) {
   let saveError: string | null = null;
   let importNote: string | null = null;
   let importing = false;
+  let demoError: string | null = null;
+  let loadingDemo = false;
   let loadError: string | null = null;
   let loading = true;
   let evidence: ProfileEvidenceItem[] = [];
@@ -75,7 +78,7 @@ export function mountProfile(main: HTMLElement) {
         <div class="g-col"><strong class="t-small">Genres you enjoy <span class="t-faint" style="font-weight:400">· a preference, not a filter</span></strong><div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => `<button class="sb-chip" aria-pressed="${state.genres.includes(g)}" data-genre="${g}" style="--cover-bg:var(--g-${g})"><span class="sb-badge__swatch"></span> ${GENRES[g].label}</button>`).join("")}</div></div>
       </div></section>
       <section class="g-section sb-rule-top"><h2 class="t-h2">Your data</h2><p class="t-muted">Everything here lives in this browser: library, history, profile, the LLM key. Export it to keep a copy or move it to another computer, and import an export to bring its sessions here.</p>
-        <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn" data-action="import" ${importing ? "disabled" : ""}>${importing ? "Importing…" : "Import my data"}</button><input type="file" accept="application/json,.json" data-import-file hidden><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div>${importNote ? `<p class="t-small" role="status">${esc(importNote)}</p>` : ""}</section>
+        <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn" data-action="import" ${importing ? "disabled" : ""}>${importing ? "Importing…" : "Import my data"}</button><input type="file" accept="application/json,.json" data-import-file hidden><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div>${demoButtonHTML(loadingDemo)}${demoError ? demoErrorHTML(demoError) : ""}${importNote ? `<p class="t-small" role="status">${esc(importNote)}</p>` : ""}</section>
       <footer class="colophon"><span class="sc">Colophon</span><span>From ${state.pool.length} books in your library and ${state.liked.size} you liked — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>
       <dialog class="sb-dialog" id="dlg-forget" aria-labelledby="dlg-forget-t"><form method="dialog" class="sb-dialog__body">
         <h2 id="dlg-forget-t" class="t-h2">Forget everything?</h2>
@@ -118,6 +121,34 @@ export function mountProfile(main: HTMLElement) {
       main.querySelector<HTMLInputElement>("[data-import-file]")?.click();
       return;
     }
+    if (t.closest("[data-action='load-demo']")) {
+      if (loadingDemo) return;
+      saveError = null;
+      demoError = null;
+      importNote = null;
+      loadingDemo = true;
+      render();
+      void loadDemoSessions(relateClient())
+        .then(async (outcome) => {
+          if (outcome.ok) await loadUser();
+          if (!main.isConnected) return;
+          loadingDemo = false;
+          if (outcome.ok) {
+            importNote = outcome.message;
+            await loadProfile(false);
+          } else {
+            demoError = outcome.message;
+            render();
+          }
+        })
+        .catch((error: unknown) => {
+          if (!main.isConnected) return;
+          loadingDemo = false;
+          demoError = error instanceof Error ? error.message : String(error);
+          render();
+        });
+      return;
+    }
     if (t.closest("[data-action='forget']")) {
       const dlg = main.querySelector<HTMLDialogElement>("#dlg-forget")!;
       dlg.onclose = () => {
@@ -138,6 +169,7 @@ export function mountProfile(main: HTMLElement) {
       input.value = "";
       if (!file) return;
       saveError = null;
+      demoError = null;
       importNote = null;
       importing = true;
       render();
