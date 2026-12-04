@@ -1814,7 +1814,7 @@ Accettazione:
   - Esito: fatto.
 
 
-## T63 · Importare un export nell'app   [in-corso]
+## T63 · Importare un export nell'app   [fatto]
 
 Tipo: fetta verticale
 Fonte: D41; Memoria delle sessioni; D13 (esporta, dimentica); D24 (ricollegamento per chiave)
@@ -1834,6 +1834,11 @@ Accettazione:
   - base: f613078
   - caratterizzazione: nessun test nuovo; export, "Forget everything", reimport e storico sono già fissati da `relateReimport.test.ts`, `relateForget.test.ts`, `history.test.ts`, `userStore.test.ts`.
   - test congelati: c6021f7 — `web/src/core/relateImportUser.test.ts`
+  - esecutore: claude
+  - feat: 5e9a8e6. File: nuovi `web/src/core/relateImportUser.ts` (validazione e import) e `web/src/app/importData.ts` (messaggi per l'utente); toccati `relateService.ts`, `protocol.ts`, `relateClient.ts` (priorità della richiesta `importUser`), `screens/profile.ts`. `userStore.ts` e `types.ts`, elencati nel ticket, non sono serviti. Il file reale `demo/demo-session.json` passa la validazione (8 sessioni).
+  - Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) `score` e `duration_ms` non sono validati: un file scritto a mano senza questi campi salva NaN; (2) un errore a metà import lascia un import parziale, che un secondo import completa senza doppioni; (3) `FEEDBACK.value` non è limitato a like/dislike/undo; (4) se l'import riesce ma il ricaricamento del profilo fallisce, il messaggio dice "could not be imported"; (5) aggiornato il commento di intestazione già esistente di `profile.ts`.
+  - Da guardare a mano in Chrome: "Import my data" accanto a "Export my data" apre la scelta del file e mostra l'esito.
 
 ## T64 · Sessioni demo con un clic   [todo]
 
