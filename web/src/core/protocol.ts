@@ -32,6 +32,7 @@ export interface RelateRequests {
   searchText: { payload: { text: string; k: number }; result: { key: string; score: number }[] };
   searchVector: { payload: { vector: number[]; k: number }; result: { key: string; score: number }[] };
   export: { payload: Record<string, never>; result: ExportV1 };
+  importUser: { payload: { text: string }; result: { sessions: number; missing: number } };
   forget: { payload: Record<string, never>; result: Record<string, never> };
 }
 

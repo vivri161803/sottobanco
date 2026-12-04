@@ -1814,7 +1814,7 @@ Accettazione:
   - Esito: fatto.
 
 
-## T63 · Importare un export nell'app   [todo]
+## T63 · Importare un export nell'app   [in-corso]
 
 Tipo: fetta verticale
 Fonte: D41; Memoria delle sessioni; D13 (esporta, dimentica); D24 (ricollegamento per chiave)
@@ -1830,7 +1830,10 @@ Accettazione:
 - T63-A4 — Dato un export di un'altra versione del catalogo, quando l'utente lo importa, allora le sessioni entrano lo stesso, gli archi verso libri e nodi B si ricreano per chiave solo dove esistono ancora (come nel reimport, D24) e l'app dice quanti libri non ha trovato.
 - T63-A5 — Dato un import riuscito, quando l'utente preme "Forget everything", allora anche i dati importati spariscono.
   Fuori scope: importare preferenze e libreria in sostituzione di quelle presenti (vedi Q5); riaprire la pagina di un run importato (T65); file di altri servizi (scartato, vedi Considerati e scartati).
-  Registro: —
+  Registro:
+  - base: f613078
+  - caratterizzazione: nessun test nuovo; export, "Forget everything", reimport e storico sono già fissati da `relateReimport.test.ts`, `relateForget.test.ts`, `history.test.ts`, `userStore.test.ts`.
+  - test congelati: c6021f7 — `web/src/core/relateImportUser.test.ts`
 
 ## T64 · Sessioni demo con un clic   [todo]
 

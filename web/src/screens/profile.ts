@@ -1,17 +1,20 @@
-// Profile: reading profile from liked recommendations' evidence (hideable), language/genre preferences, export, forget everything.
+// Profile: reading profile from liked recommendations' evidence (hideable), language/genre preferences, export, import, forget everything.
 import { state } from "../app/state";
 import { relateClient } from "../core/relateClient";
 import type { ProfileEvidenceItem } from "../core/userStore";
 import { exportFile } from "../app/exportData";
+import { importFile } from "../app/importData";
 import { forgetEverything } from "../app/forget";
 import { catalogueStatus } from "../app/catalogue";
-import { saveProfile, userStore } from "../app/userState";
+import { loadUser, saveProfile, userStore } from "../app/userState";
 import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { esc } from "../lib/explain";
 
 export function mountProfile(main: HTMLElement) {
   let saveError: string | null = null;
+  let importNote: string | null = null;
+  let importing = false;
   let loadError: string | null = null;
   let loading = true;
   let evidence: ProfileEvidenceItem[] = [];
@@ -71,8 +74,8 @@ export function mountProfile(main: HTMLElement) {
           <label class="g-check t-small t-muted"><input type="checkbox" ${state.languagesStrict ? "checked" : ""} data-strict> Only show books available in these languages</label></div>
         <div class="g-col"><strong class="t-small">Genres you enjoy <span class="t-faint" style="font-weight:400">· a preference, not a filter</span></strong><div class="g-wrap">${(Object.keys(GENRES) as GenreId[]).map((g) => `<button class="sb-chip" aria-pressed="${state.genres.includes(g)}" data-genre="${g}" style="--cover-bg:var(--g-${g})"><span class="sb-badge__swatch"></span> ${GENRES[g].label}</button>`).join("")}</div></div>
       </div></section>
-      <section class="g-section sb-rule-top"><h2 class="t-h2">Your data</h2><p class="t-muted">Everything here lives in this browser: library, history, profile, the LLM key. Export it to keep a copy or move it to another computer.</p>
-        <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div></section>
+      <section class="g-section sb-rule-top"><h2 class="t-h2">Your data</h2><p class="t-muted">Everything here lives in this browser: library, history, profile, the LLM key. Export it to keep a copy or move it to another computer, and import an export to bring its sessions here.</p>
+        <div class="g-wrap"><button class="sb-btn" data-action="export">Export my data (JSON)</button><button class="sb-btn" data-action="import" ${importing ? "disabled" : ""}>${importing ? "Importing…" : "Import my data"}</button><input type="file" accept="application/json,.json" data-import-file hidden><button class="sb-btn sb-btn--danger" data-action="forget">Forget everything</button></div>${importNote ? `<p class="t-small" role="status">${esc(importNote)}</p>` : ""}</section>
       <footer class="colophon"><span class="sc">Colophon</span><span>From ${state.pool.length} books in your library and ${state.liked.size} you liked — catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>
       <dialog class="sb-dialog" id="dlg-forget" aria-labelledby="dlg-forget-t"><form method="dialog" class="sb-dialog__body">
         <h2 id="dlg-forget-t" class="t-h2">Forget everything?</h2>
@@ -111,6 +114,10 @@ export function mountProfile(main: HTMLElement) {
         .catch((error: unknown) => { saveError = `Your data could not be exported: ${error instanceof Error ? error.message : String(error)}`; render(); });
       return;
     }
+    if (t.closest("[data-action='import']")) {
+      main.querySelector<HTMLInputElement>("[data-import-file]")?.click();
+      return;
+    }
     if (t.closest("[data-action='forget']")) {
       const dlg = main.querySelector<HTMLDialogElement>("#dlg-forget")!;
       dlg.onclose = () => {
@@ -124,6 +131,35 @@ export function mountProfile(main: HTMLElement) {
     }
   };
   main.oninput = (e) => { const t = e.target as HTMLInputElement; if (t.id === "forget-confirm") main.querySelector<HTMLButtonElement>("[data-forget-confirm]")!.disabled = t.value.trim().toLowerCase() !== "forget"; };
-  main.onchange = (e) => { if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; save(); } };
+  main.onchange = (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.hasAttribute("data-import-file")) {
+      const file = input.files?.[0];
+      input.value = "";
+      if (!file) return;
+      saveError = null;
+      importNote = null;
+      importing = true;
+      render();
+      void file
+        .text()
+        .then((text) => importFile(relateClient(), text))
+        .then(async (outcome) => {
+          if (outcome.ok) await loadUser();
+          if (!main.isConnected) return;
+          importing = false;
+          if (outcome.ok) importNote = outcome.message;
+          else saveError = outcome.message;
+          await loadProfile(false);
+        })
+        .catch((error: unknown) => {
+          if (!main.isConnected) return;
+          importing = false;
+          saveError = `Your data could not be imported: ${error instanceof Error ? error.message : String(error)}`;
+          render();
+        });
+      return;
+    }
+    if ((e.target as HTMLElement).hasAttribute("data-strict")) { state.languagesStrict = (e.target as HTMLInputElement).checked; save(); } };
   void loadProfile(true);
 }
