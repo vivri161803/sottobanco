@@ -1,4 +1,5 @@
-import type { Algo, Claim, GenreId, Path } from "../types";
+import type { Algo, Claim, Explanation, GenreId, Path, Recommendation, RunResult, Seed, ToGStep } from "../types";
+import { bridgeType } from "./snapshot";
 
 export type LibrarySource = "onboarding" | "search" | "like";
 
@@ -14,6 +15,11 @@ export interface HistorySeed {
   w: number;
 }
 
+export interface HistoryRun {
+  id: string;
+  algo: Algo;
+}
+
 export interface HistorySession {
   id: string;
   at: string;
@@ -21,6 +27,7 @@ export interface HistorySession {
   query: string;
   seeds: HistorySeed[];
   algos: Algo[];
+  runs: HistoryRun[];
   liked: number;
 }
 
@@ -97,11 +104,27 @@ const ADD_FEEDBACK =
   "WITH u, x WHERE $value = 'like' MATCH (x)-[:OF]->(w:Work) MERGE (u)-[c:CANDIDATE]->(w) ON CREATE SET c.source = 'like', c.at = $at";
 const FEEDBACK_TARGET = "MATCH (:User {id: 'me'}), (x:Rec {id: $id}) RETURN x.id AS id";
 const READ_HISTORY_SESSIONS =
-  "MATCH (:User {id: 'me'})-[:HAD]->(s:Session) WITH s ORDER BY s.at DESC LIMIT 50 OPTIONAL MATCH (s)-[:RAN]->(r:Run) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query, collect(r.algo) AS algos ORDER BY at DESC";
+  "MATCH (:User {id: 'me'})-[:HAD]->(s:Session) RETURN s.id AS id, s.at AS at, s.mode AS mode, s.query AS query ORDER BY at DESC LIMIT 50";
+const READ_HISTORY_RUNS =
+  "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(r:Run) RETURN sid, r.id AS id, r.algo AS algo, r.at AS at";
 const READ_HISTORY_SEEDS =
   "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[sb:SEEDED_BY]->(w:Work) RETURN sid, w.key AS work_key, sb.rank AS rank, sb.w AS w ORDER BY rank";
 const READ_HISTORY_LIKES =
   "UNWIND $sids AS sid MATCH (s:Session {id: sid})-[:RAN]->(:Run)-[:PRODUCED]->(x:Rec)<-[f:FEEDBACK {value: 'like'}]-(:User) RETURN sid, count(f) AS liked";
+const READ_RUN =
+  "MATCH (r:Run {id: $runId}) OPTIONAL MATCH (s:Session)-[:RAN]->(r) RETURN r.id AS id, r.algo AS algo, r.graph_version AS graph_version, r.params AS params, r.at AS at, r.duration_ms AS duration_ms, s.id AS sid";
+const READ_RUN_SEEDS =
+  "MATCH (s:Session {id: $sid})-[sb:SEEDED_BY]->(w:Work) RETURN w.key AS id, w.title AS title, sb.rank AS rank, sb.w AS w ORDER BY rank";
+const READ_RUN_RECS =
+  "MATCH (:Run {id: $runId})-[:PRODUCED]->(x:Rec) OPTIONAL MATCH (x)-[:OF]->(w:Work) RETURN x.rank AS rank, x.score AS score, x.work_key AS work_key, x.title AS title, x.explanation AS explanation, x.explanation_source AS explanation_source, x.explanation_meta AS explanation_meta, x.claims AS claims, x.paths AS paths, w.authors AS authors, w.languages AS languages, w.genre AS genre, w.blurb AS blurb ORDER BY rank";
+const READ_RUN_STEPS =
+  "MATCH (:Run {id: $runId})-[st:STEP]->(t:Step) RETURN st.i AS i, t.cypher AS cypher, t.chosen AS chosen, t.pruned AS pruned ORDER BY i";
+const CATALOGUE_LABELS = {
+  work: "Work",
+  author: "Author",
+  subject: "Subject",
+  list: "List",
+} as const;
 const READ_HIDDEN = "MATCH (u:User {id: 'me'}) RETURN u.hidden AS hidden";
 const HIDE_FROM_PROFILE =
   "MATCH (u:User {id: 'me'}) SET u.hidden = CASE WHEN u.hidden IS NULL THEN [$key] WHEN $key IN u.hidden THEN u.hidden ELSE u.hidden + [$key] END";
@@ -218,6 +241,71 @@ function compareRecOrder(a: CompareRec, b: CompareRec): number {
   return a.rank - b.rank || (a.workKey < b.workKey ? -1 : a.workKey > b.workKey ? 1 : 0);
 }
 
+function parseNumericRecord(value: unknown): Record<string, number> {
+  let raw: unknown = value;
+  if (typeof raw === "string") {
+    if (!raw) return {};
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+  }
+  return out;
+}
+
+function parseExplanation(row: Record<string, unknown>): Explanation {
+  const source: Explanation["source"] = row.explanation_source === "llm" ? "llm" : "template";
+  const text = String(row.explanation ?? "");
+  let cited: string[] = [];
+  let fallback = false;
+  const metaRaw = row.explanation_meta;
+  let meta: Record<string, unknown> | null = null;
+  if (typeof metaRaw === "string" && metaRaw) {
+    try {
+      const parsed: unknown = JSON.parse(metaRaw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        meta = parsed as Record<string, unknown>;
+      }
+    } catch {
+      meta = null;
+    }
+  } else if (metaRaw && typeof metaRaw === "object" && !Array.isArray(metaRaw)) {
+    meta = metaRaw as Record<string, unknown>;
+  }
+  if (meta) {
+    cited = strings(meta.cited);
+    fallback = meta.fallback === true;
+  }
+  const out: Explanation = { source, text, cited };
+  if (fallback) out.fallback = true;
+  return out;
+}
+
+function seedsFromPaths(paths: Path[]): { id: string; share: number }[] {
+  const weights = new Map<string, number>();
+  for (const path of paths) {
+    if (!path || typeof path.seed !== "string" || !path.seed) continue;
+    const w = typeof path.weight === "number" && Number.isFinite(path.weight) && path.weight > 0 ? path.weight : 1;
+    weights.set(path.seed, (weights.get(path.seed) ?? 0) + w);
+  }
+  let total = 0;
+  for (const w of weights.values()) total += w;
+  return [...weights.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([id, w]) => ({ id, share: total > 0 ? w / total : 0 }));
+}
+
+function byAtThenId(a: { at: string; id: string }, b: { at: string; id: string }): number {
+  if (a.at !== b.at) return a.at < b.at ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export function createUserStore(relate: UserStoreRelate, now: () => string = () => new Date().toISOString()) {
   const query = (cypher: string, params?: Record<string, unknown>) => relate.request("query", { cypher, params });
   const write = (cypher: string, params?: Record<string, unknown>) => relate.request("write", { cypher, params });
@@ -269,10 +357,21 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
       const sessionRows = await query(READ_HISTORY_SESSIONS);
       if (!sessionRows.length) return [];
       const sids = sessionRows.map((row) => String(row.id));
-      const [seedRows, likeRows] = await Promise.all([
+      const [runRows, seedRows, likeRows] = await Promise.all([
+        query(READ_HISTORY_RUNS, { sids }),
         query(READ_HISTORY_SEEDS, { sids }),
         query(READ_HISTORY_LIKES, { sids }),
       ]);
+      const runsBySid = new Map<string, { id: string; algo: Algo; at: string }[]>();
+      for (const row of runRows) {
+        const algo = row.algo === "pixie" || row.algo === "tog" ? row.algo : null;
+        if (!algo) continue;
+        const sid = String(row.sid);
+        const list = runsBySid.get(sid) ?? [];
+        list.push({ id: String(row.id), algo, at: String(row.at ?? "") });
+        runsBySid.set(sid, list);
+      }
+      for (const list of runsBySid.values()) list.sort(byAtThenId);
       const seedsBySid = new Map<string, HistorySeed[]>();
       for (const row of seedRows) {
         const sid = String(row.sid);
@@ -285,16 +384,125 @@ export function createUserStore(relate: UserStoreRelate, now: () => string = () 
       for (const row of likeRows) likesBySid.set(String(row.sid), Number(row.liked));
       return sessionRows.map((row) => {
         const id = String(row.id);
+        const runs: HistoryRun[] = (runsBySid.get(id) ?? []).map(({ id: runId, algo }) => ({ id: runId, algo }));
         return {
           id,
           at: String(row.at),
           mode: row.mode === "taste" ? "taste" : "seeds",
           query: String(row.query ?? ""),
           seeds: seedsBySid.get(id) ?? [],
-          algos: parseAlgos(row.algos),
+          algos: parseAlgos(runs.map((r) => r.algo)),
+          runs,
           liked: likesBySid.get(id) ?? 0,
         };
       });
+    },
+    async runResult(runId: string): Promise<RunResult | null> {
+      if (!runId) return null;
+      const [runRow] = await query(READ_RUN, { runId });
+      if (!runRow) return null;
+      const algo: Algo = runRow.algo === "tog" ? "tog" : "pixie";
+      const sid = typeof runRow.sid === "string" && runRow.sid ? runRow.sid : null;
+      const [seedRows, recRows, stepRows] = await Promise.all([
+        sid ? query(READ_RUN_SEEDS, { sid }) : Promise.resolve([]),
+        query(READ_RUN_RECS, { runId }),
+        algo === "tog" ? query(READ_RUN_STEPS, { runId }) : Promise.resolve([]),
+      ]);
+      const seeds: Seed[] = [...seedRows]
+        .map((row) => ({
+          id: String(row.id),
+          title: String(row.title ?? row.id),
+          rank: Number(row.rank),
+          w: Number(row.w),
+        }))
+        .sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      const recommendations: Recommendation[] = [...recRows]
+        .map((row) => {
+          const workKey = String(row.work_key);
+          const score = finiteNumber(row.score) ?? 0;
+          const paths = parseJsonArray<Path>(row.paths);
+          const claims = parseJsonArray<Claim>(row.claims);
+          const genre = typeof row.genre === "string" && row.genre ? (row.genre as GenreId) : "other";
+          return {
+            rank: Number(row.rank),
+            book: {
+              id: workKey,
+              title: String(row.title ?? workKey),
+              authors: strings(row.authors),
+              languages: strings(row.languages),
+              genre,
+              blurb: typeof row.blurb === "string" ? row.blurb : "",
+            },
+            score,
+            raw_score: score,
+            seeds: seedsFromPaths(paths),
+            via: [],
+            paths,
+            claims,
+            explanation: parseExplanation(row),
+          };
+        })
+        .sort((a, b) => a.rank - b.rank || (a.book.id < b.book.id ? -1 : a.book.id > b.book.id ? 1 : 0));
+      const trace: RunResult["trace"] =
+        algo === "tog"
+          ? {
+              kind: "tog",
+              steps: [...stepRows]
+                .sort((a, b) => Number(a.i) - Number(b.i))
+                .map(
+                  (row): ToGStep => ({
+                    i: Number(row.i),
+                    cypher: parseJsonArray<unknown>(row.cypher).map(String),
+                    chosen: parseJsonArray<unknown>(row.chosen).map(String),
+                    pruned: parseJsonArray<unknown>(row.pruned).map(String),
+                  }),
+                ),
+            }
+          : { kind: "pixie", steps_total: 0, steps_per_seed: {}, early_stopped: false };
+      return {
+        run: {
+          id: String(runRow.id),
+          algo,
+          graph_version: String(runRow.graph_version ?? ""),
+          params: parseNumericRecord(runRow.params),
+          started_at: String(runRow.at ?? ""),
+          duration_ms: finiteNumber(runRow.duration_ms) ?? 0,
+          llm: {
+            used: recommendations.some((r) => r.explanation.source === "llm"),
+            model: null,
+            calls: 0,
+          },
+        },
+        profile: {
+          seeds,
+          languages: [],
+          language_mode: "soft",
+          genres: [],
+        },
+        recommendations,
+        trace,
+      };
+    },
+    async existingKeys(keys: string[]): Promise<Set<string>> {
+      const grouped: Record<keyof typeof CATALOGUE_LABELS, string[]> = { work: [], author: [], subject: [], list: [] };
+      const seen = new Set<string>();
+      for (const key of keys) {
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        grouped[bridgeType(key) ?? "work"].push(key);
+      }
+      const found = new Set<string>();
+      const tasks = (Object.keys(CATALOGUE_LABELS) as (keyof typeof CATALOGUE_LABELS)[])
+        .filter((kind) => grouped[kind].length > 0)
+        .map(async (kind) => {
+          const label = CATALOGUE_LABELS[kind];
+          const rows = await query(`UNWIND $keys AS k MATCH (n:${label} {key: k}) RETURN n.key AS key`, { keys: grouped[kind] });
+          for (const row of rows) {
+            if (typeof row.key === "string" && row.key) found.add(row.key);
+          }
+        });
+      await Promise.all(tasks);
+      return found;
     },
     async profileEvidence(): Promise<ProfileEvidenceItem[]> {
       const [hiddenRows, ...groups] = await Promise.all([

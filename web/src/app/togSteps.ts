@@ -1,1 +1,1 @@
-export { createTogSteps, type TogStepsTracker, type TogStepView } from "../core/togSteps";
+export { createTogSteps, savedStepViews, type TogStepsTracker, type TogStepView } from "../core/togSteps";

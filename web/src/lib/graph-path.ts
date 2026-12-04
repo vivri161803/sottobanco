@@ -7,6 +7,7 @@ export interface PathGraphOptions {
   seeds: string[];
   claim: string | null;
   label: (key: string) => string;
+  exists?: (key: string) => boolean;
 }
 
 const COL_GAP = 2;
@@ -38,15 +39,17 @@ export function pathGraphState(rec: Recommendation | null, opts: PathGraphOption
 
   const colByKey = new Map<string, number>();
   const edgeMap = new Map<string, [string, string]>();
+  const keep = opts.exists ?? (() => true);
 
   for (const path of rec.paths) {
     for (let i = 0; i < path.nodes.length; i++) {
       const key = path.nodes[i];
+      if (!keep(key)) continue;
       const prev = colByKey.get(key);
       if (prev === undefined || i < prev) colByKey.set(key, i);
       if (i > 0) {
         const a = path.nodes[i - 1];
-        if (a !== key) {
+        if (a !== key && keep(a)) {
           const pair = canonicalPair(a, key);
           const ek = `${pair[0]}|${pair[1]}`;
           if (!edgeMap.has(ek)) edgeMap.set(ek, pair);

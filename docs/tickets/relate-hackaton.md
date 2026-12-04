@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04; T63–T66 e T68: approvati dall'autore il 2026-12-04; T69–T70: approvati dall'autore il 2026-12-04)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1813,6 +1813,211 @@ Accettazione:
   - Da guardare a mano in Chrome: le finestre dei passi e dell'info si aprono con i pulsanti e si chiudono con "Close" ed Esc.
   - Esito: fatto.
 
+
+## T63 · Importare un export nell'app   [fatto]
+
+Tipo: fetta verticale
+Fonte: D41; Memoria delle sessioni; D13 (esporta, dimentica); D24 (ricollegamento per chiave)
+Dipende da: T45, T46
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/core/protocol.ts`, `web/src/core/relateService.ts`, `web/src/screens/profile.ts`, `web/src/types.ts`
+Esecutore: claude
+Obiettivo: Dal Profilo, con il pulsante "Import my data" accanto a "Export my data", l'utente carica un file esportato da Sottobanco e ritrova sessioni, run, prove, passi di ToG e giudizi nello storico, nel confronto e nel profilo, sullo stesso dispositivo o su un altro.
+Accettazione:
+
+- T63-A1 — Dato un file `sottobanco-export-v1` della stessa versione del catalogo, quando l'utente lo importa dal Profilo, allora lo storico mostra le sue sessioni, il confronto le legge da Relate e il profilo conta i suoi giudizi, come se le sessioni fossero state fatte qui.
+- T63-A2 — Dato lo stesso file importato due volte, quando si guarda lo storico, allora ogni sessione, run, raccomandazione e giudizio compare una volta sola.
+- T63-A3 — Dato un file che non è un export di Sottobanco (JSON non valido, `format` diverso, campi mancanti), quando l'utente lo importa, allora l'app dice che il file non è valido e lo store non cambia.
+- T63-A4 — Dato un export di un'altra versione del catalogo, quando l'utente lo importa, allora le sessioni entrano lo stesso, gli archi verso libri e nodi B si ricreano per chiave solo dove esistono ancora (come nel reimport, D24) e l'app dice quanti libri non ha trovato.
+- T63-A5 — Dato un import riuscito, quando l'utente preme "Forget everything", allora anche i dati importati spariscono.
+  Fuori scope: importare preferenze e libreria in sostituzione di quelle presenti (vedi Q5); riaprire la pagina di un run importato (T65); file di altri servizi (scartato, vedi Considerati e scartati).
+  Registro:
+  - base: f613078
+  - caratterizzazione: nessun test nuovo; export, "Forget everything", reimport e storico sono già fissati da `relateReimport.test.ts`, `relateForget.test.ts`, `history.test.ts`, `userStore.test.ts`.
+  - test congelati: c6021f7 — `web/src/core/relateImportUser.test.ts`
+  - esecutore: claude
+  - feat: 5e9a8e6. File: nuovi `web/src/core/relateImportUser.ts` (validazione e import) e `web/src/app/importData.ts` (messaggi per l'utente); toccati `relateService.ts`, `protocol.ts`, `relateClient.ts` (priorità della richiesta `importUser`), `screens/profile.ts`. `userStore.ts` e `types.ts`, elencati nel ticket, non sono serviti. Il file reale `demo/demo-session.json` passa la validazione (8 sessioni).
+  - Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) `score` e `duration_ms` non sono validati: un file scritto a mano senza questi campi salva NaN; (2) un errore a metà import lascia un import parziale, che un secondo import completa senza doppioni; (3) `FEEDBACK.value` non è limitato a like/dislike/undo; (4) se l'import riesce ma il ricaricamento del profilo fallisce, il messaggio dice "could not be imported"; (5) aggiornato il commento di intestazione già esistente di `profile.ts`.
+  - Da guardare a mano in Chrome: "Import my data" accanto a "Export my data" apre la scelta del file e mostra l'esito.
+
+## T64 · Sessioni demo con un clic   [fatto]
+
+Tipo: fetta verticale
+Fonte: D42; D17 (sessioni demo)
+Dipende da: T63
+Codice esistente toccato: `web/src/screens/history.ts`, `web/src/screens/profile.ts`, `web/public/data/` (copia di `demo/demo-session.json`)
+Esecutore: agy
+Obiettivo: Chi apre la demo senza una chiave LLM vede subito le 8 sessioni registrate, con i run di ToG, i loro passi e il confronto con Pixie, premendo un pulsante.
+Accettazione:
+
+- T64-A1 — Dato uno storico vuoto, quando l'utente lo apre, allora oltre a "Go to the counter" c'è un pulsante "Load demo sessions" con una riga che spiega che sono sessioni registrate dagli autori, ToG compreso.
+- T64-A2 — Dato il pulsante, quando l'utente lo preme, allora l'app carica il file demo servito con l'app (nessuna richiesta a servizi esterni) con lo stesso import di T63, e lo storico mostra le 8 sessioni, 5 delle quali con un run ToG.
+- T64-A3 — Date le sessioni demo già caricate, quando l'utente preme di nuovo il pulsante (dal Profilo), allora non compaiono doppioni.
+- T64-A4 — Dato un caricamento fallito (file non raggiungibile, offline al primo avvio), quando l'utente preme il pulsante, allora vede un messaggio con "Try again" e lo storico resta com'era.
+  Fuori scope: aggiornare il file demo; contrassegnare le sessioni demo come diverse dalle proprie (vedi Q6).
+  Registro:
+  - base: 9e12c01
+  - caratterizzazione: nessun test nuovo; lo storico con sessioni è già fissato da `web/src/core/history.test.ts`.
+  - test congelati: 5983176 — `web/src/app/demoSessions.test.ts`
+  - agy: tentativo 1 avviato
+  - agy: conversation 600bb67c-c741-4a96-b2c3-80f2544b99c0, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo file di produzione e la copia `web/public/data/demo-session.json` (identica a `demo/demo-session.json`), test congelati intatti, nessun commento, suite verde (698 vitest, build, 183 pytest).
+  - esecutore: agy (tentativi 1)
+  - feat: 9c77186. File: nuovo `web/src/app/demoSessions.ts`, copia `web/public/data/demo-session.json`, toccati `screens/history.ts` e `screens/profile.ts`.
+  - Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) nello storico vuoto, mentre carica, "Loading demo sessions…" compare due volte (riga di stato e pulsante); (2) se il caricamento fallisce, il messaggio con "Try again" sta sopra il riquadro vuoto e il pulsante resta anche dentro il riquadro; (3) se l'import riesce ma il ricaricamento dello stato fallisce, l'errore appare come errore di caricamento (come il MINORE 4 di T63). Il rilievo sulle righe di Registro finite sotto T7 è corretto.
+  - Nota: caricare le demo prima dell'onboarding crea l'utente con la libreria demo e senza lingue, quindi l'app lo considera già "onboarded" (conseguenza di D41: libreria aggiunta, preferenze del file ignorate).
+  - Da guardare a mano in Chrome: "Load demo sessions" nello storico vuoto e nel Profilo, e il messaggio con "Try again" offline.
+  - Decisione dell'autore (2026-12-04) sulla nota dell'onboarding: va bene così (caricare le demo prima dell'onboarding lascia l'utente "onboarded" con la libreria demo).
+
+## T65 · Riaprire un run salvato   [fatto]
+
+Tipo: fetta verticale
+Fonte: D43; Fondamenta comuni › Visualizzazione; D22; storico ("with its graph and the bookseller's notebook to replay"); limite di T48 e T62 (la pagina del run è vuota dopo un ricaricamento)
+Dipende da: T63
+Codice esistente toccato: `web/src/screens/run.ts`, `web/src/app/runController.ts`, `web/src/core/userStore.ts`
+Esecutore: agy
+Obiettivo: Un run dello storico, anche importato o dopo un ricaricamento, si riapre con le raccomandazioni, le spiegazioni, il grafo dei cammini e, per ToG, il taccuino con i passi, letti da Relate.
+Accettazione:
+
+- T65-A1 — Dato un run Pixie salvato e la pagina ricaricata, quando l'utente lo apre dallo storico, allora vede le raccomandazioni in ordine, con spiegazione e affermazioni citate, e selezionandone una il grafo mostra i suoi cammini.
+- T65-A2 — Dato un run ToG salvato, quando l'utente lo apre, allora "The bookseller's notebook" mostra i passi con i libri scelti, e la finestra di ogni passo mostra frontiera, ponti, elementi messi da parte e query Cypher salvati.
+- T65-A3 — Dato un run salvato di cui un libro non è più nel catalogo, quando l'utente lo apre, allora la raccomandazione si vede col titolo salvato e il grafo mostra solo i nodi che esistono ancora.
+- T65-A4 — Dato un id di run che non esiste, quando l'utente apre il suo indirizzo, allora vede ancora "This run is not open on this device".
+  Fuori scope: rieseguire il run; il riquadro della memoria per i run riaperti (la memoria non è salvata nel run).
+  Registro:
+  - base: 7abf92d
+  - caratterizzazione: nessun test nuovo; la pagina del run non ha test con DOM nel repo, e storico e scrittura dei run sono già fissati da `history.test.ts`, `runWriter.test.ts`, `userStore.test.ts`.
+  - nota: lo storico oggi non ha link ai run; T65-A1 ("lo apre dallo storico") richiede di aggiungerli, quindi si tocca anche `web/src/screens/history.ts`.
+  - test congelati: adf5aaf — `web/src/core/reopenRun.test.ts`
+  - nota: l'export (D13) non contiene `Rec.explanation_meta`, quindi un run importato riaperto non ha `cited` e `fallback` della spiegazione; i test lo verificano su un run rimasto nello store (ricaricamento) e, sui run importati, solo testo e fonte della spiegazione.
+  - agy: tentativo 1 avviato
+  - agy: conversation e987bdc1-fc29-4c91-b6e3-13335c2361d5, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo file di produzione in `web/src` (le modifiche a `docs/` presenti nel working tree, D45/T69/T70, non sono di Antigravity: risalgono alle 11:27, prima della sua risposta, e vengono da un'altra sessione), test congelati intatti, nessun commento, suite verde (711 vitest, build, 183 pytest).
+  - esecutore: agy (tentativi 1)
+  - feat: 9bc418e
+  - Review: correttezza OK; conformità DA SISTEMARE: 1 IMPORTANTE (un run riaperto mostra "0 LLM calls" e "steps 0", valori che il run non salva), 2 MINORE. Giro di fix affidato ad Antigravity.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation e987bdc1-fc29-4c91-b6e3-13335c2361d5, status SUCCESS, esito FATTO; verifica superata (solo `userStore.ts` e `run.ts`, suite verde, test congelati intatti)
+  - fix: 563c46d. Verifica dei due revisori: OK, rilievo IMPORTANTE risolto (un run riaperto mostra "—" al posto di chiamate LLM, modello e passi totali di Pixie; i run in memoria non cambiano).
+  - Rilievi MINORE (non corretti): (1) il testo sotto "This run is not open on this device" dice ancora che i run restano solo in memoria; (2) `existingKeys` dello store non ha un test proprio (A3 è coperto sul filtro del grafo); (3) il passaggio da run inesistente alla schermata vuota e il link dallo storico non hanno test con DOM; (4) per un run riaperto la scheda "Compare" resta disattivata, perché il legame run-sessione è solo in memoria; lo storico non ha un link al confronto, quindi per le sessioni riaperte o importate il confronto Pixie/ToG non è raggiungibile dall'interfaccia.
+  - Da guardare a mano in Chrome: dallo storico, dopo un ricaricamento e con le sessioni demo, aprire un run Pixie e uno ToG (taccuino, finestra dei passi, grafo).
+  - Decisione dell'autore (2026-12-04) sul MINORE (4): il link dallo storico al confronto Pixie/ToG non si aggiunge.
+
+## T66 · Esplorare il grafo con Cypher   [fatto]
+
+Tipo: fetta verticale
+Fonte: D44; Architettura (un solo worker apre lo store); D11
+Dipende da: —
+Codice esistente toccato: `web/src/app/shell.ts`, `web/src/app/main.ts` (rotta nuova), `web/src/core/relateService.ts`, `web/src/core/protocol.ts`
+Esecutore: agy
+Obiettivo: Una schermata "Explore the graph" permette di eseguire query Cypher di sola lettura sullo store del browser, con le query di esempio del README già pronte, e mostra il risultato in tabella.
+Accettazione:
+
+- T66-A1 — Dato lo store pronto, quando l'utente apre "Explore the graph", sceglie una query di esempio e la esegue, allora vede le righe in una tabella con i nomi delle colonne e il numero di righe.
+- T66-A2 — Data una query che modifica lo store (CREATE, MERGE, SET, DELETE, REMOVE, DROP, o un indice), quando l'utente la esegue, allora l'app la rifiuta con un messaggio, senza eseguirla, e lo store non cambia.
+- T66-A3 — Data una query con un errore di sintassi, quando l'utente la esegue, allora vede l'errore di Relate e può correggerla.
+- T66-A4 — Data una query che restituisce più di 200 righe, quando l'utente la esegue, allora vede le prime 200 e una riga che dice che il risultato è stato tagliato.
+- T66-A5 — Date le query di esempio, quando si eseguono su uno store con le sessioni demo (T64), allora ognuna restituisce almeno una riga.
+  Fuori scope: query di scrittura; salvare le query; disegnare il risultato come grafo.
+  Registro:
+  - base: 58025db
+  - caratterizzazione: nessun test nuovo; servizio Relate e menu già fissati da `relateService.test.ts` e `welcome.test.ts`.
+  - test congelati: 5c10aca — `web/src/app/explore.test.ts` (le query di esempio sono confrontate con i blocchi Cypher del README: se T68 le cambia, va aggiornata anche la lista dell'app)
+  - agy: tentativo 1 avviato
+  - agy: conversation 1342519c-89d3-4afd-b1c7-09da2816520e, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo file di produzione e CSS (`web/src/app/explore.ts`, `web/src/screens/explore.ts`, `shell.ts`, `main.ts`, `styles/app.css`), test congelati intatti, unico commento toccato è l'elenco delle rotte già esistente in `main.ts`, suite verde (741 vitest, build, 183 pytest). Servizio Relate, `protocol.ts` e `relateClient.ts` non sono serviti: si usa la richiesta `query` esistente, con il controllo di sola lettura e il taglio a 200 righe nell'app.
+  - esecutore: agy (tentativi 1)
+  - feat: adfc5ff. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) il controllo di sola lettura è una lista di parole: non conosce altre istruzioni di scrittura che Relate potesse avere (CALL di procedure, LOAD, ALTER); una protezione vera richiederebbe una connessione in sola lettura nel worker; (2) rifiuta per errore query di lettura con proprietà o alias chiamati `set`, `remove` e simili; (3) aggiornato il commento esistente con l'elenco delle rotte in `main.ts`.
+  - Da guardare a mano in Chrome: voce "Explore the graph" nel menu, esempi, Ctrl/Cmd+Enter, tabella con le sessioni demo caricate.
+
+## T68 · README: diagramma del grafo e risultato di ToG   [fatto]
+
+Tipo: fetta verticale
+Fonte: Valutazione; README (T52); decisione dell'autore del 4 dicembre (requisito "what connects to what")
+Dipende da: T63, T64, T65, T66 (il README descrive le funzioni nuove)
+Codice esistente toccato: `README.md`
+Esecutore: claude
+Obiettivo: Il README mostra in un diagramma come si collegano catalogo e sottografo utente, spiega perché ToG non supera la baseline e cita le funzioni nuove.
+Accettazione:
+
+- T68-A1 — Dato il README su GitHub, quando lo si apre, allora un diagramma Mermaid in "Graph model" mostra `Work`, `Author`, `Subject`, `List` con le loro relazioni e il sottografo utente (`User`, `Session`, `Run`, `Rec`, `Step` e gli archi `CANDIDATE`, `HAD`, `SEEDED_BY`, `RAN`, `PRODUCED`, `OF`, `EVIDENCE`, `STEP`, `FEEDBACK`), con gli stessi nomi dello schema.
+- T68-A2 — Dato "Evaluation", quando lo si legge, allora spiega perché ToG non supera la baseline (2 salti con 3 cammini: vede meno candidati di Pixie) e che le sue citazioni sono valide più spesso, senza numeri diversi da quelli della tabella.
+- T68-A3 — Dato "Try it", quando lo si legge, allora cita "Load demo sessions" per vedere ToG senza chiave, "Import my data" e "Explore the graph", con i nomi che compaiono nell'app.
+  Fuori scope: la storia su Devpost e il video (attività dell'autore, Q2).
+  Registro:
+  - base: f4bfebc
+  - caratterizzazione: nessun test nuovo; le parti del README da non cambiare sono già fissate da `build/tests/test_readme.py` e dal confronto delle query di esempio in `web/src/app/explore.test.ts`.
+  - test congelati: 6044053 — `build/tests/test_readme_t68.py`
+  - esecutore: claude
+  - feat: 83e264a. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) la frase "ToG's citations are valid more often than Pixie's" (0.667 contro 0.582) è chiesta da T68-A2, ma gli intervalli al 95% si sovrappongono e la stessa sezione dice di leggere come reali solo le differenze fuori dagli intervalli: conviene aggiungere "in this sample, though the intervals overlap"; (2) in History "Load demo sessions" compare solo a storico vuoto (nel Profilo sempre); (3) il README scrive "Export my data", il pulsante è "Export my data (JSON)".
+  - Da guardare a mano: il diagramma Mermaid su GitHub (nessun renderer Mermaid in locale).
+  - Decisione dell'autore (2026-12-04) sul MINORE (1): attenuare la frase. README aggiornato: "in this sample ToG's citations are valid more often than Pixie's, though the two intervals overlap"; test di T68 verdi.
+
+## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [fatto]
+
+Tipo: fetta verticale
+Fonte: D45; D40 (libri suggeriti all'onboarding); Memoria delle sessioni (punto 1, onboarding); richiesta dell'autore del 4 dicembre (filtri per lingua e genere, lista da scorrere)
+Dipende da: T56
+Codice esistente toccato: `web/src/screens/onboarding.ts`, `web/src/core/suggestions.ts`, `web/src/core/labels.ts`
+Esecutore: agy
+Obiettivo: Nel primo passo dell'onboarding, al posto dei 10 libri suggeriti, l'utente sfoglia il catalogo filtrato per lingua e per genere, vede quanti libri ci sono e ne sceglie tre senza doverli conoscere già.
+Accettazione:
+
+- T69-A1 — Dato il primo passo dell'onboarding, quando si apre, allora sopra la lista ci sono i filtri per lingua (English, Italian, French, German, Spanish) e per genere (i generi dell'app), nessuno attivo, e sotto la ricerca compare la lista dei libri del catalogo, dal più collegato, con copertina, titolo, autore, anno e la sigla della lingua (EN, DE…).
+- T69-A2 — Dati i filtri, quando l'utente attiva una o più lingue e uno o più generi, allora la lista mostra solo i libri disponibili in almeno una delle lingue scelte e di uno dei generi scelti, e una riga dice quanti sono (es. "214 books · German · Crime & thriller").
+- T69-A3 — Data una lista con più libri di quelli mostrati, quando l'utente preme "Show more", allora sotto compaiono i libri successivi nello stesso ordine, senza perdere quelli già visti né i filtri; quando non ce ne sono altri il pulsante sparisce.
+- T69-A4 — Dati filtri che non trovano nessun libro, quando si applicano, allora la lista dice che non c'è nessun libro con questi filtri e offre di toglierli.
+- T69-A5 — Dato un libro della lista, quando l'utente lo clicca, allora entra tra quelli scelti come prima (T56-A2) e resta nella lista segnato come "Added"; con tre libri "Next" si abilita, anche con la rete staccata dopo il primo avvio.
+  Fuori scope: filtri nella ricerca (T70); filtri nella Libreria e nella modalità "dai miei libri"; altri filtri (anno, autore).
+  Registro:
+  - base: ffda190
+  - caratterizzazione: nessun test nuovo; scelta dei libri e "Next" con tre libri già fissati da `web/src/core/suggestions.test.ts` (T56).
+  - test congelati: c96ca10 — `web/src/core/suggestions.catalogue.test.ts`
+  - agy: tentativo 1 avviato
+  - agy: conversation c7505caa-616c-49bf-8d4e-87676cbf3cf2, status SUCCESS, esito DEVIAZIONE (fondata, vedi D19 in Deviazioni): 23 test su 24 verdi, l'unico rosso è un errore del test congelato. Lavoro salvato in `.egm/relate-hackaton/agy/T69-r1.patch`, working tree riportato a HEAD.
+  - D19 accettata dall'autore (2026-12-04): corretta la riga del test ("DE" e "IT" al posto di "EN"). Test congelati ora: 6a6e819 — `web/src/core/suggestions.catalogue.test.ts`.
+  - riapplicato `T69-r1.patch` (lavoro di Antigravity, tentativo 1); verifica: solo file di produzione e CSS (`suggestions.ts`, nuovo `screens/catalogueBrowser.ts`, `onboarding.ts`, `styles/app.css`), test congelati intatti, nessun commento, suite verde (765 vitest, build, 210 pytest).
+  - esecutore: agy (tentativi 1)
+  - feat: b7c8142. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) se "Show more" fallisce, l'avviso prende il posto della lista già vista e non c'è un pulsante per riprovare (si riprova cambiando un filtro); (2) dopo un clic su un filtro, finché la query non risponde, la riga del conteggio mostra per un attimo i filtri nuovi con il totale vecchio; (3) l'offset di "Show more" conta i libri caricati, non le chiavi chieste (diverso solo se `getBooks` perdesse un libro); (4) `SUGGESTED_BOOKS`, `topConnectedWorks` e `visibleSuggestions` restano solo per i test di T56; (5) il collegamento dei clic nell'onboarding non ha test con DOM.
+  - Da guardare a mano in Chrome: filtri, "Show more", "Clear filters", "Added" e "Next" con tre libri, anche offline dopo il primo avvio.
+
+## T70 · Ricerca con i filtri e preferenze precompilate   [fatto]
+
+Tipo: fetta verticale
+Fonte: D45; Memoria delle sessioni (punto 1: lingue, modalità e generi); Q9, Q10
+Dipende da: T69
+Codice esistente toccato: `web/src/screens/onboarding.ts`, `web/src/core/labels.ts`
+Esecutore: agy
+Obiettivo: La ricerca per titolo o autore resta e rispetta i filtri attivi; lingue e generi scelti nei filtri arrivano già selezionati nei passi 2 e 3, così l'utente non li sceglie due volte.
+Accettazione:
+
+- T70-A1 — Dati dei filtri attivi, quando l'utente cerca un titolo o un autore, allora vede solo i risultati che rispettano i filtri, fino a 8.
+- T70-A2 — Dati dei filtri attivi e una ricerca che con i filtri non trova nulla ma senza filtri sì, quando arrivano i risultati, allora l'app lo dice e offre "Search all languages and genres", che mostra i risultati senza filtri.
+- T70-A3 — Date delle lingue attive nei filtri e nessuna lingua scelta prima, quando l'utente arriva al passo 2, allora quelle lingue sono già selezionate e può cambiarle; lo stesso vale per i generi al passo 3.
+- T70-A4 — Dato un utente che torna al passo 1 e cambia i filtri dopo aver già scelto lingue o generi nei passi 2 e 3, quando avanza di nuovo, allora le scelte fatte nei passi 2 e 3 restano le sue.
+  Fuori scope: togliere i passi 2 e 3; filtri nella ricerca della modalità "dai miei libri".
+  Registro:
+  - base: 6766b92
+  - caratterizzazione: nessun test nuovo; la ricerca (`searchBooks`) e i passi 2 e 3 dell'onboarding non hanno test con DOM, e i loro comportamenti da cambiare sono proprio quelli dei criteri; restano verdi i test esistenti di onboarding e suggerimenti.
+  - test congelati: 1261512 — `web/src/core/suggestions.search.test.ts`
+  - nota: lingue e generi hanno valori iniziali non vuoti (`eng`; `literary`, `scifi`, `poetry` in `state.ts`), quindi "nessuna scelta fatta" si riconosce con un segno nell'onboarding (l'utente ha già cambiato o confermato il passo), non da liste vuote.
+  - agy: tentativo 1 avviato
+  - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts`; `labels.ts` non è servito; test congelati intatti, nessun commento, suite verde. La ricerca ora mostra fino a 8 risultati (prima 5), come chiede T70-A1.
+  - esecutore: agy (tentativi 1)
+  - feat: 6c7987a
+  - Review: correttezza OK; conformità DA SISTEMARE: 1 IMPORTANTE (la logica dei passi 2 e 3 che decide se precompilare, con i segni "già scelto", sta nella schermata e nessun test la copre, quindi T70-A4 non è davvero verificato), 3 MINORE. Giro di fix affidato ad Antigravity (estrarre una funzione pura); il test della funzione lo scrive Claude.
+  - agy: tentativo 2 avviato (giro di fix)
+  - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO; verifica superata (solo `suggestions.ts` e `onboarding.ts`: nuova funzione pura `navigatePreferences`, usata dalla schermata; suite verde, test congelati intatti). Claude ha aggiunto il test non congelato `web/src/core/suggestions.navigate.test.ts` (percorso passo 2 → passo 1 → filtri cambiati → passo 2, A3 e A4).
+  - file toccati in tutto da T70: `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts` (`labels.ts` non è servito).
+  - fix: 8d63c4a. Verifica dei due revisori: OK, rilievo IMPORTANTE risolto.
+  - Rilievi MINORE (non corretti): (1) con i filtri attivi la ricerca guarda i primi 80 risultati del testo e li filtra: se i libri giusti sono più in basso, l'app dice che non c'è nulla con i filtri; (2) aprendo direttamente `#/onboarding?step=2` o `step=3` non c'è precompilazione (i filtri partono comunque vuoti); (3) il controllo "ci sono filtri attivi" è scritto due volte (`suggestions.ts` e `catalogueBrowser.ts`).
+  - Da guardare a mano in Chrome: ricerca con filtri attivi, "Search all languages and genres", lingue e generi già selezionati ai passi 2 e 3, e scelte che restano tornando al passo 1.
+
 ---
 
 ## Copertura
@@ -1922,6 +2127,12 @@ Accettazione:
 | D38                                       | Orchestrazione di un run                                                                                                                        | T1, T37, T38, T40                                                   |
 | D39                                       | Build per finestre e test della build                                                                                                           | T4, T6, T8, T9                                                      |
 | D40 | Libri suggeriti all'onboarding | T56 |
+| D41, D42 | Importare un export; sessioni demo con un clic | T63, T64 |
+| D43 | Riaprire un run salvato (storico "to replay") | T65 |
+| D44 | Esplorare lo store con Cypher di sola lettura | T66 |
+| Decisione dell'autore del 4 dicembre | Diagramma del grafo e spiegazione di ToG nel README | T68 |
+| D45 (estende D40) | Catalogo da sfogliare all'onboarding, filtri per lingua e genere | T69 |
+| D45; Q9, Q10 | Ricerca con i filtri; lingue e generi precompilati nei passi 2 e 3 | T70 |
 
 ## Domande aperte
 
@@ -1929,6 +2140,13 @@ Accettazione:
 - Q2 — Risolta (2026-11-27): video demo, topic del repo e invio su Devpost restano fuori dai ticket, come attività manuali dell'autore (nota in T52).
 - Q3 — Risolta (2026-11-27): in T1 la libreria resta in memoria; diventa persistente in T17.
 - Q4 — Risolta (2026-12-03, approvata la proposta; T43-A3 riscritto e D36 aggiornato): T43-A3 chiedeva che il grafo del confronto mostri l'unione dei due vicinati, ma con D22 nuovo il vicinato non si mostra più. Decisione: il grafo del confronto mostra solo i cammini del libro selezionato, quelli di Pixie e quelli di ToG, con gli archi di ToG più sottili e chiari.
+- Q5 — Risolta (2026-12-04, approvata la proposta; D41): un export importato porta anche preferenze (lingue, generi) e libreria. Proposta: le sessioni, i run e i giudizi si aggiungono; i libri della libreria si aggiungono a quelli presenti; le preferenze dell'utente restano le sue e quelle del file si ignorano.
+- Q6 — Risolta (2026-12-04, approvata la proposta; D42): le sessioni demo si mescolano alle proprie nello storico, senza contrassegno; "Forget everything" le toglie con il resto.
+- Q7 — Risolta (2026-12-04: T65 si fa, con esecutore agy; D43): oggi la pagina di un run si apre solo nella sessione del browser in cui è nato. Senza T65 le sessioni demo si vedono nello storico e nel confronto, ma il loro taccuino di ToG no. Proposta: fare T65, perché è ciò che rende utili le sessioni demo.
+- Q8 — Risolta (2026-12-04): decisioni scritte nel design doc come D41–D44. L'import da Goodreads o StoryGraph (T67) è tolto e messo in Considerati e scartati, troppo complesso per una demo.
+- Q9 — Risolta (2026-12-04, approvata la proposta; D45): i passi 2 (lingue) e 3 (generi) restano dopo i filtri di T69? Proposta: restano, precompilati con i filtri del passo 1 (T70-A3), perché il passo 2 contiene anche la scelta "Prefer these" / "Only these", che i filtri non hanno.
+- Q10 — Risolta (2026-12-04, approvata la proposta; D45): la ricerca del passo 1 rispetta i filtri? Proposta: sì, con "Search all languages and genres" quando con i filtri non trova nulla (T70-A1, T70-A2), perché il catalogo non ha tutti i libri e l'utente deve capire se un titolo manca o è solo filtrato.
+- Q11 — Risolta (2026-12-04): decisione scritta nel design doc come D45, che estende D40.
 
 ## Deviazioni
 
@@ -2060,3 +2278,10 @@ La realtà: alcuni test congelati di T29, T31 e T32 verificano proprio WebLLM, q
 Proposta: cancellare i tre file che provano solo WebLLM; togliere le righe con `webllm` dagli altri tre (il resto non cambia; in `consent.test.ts` il titolo "ollama e webllm locali" diventa "ollama locale"); in `settingsProviders.test.ts` aspettarsi gli id `openrouter, ollama, openai-compatible, none` (la griglia resta a quattro scelte, `sb-choice--4`, come in D35).
 Impatto: solo T53. Il design doc non cambia.
 Decisione (autore, 2026-12-03): accettata la proposta ("easier is better" per i test): cancellati i tre file che provano solo WebLLM, tolte le righe con `webllm` dagli altri tre, id attesi in `settingsProviders.test.ts` aggiornati. Il design doc non cambia.
+
+### D19 · T69 · Un test congelato si aspetta "EN" per libri che non sono in inglese   [accettata]
+Il design dice: D45, ogni riga della lista mostra la sigla della lingua del libro (T69-A1).
+La realtà: il test "T69-A1 la riga mostra copertina, titolo, autore, anno e sigla lingua" (`web/src/core/suggestions.catalogue.test.ts`, riga 112) prende i primi due libri del catalogo di prova, OL10W (tedesco) e OL5W (italiano), e controlla che la pagina contenga "EN". L'app mostra giustamente "DE" e "IT", quindi il test non può passare senza mostrare una sigla falsa. Gli altri 23 test di T69 passano con il codice di Antigravity.
+Proposta: correggere solo quella riga del test, controllando "DE" e "IT" (le sigle vere dei due libri), poi riapplicare il lavoro salvato, verificarlo e passare alla review.
+Impatto: T69 (in attesa) e T70, che dipende da T69.
+Decisione (autore, 2026-12-04): accettata la proposta (opzione A). Il design doc non cambia.

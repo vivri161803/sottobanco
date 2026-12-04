@@ -1,0 +1,5245 @@
+{
+  "format": "sottobanco-export-v1",
+  "graph_version": "ol-2022-2026-v1",
+  "user": {
+    "languages": [
+      "eng"
+    ],
+    "language_mode": "hard",
+    "genres": [
+      "literary",
+      "scifi",
+      "fantasy",
+      "horror"
+    ],
+    "hidden": []
+  },
+  "library": [
+    {
+      "work_key": "OL29226517W",
+      "source": "onboarding",
+      "at": "2026-12-03T12:16:22.660Z"
+    },
+    {
+      "work_key": "OL34028551W",
+      "source": "onboarding",
+      "at": "2026-12-03T12:16:22.668Z"
+    },
+    {
+      "work_key": "OL34774028W",
+      "source": "onboarding",
+      "at": "2026-12-03T12:16:22.671Z"
+    },
+    {
+      "work_key": "OL41943074W",
+      "source": "like",
+      "at": "2026-12-03T15:43:17.291Z"
+    },
+    {
+      "work_key": "OL27733867W",
+      "source": "like",
+      "at": "2026-12-03T15:43:21.197Z"
+    },
+    {
+      "work_key": "OL21101115W",
+      "source": "like",
+      "at": "2026-12-03T15:43:54.965Z"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "ses_20261203T121651187Z",
+      "at": "2026-12-03T12:16:51.187Z",
+      "mode": "taste",
+      "query": "I feel lonely today",
+      "seeds": [
+        {
+          "work_key": "OL44044261W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL31913322W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34244986W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_01",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T12:16:51.212Z",
+          "duration_ms": 39.599853515625,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_01_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL26602235W",
+              "title": "Belladonna",
+              "explanation": "Because you chose Ruḥo shel ha-Ṭalṭosh: connected to Ruḥo shel ha-Ṭalṭosh through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL24465533W",
+                    "subject:adult",
+                    "OL26602235W"
+                  ],
+                  "weight": 2836
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL24541907W",
+                    "subject:adult",
+                    "OL26602235W"
+                  ],
+                  "weight": 2836
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_2",
+              "rank": 2,
+              "score": 0.9879832714344063,
+              "work_key": "OL27052926W",
+              "title": "Demon Copperhead",
+              "explanation": "Because you chose Ruḥo shel ha-Ṭalṭosh: connected to Ruḥo shel ha-Ṭalṭosh through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:new_york_times_bestseller",
+                    "OL27052926W"
+                  ],
+                  "weight": 2812
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:new_york_times_bestseller",
+                    "OL27052926W"
+                  ],
+                  "weight": 2812
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_3",
+              "rank": 3,
+              "score": 0.8037686168097368,
+              "work_key": "OL45665434W",
+              "title": "The Thief",
+              "explanation": "Because you chose Ruḥo shel ha-Ṭalṭosh: connected to Ruḥo shel ha-Ṭalṭosh through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL31913322W",
+                  "via": "OL25322217W",
+                  "path": "p2",
+                  "hint": "connected to Ruḥo shel ha-Ṭalṭosh through The Justice of Kings"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:fiction_fantasy_epic",
+                    "OL45665434W"
+                  ],
+                  "weight": 2815
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL25322217W",
+                    "subject:fiction_fantasy_epic",
+                    "OL45665434W"
+                  ],
+                  "weight": 2815
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_4",
+              "rank": 4,
+              "score": 0.729762613845173,
+              "work_key": "OL45634676W",
+              "title": "Poinsettia Girl",
+              "explanation": "Because you chose Ruḥo shel ha-Ṭalṭosh: shares the subject Fiction with Ruḥo shel ha-Ṭalṭosh.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL31913322W",
+                  "via": "subject:fiction",
+                  "path": "p1",
+                  "hint": "shares the subject Fiction with Ruḥo shel ha-Ṭalṭosh"
+                },
+                {
+                  "id": "c2",
+                  "kind": "shared_subject",
+                  "seed": "OL31913322W",
+                  "via": "subject:orphans",
+                  "path": "p2",
+                  "hint": "shares the subject Orphans with Ruḥo shel ha-Ṭalṭosh"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:fiction",
+                    "OL45634676W"
+                  ],
+                  "weight": 2757
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:orphans",
+                    "OL45634676W"
+                  ],
+                  "weight": 2007
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_5",
+              "rank": 5,
+              "score": 0.6780668567057708,
+              "work_key": "OL36042862W",
+              "title": "Pucking Around",
+              "explanation": "Because you chose That One Night: connected to That One Night through Wherever You Are.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL20847719W",
+                  "path": "p1",
+                  "hint": "connected to That One Night through Wherever You Are"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to That One Night through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL20847719W",
+                    "subject:fiction",
+                    "OL36042862W"
+                  ],
+                  "weight": 1801
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL24541907W",
+                    "subject:fiction",
+                    "OL36042862W"
+                  ],
+                  "weight": 1801
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_6",
+              "rank": 6,
+              "score": 0.6439716239262578,
+              "work_key": "OL42433704W",
+              "title": "Life, and Death, and Giants",
+              "explanation": "Because you chose I am not proud of the world today and That One Night: connected to I am not proud of the world today through Lapvona.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL25808023W",
+                  "path": "p1",
+                  "hint": "connected to I am not proud of the world today through Lapvona"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL41942005W",
+                  "path": "p2",
+                  "hint": "connected to I am not proud of the world today through The Sorcerers path"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL25808023W",
+                    "subject:fiction",
+                    "OL42433704W"
+                  ],
+                  "weight": 8358
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL41942005W",
+                    "subject:fiction",
+                    "OL42433704W"
+                  ],
+                  "weight": 8358
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_7",
+              "rank": 7,
+              "score": 0.6511838363444584,
+              "work_key": "OL36042855W",
+              "title": "Pucking Wild",
+              "explanation": "Because you chose That One Night: connected to That One Night through Wherever You Are.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL20847719W",
+                  "path": "p1",
+                  "hint": "connected to That One Night through Wherever You Are"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to That One Night through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL20847719W",
+                    "subject:fiction",
+                    "OL36042855W"
+                  ],
+                  "weight": 1801
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL24541907W",
+                    "subject:fiction",
+                    "OL36042855W"
+                  ],
+                  "weight": 1801
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_8",
+              "rank": 8,
+              "score": 0.569098241065545,
+              "work_key": "OL34205184W",
+              "title": "Alcott Hall",
+              "explanation": "Because you chose That One Night: connected to That One Night through Wherever You Are.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL20847719W",
+                  "path": "p1",
+                  "hint": "connected to That One Night through Wherever You Are"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34244986W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to That One Night through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL20847719W",
+                    "subject:fiction",
+                    "OL34205184W"
+                  ],
+                  "weight": 1801
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34244986W",
+                  "nodes": [
+                    "OL34244986W",
+                    "subject:contemporary",
+                    "OL24541907W",
+                    "subject:fiction",
+                    "OL34205184W"
+                  ],
+                  "weight": 1801
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_9",
+              "rank": 9,
+              "score": 0.5397932281831881,
+              "work_key": "OL44009459W",
+              "title": "Because of Ben",
+              "explanation": "Because you chose I am not proud of the world today: connected to I am not proud of the world today through Lapvona.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL25808023W",
+                  "path": "p1",
+                  "hint": "connected to I am not proud of the world today through Lapvona"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL41942005W",
+                  "path": "p2",
+                  "hint": "connected to I am not proud of the world today through The Sorcerers path"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL25808023W",
+                    "subject:fiction",
+                    "OL44009459W"
+                  ],
+                  "weight": 8358
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL41942005W",
+                    "subject:fiction",
+                    "OL44009459W"
+                  ],
+                  "weight": 8358
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_01_10",
+              "rank": 10,
+              "score": 0.5418104495120032,
+              "work_key": "OL25808023W",
+              "title": "Lapvona",
+              "explanation": "Because you chose I am not proud of the world today: connected to I am not proud of the world today through The Sorcerers path.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL41942005W",
+                  "path": "p1",
+                  "hint": "connected to I am not proud of the world today through The Sorcerers path"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44044261W",
+                  "via": "OL42422723W",
+                  "path": "p2",
+                  "hint": "connected to I am not proud of the world today through Say a Little Prayer"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL41942005W",
+                    "subject:fiction",
+                    "OL25808023W"
+                  ],
+                  "weight": 8358
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44044261W",
+                  "nodes": [
+                    "OL44044261W",
+                    "subject:religion",
+                    "OL42422723W",
+                    "subject:fiction",
+                    "OL25808023W"
+                  ],
+                  "weight": 8358
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "run_20261203_02",
+          "algo": "tog",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "k": 10,
+            "lambda": 0.7,
+            "tau": 0.15
+          },
+          "at": "2026-12-03T12:17:06.397Z",
+          "duration_ms": 11310,
+          "steps": [
+            {
+              "i": 1,
+              "cypher": [
+                "UNWIND $frontier AS k\nMATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)\nRETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree",
+                "MATCH (b:Subject {key: $bridge})<-[:HAS_SUBJECT]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Subject {key: $bridge})<-[:HAS_SUBJECT]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Subject {key: $bridge})<-[:HAS_SUBJECT]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb"
+              ],
+              "chosen": [
+                "subject:orphans",
+                "subject:religion",
+                "subject:contemporary",
+                "OL44804761W",
+                "OL27052926W",
+                "OL45176932W",
+                "OL29329640W"
+              ],
+              "pruned": [
+                "subject:hebrew_fiction",
+                "subject:fiction",
+                "author:OL10620180A",
+                "subject:jacksonville_florida_united_states",
+                "subject:why_choose",
+                "subject:sports_romance",
+                "subject:sports",
+                "subject:smut",
+                "subject:reverse_harem",
+                "subject:hockey_romance",
+                "subject:hockey",
+                "subject:series_jacksonville_rays",
+                "OL26602235W",
+                "OL45634676W",
+                "OL26592462W",
+                "OL45665434W",
+                "OL39347143W",
+                "OL37537284W",
+                "OL36493232W",
+                "OL45557226W",
+                "OL37505356W",
+                "OL35994633W",
+                "OL37531726W",
+                "OL42308942W",
+                "OL38406509W",
+                "OL27740642W",
+                "OL34510644W",
+                "OL43570385W",
+                "OL43472907W",
+                "OL37521905W",
+                "OL37862854W",
+                "OL37887573W",
+                "OL40031605W",
+                "OL41895155W",
+                "OL36807745W",
+                "OL37883418W"
+              ]
+            }
+          ],
+          "recs": [
+            {
+              "id": "run_20261203_02_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL44804761W",
+              "title": "Oliver Twist",
+              "explanation": "Oliver Twist is about an orphan who escapes hardship and finds himself in a challenging world, which might resonate with feelings of loneliness and seeking belonging.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL31913322W",
+                  "via": "subject:orphans",
+                  "path": "p1",
+                  "hint": "shares the subject Orphans with Ruḥo shel ha-Ṭalṭosh"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:orphans",
+                    "OL44804761W"
+                  ],
+                  "weight": 9.16515138991168
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_02_2",
+              "rank": 2,
+              "score": 0.866025403784439,
+              "work_key": "OL27052926W",
+              "title": "Demon Copperhead",
+              "explanation": "Demon Copperhead tells the story of a boy born into difficult circumstances and marked by his origins, offering a narrative of resilience that could comfort someone feeling lonely.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL31913322W",
+                  "via": "subject:orphans",
+                  "path": "p1",
+                  "hint": "shares the subject Orphans with Ruḥo shel ha-Ṭalṭosh"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:orphans",
+                    "OL27052926W"
+                  ],
+                  "weight": 7.937253933193775
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_02_3",
+              "rank": 3,
+              "score": 0.5000000000000001,
+              "work_key": "OL29329640W",
+              "title": "Rosie Frost and the Falcon Queen",
+              "explanation": "Rosie Frost and the Falcon Queen features a suddenly orphaned girl who faces challenges and finds power, which may inspire someone feeling alone to find strength within.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL31913322W",
+                  "via": "subject:orphans",
+                  "path": "p1",
+                  "hint": "shares the subject Orphans with Ruḥo shel ha-Ṭalṭosh"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL31913322W",
+                  "nodes": [
+                    "OL31913322W",
+                    "subject:orphans",
+                    "OL29329640W"
+                  ],
+                  "weight": 4.582575694955841
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T121818814Z",
+      "at": "2026-12-03T12:18:18.814Z",
+      "mode": "seeds",
+      "query": "",
+      "seeds": [
+        {
+          "work_key": "OL29226517W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL34028551W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34774028W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_03",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T12:18:18.828Z",
+          "duration_ms": 49.199951171875,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_03_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_2",
+              "rank": 2,
+              "score": 0.6746473622247976,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_3",
+              "rank": 3,
+              "score": 0.09519568359003716,
+              "work_key": "OL27733867W",
+              "title": "It Starts with Us",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_4",
+              "rank": 4,
+              "score": 0.10311388482765178,
+              "work_key": "OL35723898W",
+              "title": "Saving 6",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_5",
+              "rank": 5,
+              "score": 0.10721207382113873,
+              "work_key": "OL21101115W",
+              "title": "House of Sky and Breath",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_6",
+              "rank": 6,
+              "score": 0.11267349419367513,
+              "work_key": "OL35718442W",
+              "title": "King of Greed",
+              "explanation": "Because you chose Powerless, Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_7",
+              "rank": 7,
+              "score": 0.11980419651095073,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_8",
+              "rank": 8,
+              "score": 0.08387482482688274,
+              "work_key": "OL37862524W",
+              "title": "Phantasma",
+              "explanation": "Because you chose Fourth Wing, Iron Flame and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_9",
+              "rank": 9,
+              "score": 0.07500498662454774,
+              "work_key": "OL27245843W",
+              "title": "Twisted Hate",
+              "explanation": "Because you chose Powerless, Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_03_10",
+              "rank": 10,
+              "score": 0.04913402211661484,
+              "work_key": "OL26443093W",
+              "title": "Babel",
+              "explanation": "Because you chose Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "run_20261203_04",
+          "algo": "tog",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "k": 10,
+            "lambda": 0.7,
+            "tau": 0.15
+          },
+          "at": "2026-12-03T12:18:35.606Z",
+          "duration_ms": 12191.300048828125,
+          "steps": [
+            {
+              "i": 1,
+              "cypher": [
+                "UNWIND $frontier AS k\nMATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)\nRETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree",
+                "MATCH (b:Author {key: $bridge})<-[:WRITTEN_BY]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Subject {key: $bridge})<-[:HAS_SUBJECT]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Author {key: $bridge})<-[:WRITTEN_BY]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb"
+              ],
+              "chosen": [
+                "author:OL7825177A",
+                "subject:fantasia",
+                "author:OL11086929A",
+                "OL41943074W",
+                "OL37855093W",
+                "OL42487406W"
+              ],
+              "pruned": [
+                "subject:serie_the_empyrean",
+                "subject:new_york_times_bestseller",
+                "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                "subject:adult",
+                "subject:ficcion",
+                "subject:fiction",
+                "list:OL350653L",
+                "list:OL350577L",
+                "list:OL343491L",
+                "list:OL339174L",
+                "list:OL338835L",
+                "list:OL329879L",
+                "list:OL329878L",
+                "list:OL328728L",
+                "list:OL327540L",
+                "list:OL319714L",
+                "list:OL318643L",
+                "list:OL311755L",
+                "list:OL306555L",
+                "list:OL303854L",
+                "list:OL300440L",
+                "list:OL299708L",
+                "list:OL283102L",
+                "list:OL273107L",
+                "list:OL268494L",
+                "list:OL247565L",
+                "list:OL246178L",
+                "list:OL244913L",
+                "list:OL125878L",
+                "subject:fiction_fantasy_epic",
+                "subject:mystical_creatures",
+                "list:OL351185L",
+                "list:OL335987L",
+                "list:OL331192L",
+                "list:OL329880L",
+                "list:OL298313L",
+                "list:OL294169L",
+                "list:OL283206L",
+                "list:OL275360L",
+                "list:OL271581L",
+                "list:OL262761L",
+                "list:OL260030L",
+                "OL38656017W",
+                "OL34098405W",
+                "OL28963470W",
+                "OL27712005W",
+                "OL38929058W",
+                "OL45838053W",
+                "OL45054351W",
+                "OL43908222W",
+                "OL43420253W",
+                "OL42142845W",
+                "OL45940838W",
+                "OL41943473W",
+                "OL35266830W",
+                "OL45904222W"
+              ]
+            }
+          ],
+          "recs": [
+            {
+              "id": "run_20261203_04_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Onyx Storm is by the same author as Fourth Wing, making it a great choice for fans of that book looking for a similar experience.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL29226517W",
+                  "via": "author:OL7825177A",
+                  "path": "p1",
+                  "hint": "same author as Fourth Wing"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL29226517W",
+                  "nodes": [
+                    "OL29226517W",
+                    "author:OL7825177A",
+                    "OL41943074W"
+                  ],
+                  "weight": 13.119641763401928
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_04_2",
+              "rank": 2,
+              "score": 0.557773351022717,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Reckless is written by the same author as Powerless and offers a sizzling and epic romantic fantasy with spicy tension and edge-of-your-seat betrayal.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL34774028W",
+                  "via": "author:OL11086929A",
+                  "path": "p1",
+                  "hint": "same author as Powerless"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "author:OL11086929A",
+                    "OL37855093W"
+                  ],
+                  "weight": 7.317786550590281
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_04_3",
+              "rank": 3,
+              "score": 0.42163702135578396,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless: same author as Powerless.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL34774028W",
+                  "via": "author:OL11086929A",
+                  "path": "p1",
+                  "hint": "same author as Powerless"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "author:OL11086929A",
+                    "OL42487406W"
+                  ],
+                  "weight": 5.531726674375734
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T153931576Z",
+      "at": "2026-12-03T15:39:31.576Z",
+      "mode": "seeds",
+      "query": "",
+      "seeds": [
+        {
+          "work_key": "OL29226517W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL34028551W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34774028W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_05",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:39:31.860Z",
+          "duration_ms": 35.5,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_05_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Onyx Storm is connected to Iron Flame through the characters Zachary Ying and the Dragon Emperor, as well as through Akata Woman, making it a fitting recommendation for fans of Iron Flame.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_2",
+              "rank": 2,
+              "score": 0.6746473622247976,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Reckless is linked to Powerless through House of Sky and Breath, which aligns it well with readers who enjoyed Powerless.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_3",
+              "rank": 3,
+              "score": 0.09519568359003716,
+              "work_key": "OL27733867W",
+              "title": "It Starts with Us",
+              "explanation": "It Starts with Us shares connections with Iron Flame via Zachary Ying and the Dragon Emperor and Akata Woman, making it a suitable choice for Iron Flame fans.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_4",
+              "rank": 4,
+              "score": 0.10311388482765178,
+              "work_key": "OL35723898W",
+              "title": "Saving 6",
+              "explanation": "Saving 6 is connected to Iron Flame through Zachary Ying and the Dragon Emperor and Akata Woman, which supports its recommendation alongside Iron Flame.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_5",
+              "rank": 5,
+              "score": 0.10721207382113873,
+              "work_key": "OL21101115W",
+              "title": "House of Sky and Breath",
+              "explanation": "House of Sky and Breath relates to Iron Flame through Zachary Ying and the Dragon Emperor and Akata Woman, making it a good match for readers of Iron Flame.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_6",
+              "rank": 6,
+              "score": 0.11267349419367513,
+              "work_key": "OL35718442W",
+              "title": "King of Greed",
+              "explanation": "King of Greed connects to Iron Flame via Zachary Ying and the Dragon Emperor and Akata Woman, justifying its recommendation for Iron Flame enthusiasts.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_7",
+              "rank": 7,
+              "score": 0.11980419651095073,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Fearless is tied to Powerless through House of Sky and Breath, making it a fitting recommendation for fans of Powerless.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_8",
+              "rank": 8,
+              "score": 0.08387482482688274,
+              "work_key": "OL37862524W",
+              "title": "Phantasma",
+              "explanation": "Phantasma is connected to Iron Flame through Zachary Ying and the Dragon Emperor and Akata Woman, supporting its recommendation alongside Iron Flame.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_9",
+              "rank": 9,
+              "score": 0.07500498662454774,
+              "work_key": "OL27245843W",
+              "title": "Twisted Hate",
+              "explanation": "Twisted Hate relates to Iron Flame via Zachary Ying and the Dragon Emperor and Akata Woman, making it a suitable recommendation for Iron Flame readers.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_05_10",
+              "rank": 10,
+              "score": 0.04913402211661484,
+              "work_key": "OL26443093W",
+              "title": "Babel",
+              "explanation": "Babel is connected to Iron Flame through Zachary Ying and the Dragon Emperor and Akata Woman, which supports its recommendation for fans of Iron Flame.[c1][c2]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "run_20261203_06",
+          "algo": "tog",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 3,
+            "D": 2,
+            "M": 10,
+            "temp_prune": 0.4,
+            "temp_rank": 0,
+            "k": 10,
+            "tau": 0.15,
+            "lambda": 0.7
+          },
+          "at": "2026-12-03T15:39:43.420Z",
+          "duration_ms": 11113.199951171875,
+          "steps": [
+            {
+              "i": 1,
+              "cypher": [
+                "UNWIND $frontier AS k\nMATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)\nRETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree",
+                "MATCH (b:Author {key: $bridge})<-[:WRITTEN_BY]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Subject {key: $bridge})<-[:HAS_SUBJECT]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb",
+                "MATCH (b:Author {key: $bridge})<-[:WRITTEN_BY]-(c:Work)\nWHERE NOT c.key IN $seen\nRETURN c.key AS id, c.title AS title, c.genre AS genre, c.languages AS languages, c.blurb AS blurb"
+              ],
+              "chosen": [
+                "author:OL7825177A",
+                "subject:fantasia",
+                "author:OL11086929A",
+                "OL41943074W",
+                "OL37855093W",
+                "OL42487406W"
+              ],
+              "pruned": [
+                "subject:serie_the_empyrean",
+                "subject:new_york_times_bestseller",
+                "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                "subject:adult",
+                "subject:ficcion",
+                "subject:fiction",
+                "list:OL350653L",
+                "list:OL350577L",
+                "list:OL343491L",
+                "list:OL339174L",
+                "list:OL338835L",
+                "list:OL329879L",
+                "list:OL329878L",
+                "list:OL328728L",
+                "list:OL327540L",
+                "list:OL319714L",
+                "list:OL318643L",
+                "list:OL311755L",
+                "list:OL306555L",
+                "list:OL303854L",
+                "list:OL300440L",
+                "list:OL299708L",
+                "list:OL283102L",
+                "list:OL273107L",
+                "list:OL268494L",
+                "list:OL247565L",
+                "list:OL246178L",
+                "list:OL244913L",
+                "list:OL125878L",
+                "subject:fiction_fantasy_epic",
+                "subject:mystical_creatures",
+                "list:OL351185L",
+                "list:OL335987L",
+                "list:OL331192L",
+                "list:OL329880L",
+                "list:OL298313L",
+                "list:OL294169L",
+                "list:OL283206L",
+                "list:OL275360L",
+                "list:OL271581L",
+                "list:OL262761L",
+                "list:OL260030L",
+                "OL38656017W",
+                "OL34098405W",
+                "OL28963470W",
+                "OL27712005W",
+                "OL38929058W",
+                "OL45838053W",
+                "OL45054351W",
+                "OL43908222W",
+                "OL43420253W",
+                "OL42142845W",
+                "OL45940838W",
+                "OL41943473W",
+                "OL35266830W",
+                "OL45904222W"
+              ]
+            }
+          ],
+          "recs": [
+            {
+              "id": "run_20261203_06_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Onyx Storm is by the same author as Fourth Wing, making it a great choice for fans of that book looking for similar literary fantasy with intense conflict and intrigue.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL29226517W",
+                  "via": "author:OL7825177A",
+                  "path": "p1",
+                  "hint": "same author as Fourth Wing"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL29226517W",
+                  "nodes": [
+                    "OL29226517W",
+                    "author:OL7825177A",
+                    "OL41943074W"
+                  ],
+                  "weight": 13.829316685939329
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_06_2",
+              "rank": 2,
+              "score": 0.4898979485566357,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Reckless is the second book in a romantic fantasy trilogy by the same author as Powerless, featuring spicy tension and edge-of-your-seat betrayal, ideal for readers who enjoyed Powerless.[c1]",
+              "explanation_source": "llm",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL34774028W",
+                  "via": "author:OL11086929A",
+                  "path": "p1",
+                  "hint": "same author as Powerless"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "author:OL11086929A",
+                    "OL37855093W"
+                  ],
+                  "weight": 6.774953874381729
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_06_3",
+              "rank": 3,
+              "score": 0.4000000000000002,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless: same author as Powerless.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "same_author",
+                  "seed": "OL34774028W",
+                  "via": "author:OL11086929A",
+                  "path": "p1",
+                  "hint": "same author as Powerless"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "author:OL11086929A",
+                    "OL42487406W"
+                  ],
+                  "weight": 5.531726674375734
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T154205678Z",
+      "at": "2026-12-03T15:42:05.678Z",
+      "mode": "seeds",
+      "query": "",
+      "seeds": [
+        {
+          "work_key": "OL29226517W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL34028551W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34774028W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_07",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:42:05.682Z",
+          "duration_ms": 38.39990234375,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_07_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_2",
+              "rank": 2,
+              "score": 0.6746473622247976,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_3",
+              "rank": 3,
+              "score": 0.09519568359003716,
+              "work_key": "OL27733867W",
+              "title": "It Starts with Us",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_4",
+              "rank": 4,
+              "score": 0.10311388482765178,
+              "work_key": "OL35723898W",
+              "title": "Saving 6",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_5",
+              "rank": 5,
+              "score": 0.10721207382113873,
+              "work_key": "OL21101115W",
+              "title": "House of Sky and Breath",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_6",
+              "rank": 6,
+              "score": 0.11267349419367513,
+              "work_key": "OL35718442W",
+              "title": "King of Greed",
+              "explanation": "Because you chose Powerless, Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_7",
+              "rank": 7,
+              "score": 0.11980419651095073,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_8",
+              "rank": 8,
+              "score": 0.08387482482688274,
+              "work_key": "OL37862524W",
+              "title": "Phantasma",
+              "explanation": "Because you chose Fourth Wing, Iron Flame and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_9",
+              "rank": 9,
+              "score": 0.07500498662454774,
+              "work_key": "OL27245843W",
+              "title": "Twisted Hate",
+              "explanation": "Because you chose Powerless, Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_07_10",
+              "rank": 10,
+              "score": 0.04913402211661484,
+              "work_key": "OL26443093W",
+              "title": "Babel",
+              "explanation": "Because you chose Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T154238023Z",
+      "at": "2026-12-03T15:42:38.023Z",
+      "mode": "seeds",
+      "query": "",
+      "seeds": [
+        {
+          "work_key": "OL29226517W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL34028551W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34774028W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_08",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:42:38.028Z",
+          "duration_ms": 46.199951171875,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_08_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_2",
+              "rank": 2,
+              "score": 0.6746473622247976,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_3",
+              "rank": 3,
+              "score": 0.09519568359003716,
+              "work_key": "OL27733867W",
+              "title": "It Starts with Us",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_4",
+              "rank": 4,
+              "score": 0.10311388482765178,
+              "work_key": "OL35723898W",
+              "title": "Saving 6",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_5",
+              "rank": 5,
+              "score": 0.10721207382113873,
+              "work_key": "OL21101115W",
+              "title": "House of Sky and Breath",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_6",
+              "rank": 6,
+              "score": 0.11267349419367513,
+              "work_key": "OL35718442W",
+              "title": "King of Greed",
+              "explanation": "Because you chose Powerless, Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_7",
+              "rank": 7,
+              "score": 0.11980419651095073,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_8",
+              "rank": 8,
+              "score": 0.08387482482688274,
+              "work_key": "OL37862524W",
+              "title": "Phantasma",
+              "explanation": "Because you chose Fourth Wing, Iron Flame and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_9",
+              "rank": 9,
+              "score": 0.07500498662454774,
+              "work_key": "OL27245843W",
+              "title": "Twisted Hate",
+              "explanation": "Because you chose Powerless, Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_08_10",
+              "rank": 10,
+              "score": 0.04913402211661484,
+              "work_key": "OL26443093W",
+              "title": "Babel",
+              "explanation": "Because you chose Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T154301243Z",
+      "at": "2026-12-03T15:43:01.243Z",
+      "mode": "seeds",
+      "query": "",
+      "seeds": [
+        {
+          "work_key": "OL29226517W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL34028551W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL34774028W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_09",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:43:01.247Z",
+          "duration_ms": 34.5,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_09_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL41943074W",
+              "title": "Onyx Storm",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL41943074W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_2",
+              "rank": 2,
+              "score": 0.6746473622247976,
+              "work_key": "OL37855093W",
+              "title": "Reckless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL37855093W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_3",
+              "rank": 3,
+              "score": 0.09519568359003716,
+              "work_key": "OL27733867W",
+              "title": "It Starts with Us",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27733867W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_4",
+              "rank": 4,
+              "score": 0.10311388482765178,
+              "work_key": "OL35723898W",
+              "title": "Saving 6",
+              "explanation": "Because you chose Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35723898W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_5",
+              "rank": 5,
+              "score": 0.10721207382113873,
+              "work_key": "OL21101115W",
+              "title": "House of Sky and Breath",
+              "explanation": "Because you chose Iron Flame, Fourth Wing and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL21101115W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_6",
+              "rank": 6,
+              "score": 0.11267349419367513,
+              "work_key": "OL35718442W",
+              "title": "King of Greed",
+              "explanation": "Because you chose Powerless, Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL35718442W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_7",
+              "rank": 7,
+              "score": 0.11980419651095073,
+              "work_key": "OL42487406W",
+              "title": "Fearless",
+              "explanation": "Because you chose Powerless and Fourth Wing: connected to Powerless through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34774028W",
+                  "via": "OL21101115W",
+                  "path": "p2",
+                  "hint": "connected to Powerless through House of Sky and Breath"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "list:OL311755L",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34774028W",
+                  "nodes": [
+                    "OL34774028W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "list:OL311755L",
+                    "OL42487406W"
+                  ],
+                  "weight": 1526
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_8",
+              "rank": 8,
+              "score": 0.08387482482688274,
+              "work_key": "OL37862524W",
+              "title": "Phantasma",
+              "explanation": "Because you chose Fourth Wing, Iron Flame and Powerless: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL37862524W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_9",
+              "rank": 9,
+              "score": 0.07500498662454774,
+              "work_key": "OL27245843W",
+              "title": "Twisted Hate",
+              "explanation": "Because you chose Powerless, Iron Flame and Fourth Wing: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL18556078W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL24415911W",
+                    "subject:fiction",
+                    "OL27245843W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_09_10",
+              "rank": 10,
+              "score": 0.04913402211661484,
+              "work_key": "OL26443093W",
+              "title": "Babel",
+              "explanation": "Because you chose Fourth Wing and Iron Flame: connected to Iron Flame through Zachary Ying and the Dragon Emperor.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL18556078W",
+                  "path": "p1",
+                  "hint": "connected to Iron Flame through Zachary Ying and the Dragon Emperor"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL34028551W",
+                  "via": "OL24415911W",
+                  "path": "p2",
+                  "hint": "connected to Iron Flame through Akata Woman"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL18556078W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL34028551W",
+                  "nodes": [
+                    "OL34028551W",
+                    "subject:fiction",
+                    "OL24415911W",
+                    "subject:nyt_combined_print_and_e_book_fiction_2022_09_11",
+                    "OL26443093W"
+                  ],
+                  "weight": 2031
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "run_20261203_10",
+          "algo": "tog",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 3,
+            "D": 2,
+            "M": 10,
+            "temp_prune": 0.4,
+            "temp_rank": 0,
+            "k": 10,
+            "tau": 0.15,
+            "lambda": 0.7
+          },
+          "at": "2026-12-03T15:43:11.865Z",
+          "duration_ms": 5169.39990234375,
+          "steps": [
+            {
+              "i": 1,
+              "cypher": [
+                "UNWIND $frontier AS k\nMATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)\nRETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree"
+              ],
+              "chosen": [],
+              "pruned": []
+            }
+          ],
+          "recs": []
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T154501018Z",
+      "at": "2026-12-03T15:45:01.018Z",
+      "mode": "taste",
+      "query": "I would like to read a good mix of sci-fi and fantasy",
+      "seeds": [
+        {
+          "work_key": "OL44218882W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL46056339W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL28805669W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_11",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:45:01.023Z",
+          "duration_ms": 44.89990234375,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_11_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL36849490W",
+              "title": "Nothing to Lose",
+              "explanation": "Because you chose Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL36849490W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL36849490W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_2",
+              "rank": 2,
+              "score": 0.6001382395311491,
+              "work_key": "OL45476066W",
+              "title": "Counting Crows in San Francisco",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:friendship",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL45476066W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:friendship",
+                    "OL24739272W",
+                    "subject:fiction",
+                    "OL45476066W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_3",
+              "rank": 3,
+              "score": 0.5646490659358743,
+              "work_key": "OL37863995W",
+              "title": "Knight Owl and Early Bird",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL37863995W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL37863995W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_4",
+              "rank": 4,
+              "score": 0.5501305219147041,
+              "work_key": "OL43911983W",
+              "title": "Ashara",
+              "explanation": "Because you chose Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL43911983W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL43911983W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_5",
+              "rank": 5,
+              "score": 0.5267471691075559,
+              "work_key": "OL26661597W",
+              "title": "Punky Aloha",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL26661597W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL26661597W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_6",
+              "rank": 6,
+              "score": 0.5032422397117675,
+              "work_key": "OL45094235W",
+              "title": "me, myself & ai",
+              "explanation": "Because you chose The Wise Owl and Sounds Fake but Okay: connected to Sounds Fake but Okay through Count Your Lucky Stars.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL28805669W",
+                  "via": "OL24541907W",
+                  "path": "p1",
+                  "hint": "connected to Sounds Fake but Okay through Count Your Lucky Stars"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL28805669W",
+                  "via": "OL24664402W",
+                  "path": "p2",
+                  "hint": "connected to Sounds Fake but Okay through Tripping Arcadia"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL28805669W",
+                  "nodes": [
+                    "OL28805669W",
+                    "subject:lgbt",
+                    "OL24541907W",
+                    "subject:queer",
+                    "OL45094235W"
+                  ],
+                  "weight": 1637
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL28805669W",
+                  "nodes": [
+                    "OL28805669W",
+                    "subject:lgbt",
+                    "OL24664402W",
+                    "subject:queer",
+                    "OL45094235W"
+                  ],
+                  "weight": 1637
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_7",
+              "rank": 7,
+              "score": 0.4381932941305708,
+              "work_key": "OL25711252W",
+              "title": "Gawain-Poet and the Fourteenth-Century English Anticlerical Tradition",
+              "explanation": "Because you chose The Wise Owl: shares the subject Patience with The Wise Owl.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL46056339W",
+                  "via": "subject:patience",
+                  "path": "p1",
+                  "hint": "shares the subject Patience with The Wise Owl"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:patience",
+                    "OL25711252W"
+                  ],
+                  "weight": 394
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_8",
+              "rank": 8,
+              "score": 0.43682820598686184,
+              "work_key": "OL45945091W",
+              "title": "PARWARISH",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24465533W",
+                    "subject:adult",
+                    "OL45945091W"
+                  ],
+                  "weight": 1021
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24541907W",
+                    "subject:adult",
+                    "OL45945091W"
+                  ],
+                  "weight": 1021
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_9",
+              "rank": 9,
+              "score": 0.4053601695029903,
+              "work_key": "OL28800064W",
+              "title": "The Hummingbird Killer",
+              "explanation": "Because you chose Sounds Fake but Okay and Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL28800064W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL28800064W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_11_10",
+              "rank": 10,
+              "score": 0.3901585007823099,
+              "work_key": "OL35771299W",
+              "title": "Willow and Bunny",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL35771299W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL35771299W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "run_20261203_12",
+          "algo": "tog",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 3,
+            "D": 2,
+            "M": 10,
+            "temp_prune": 0.4,
+            "temp_rank": 0,
+            "k": 10,
+            "tau": 0.15,
+            "lambda": 0.7
+          },
+          "at": "2026-12-03T15:45:05.482Z",
+          "duration_ms": 3769.39990234375,
+          "steps": [
+            {
+              "i": 1,
+              "cypher": [
+                "UNWIND $frontier AS k\nMATCH (w:Work {key: k})-[r:WRITTEN_BY|HAS_SUBJECT|IN_LIST]->(b)\nRETURN k AS from, type(r) AS rel, b.key AS id, b.label AS label, b.degree AS degree"
+              ],
+              "chosen": [],
+              "pruned": []
+            }
+          ],
+          "recs": []
+        }
+      ]
+    },
+    {
+      "id": "ses_20261203T154718412Z",
+      "at": "2026-12-03T15:47:18.412Z",
+      "mode": "taste",
+      "query": "I would like to read a good mix of sci-fi and fantasy",
+      "seeds": [
+        {
+          "work_key": "OL44218882W",
+          "rank": 1,
+          "w": 0.5
+        },
+        {
+          "work_key": "OL46056339W",
+          "rank": 2,
+          "w": 0.3333333333333333
+        },
+        {
+          "work_key": "OL28805669W",
+          "rank": 3,
+          "w": 0.16666666666666666
+        }
+      ],
+      "runs": [
+        {
+          "id": "run_20261203_13",
+          "algo": "pixie",
+          "graph_version": "ol-2022-2026-v1",
+          "params": {
+            "N": 100000,
+            "alpha": 0.5,
+            "n_p": 500,
+            "n_v": 4,
+            "beta_lang": 0.25,
+            "beta_genre": 0.25,
+            "tau": 0.15,
+            "k": 10,
+            "lambda": 0.7,
+            "rng_seed": 42
+          },
+          "at": "2026-12-03T15:47:18.418Z",
+          "duration_ms": 44.800048828125,
+          "steps": [],
+          "recs": [
+            {
+              "id": "run_20261203_13_1",
+              "rank": 1,
+              "score": 1,
+              "work_key": "OL36849490W",
+              "title": "Nothing to Lose",
+              "explanation": "Because you chose Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL36849490W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL36849490W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_2",
+              "rank": 2,
+              "score": 0.6001382395311491,
+              "work_key": "OL45476066W",
+              "title": "Counting Crows in San Francisco",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:friendship",
+                    "OL21101115W",
+                    "subject:fiction",
+                    "OL45476066W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:friendship",
+                    "OL24739272W",
+                    "subject:fiction",
+                    "OL45476066W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_3",
+              "rank": 3,
+              "score": 0.5646490659358743,
+              "work_key": "OL37863995W",
+              "title": "Knight Owl and Early Bird",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL37863995W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL37863995W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_4",
+              "rank": 4,
+              "score": 0.5501305219147041,
+              "work_key": "OL43911983W",
+              "title": "Ashara",
+              "explanation": "Because you chose Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL43911983W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL43911983W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_5",
+              "rank": 5,
+              "score": 0.5267471691075559,
+              "work_key": "OL26661597W",
+              "title": "Punky Aloha",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL26661597W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL26661597W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_6",
+              "rank": 6,
+              "score": 0.5032422397117675,
+              "work_key": "OL45094235W",
+              "title": "me, myself & ai",
+              "explanation": "Because you chose The Wise Owl and Sounds Fake but Okay: connected to Sounds Fake but Okay through Count Your Lucky Stars.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL28805669W",
+                  "via": "OL24541907W",
+                  "path": "p1",
+                  "hint": "connected to Sounds Fake but Okay through Count Your Lucky Stars"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL28805669W",
+                  "via": "OL24664402W",
+                  "path": "p2",
+                  "hint": "connected to Sounds Fake but Okay through Tripping Arcadia"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL28805669W",
+                  "nodes": [
+                    "OL28805669W",
+                    "subject:lgbt",
+                    "OL24541907W",
+                    "subject:queer",
+                    "OL45094235W"
+                  ],
+                  "weight": 1637
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL28805669W",
+                  "nodes": [
+                    "OL28805669W",
+                    "subject:lgbt",
+                    "OL24664402W",
+                    "subject:queer",
+                    "OL45094235W"
+                  ],
+                  "weight": 1637
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_7",
+              "rank": 7,
+              "score": 0.4381932941305708,
+              "work_key": "OL25711252W",
+              "title": "Gawain-Poet and the Fourteenth-Century English Anticlerical Tradition",
+              "explanation": "Because you chose The Wise Owl: shares the subject Patience with The Wise Owl.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "shared_subject",
+                  "seed": "OL46056339W",
+                  "via": "subject:patience",
+                  "path": "p1",
+                  "hint": "shares the subject Patience with The Wise Owl"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:patience",
+                    "OL25711252W"
+                  ],
+                  "weight": 394
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_8",
+              "rank": 8,
+              "score": 0.43682820598686184,
+              "work_key": "OL45945091W",
+              "title": "PARWARISH",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24541907W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Count Your Lucky Stars"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24465533W",
+                    "subject:adult",
+                    "OL45945091W"
+                  ],
+                  "weight": 1021
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24541907W",
+                    "subject:adult",
+                    "OL45945091W"
+                  ],
+                  "weight": 1021
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_9",
+              "rank": 9,
+              "score": 0.4053601695029903,
+              "work_key": "OL28800064W",
+              "title": "The Hummingbird Killer",
+              "explanation": "Because you chose Sounds Fake but Okay and Immersion: connected to Immersion through How High We Go in the Dark.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL24465533W",
+                  "path": "p1",
+                  "hint": "connected to Immersion through How High We Go in the Dark"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL44218882W",
+                  "via": "OL25319435W",
+                  "path": "p2",
+                  "hint": "connected to Immersion through At the End of Everything"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL24465533W",
+                    "subject:fiction",
+                    "OL28800064W"
+                  ],
+                  "weight": 4337
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL44218882W",
+                  "nodes": [
+                    "OL44218882W",
+                    "subject:dystopia",
+                    "OL25319435W",
+                    "subject:fiction",
+                    "OL28800064W"
+                  ],
+                  "weight": 4337
+                }
+              ]
+            },
+            {
+              "id": "run_20261203_13_10",
+              "rank": 10,
+              "score": 0.3901585007823099,
+              "work_key": "OL35771299W",
+              "title": "Willow and Bunny",
+              "explanation": "Because you chose The Wise Owl: connected to The Wise Owl through House of Sky and Breath.",
+              "explanation_source": "template",
+              "claims": [
+                {
+                  "id": "c1",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL21101115W",
+                  "path": "p1",
+                  "hint": "connected to The Wise Owl through House of Sky and Breath"
+                },
+                {
+                  "id": "c2",
+                  "kind": "indirect",
+                  "seed": "OL46056339W",
+                  "via": "OL24739272W",
+                  "path": "p2",
+                  "hint": "connected to The Wise Owl through Wahala"
+                }
+              ],
+              "paths": [
+                {
+                  "id": "p1",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL21101115W",
+                    "subject:friendship",
+                    "OL35771299W"
+                  ],
+                  "weight": 1441
+                },
+                {
+                  "id": "p2",
+                  "seed": "OL46056339W",
+                  "nodes": [
+                    "OL46056339W",
+                    "subject:fiction",
+                    "OL24739272W",
+                    "subject:friendship",
+                    "OL35771299W"
+                  ],
+                  "weight": 1441
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "feedback": [
+    {
+      "rec_id": "run_20261203_09_1",
+      "value": "like",
+      "at": "2026-12-03T15:43:17.291Z"
+    },
+    {
+      "rec_id": "run_20261203_09_3",
+      "value": "like",
+      "at": "2026-12-03T15:43:21.197Z"
+    },
+    {
+      "rec_id": "run_20261203_05_5",
+      "value": "like",
+      "at": "2026-12-03T15:43:54.965Z"
+    },
+    {
+      "rec_id": "run_20261203_05_3",
+      "value": "dislike",
+      "at": "2026-12-03T15:44:13.407Z"
+    },
+    {
+      "rec_id": "run_20261203_13_1",
+      "value": "dislike",
+      "at": "2026-12-03T15:47:28.111Z"
+    },
+    {
+      "rec_id": "run_20261203_13_3",
+      "value": "dislike",
+      "at": "2026-12-03T15:47:30.279Z"
+    }
+  ]
+}

@@ -153,6 +153,12 @@
 .sb-steps span { height: 3px; background: var(--skeleton); }
 .sb-steps span.on { background: var(--accent); }
 .sb-pool--boxed { border: 1px solid var(--rule); background: var(--paper-raised); border-radius: var(--radius); padding: 0 12px; }
+.sb-cat-filters { display: flex; flex-direction: column; gap: var(--s-3); }
+.sb-cat-filters__group { display: flex; flex-direction: column; gap: 6px; }
+.sb-cat-book { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sb-cat-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sb-cat-langs { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sb-cat-more { display: flex; justify-content: center; }
 
 /* ---------- Shared controls ---------- */
 .sb-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-raised); }
@@ -195,6 +201,14 @@ select.sb-input { padding-right: 32px; }
 .sb-evidence { list-style: none; display: flex; flex-direction: column; }
 .sb-evidence li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px 32px; gap: var(--s-3); align-items: center; min-height: 40px; border-bottom: 1px solid var(--paper-sunken); }
 .sb-evidence__x { width: 32px; height: 32px; border: 0; background: none; color: var(--ink-3); font-size: 18px; }
+
+.sb-explore__examples { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.sb-explore__editor { width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--ink); background: var(--paper-raised); border-radius: var(--radius); font: 400 0.875rem/1.45 var(--font-mono); color: var(--ink); resize: vertical; }
+.sb-explore__meta { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.sb-explore__table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised); }
+.sb-explore__table th, .sb-explore__table td { padding: 8px 12px; font-size: 0.8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sb-explore__table th { white-space: nowrap; }
+.sb-explore__table tbody tr:last-child td { border-bottom: 0; }
 
 /* ---------- States page ---------- */
 .sb-states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px var(--s-5); }

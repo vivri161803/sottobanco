@@ -7,27 +7,99 @@ import { esc, explanationHTML, claimHTML } from "../lib/explain";
 import { getFallbackPixie, getPendingRun, getPixiePartner, getRun, getRunSession, getTogMemory, getTogPartner, getTogSteps, onTogSteps, type PendingRun } from "../app/runController";
 import { runNotebookHTML } from "./togNotebook";
 import { loadingAreaHTML, showsLoading } from "./runLoading";
-import type { TogStepView } from "../app/togSteps";
+import { savedStepViews, type TogStepView } from "../app/togSteps";
 import type { GraphState } from "../lib/graph-state";
 import { pathGraphState } from "../lib/graph-path";
 import { togFallbackNotice } from "../lib/togNotice";
 import { mountGraph } from "../lib/graph-sigma";
 import { createRunGraph } from "./runGraph";
-import { giveFeedback } from "../app/userState";
+import { giveFeedback, userStore } from "../app/userState";
 import type { FeedbackValue } from "../core/userStore";
 import type { FeedbackAction } from "./feedbackActions";
 import { getRunSaveStatus, judgementActionsForRun, saveWarningText } from "../app/runSaveStatus";
-import { bookView, bridgeLabel, cacheBridgeLabels, getBooks } from "../core/labels";
+import { bookView, bridgeLabel, cacheBridgeLabels, getBooks, getBridgeLabels } from "../core/labels";
 import { bridgeType } from "../core/snapshot";
 import type { Recommendation, RunResult } from "../types";
 
-export function mountRun(main: HTMLElement, _params: URLSearchParams, runId?: string) {
+function decodeRunId(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function mountRun(main: HTMLElement, _params: URLSearchParams, rawRunId?: string) {
+  const runId = rawRunId ? decodeRunId(rawRunId) : undefined;
   const result = runId ? getRun(runId) : undefined;
   const pending = result ? undefined : runId ? getPendingRun(runId) : undefined;
-  if (!result && !pending) return mountRunEmpty(main);
   if (showsLoading({ done: Boolean(result) }) && pending) return mountRunPending(main, pending);
   if (result) return mountRunResult(main, result);
-  mountRunEmpty(main);
+  if (!runId) return mountRunEmpty(main);
+  mountRunSaved(main, runId);
+}
+
+function mountRunSaved(main: HTMLElement, runId: string) {
+  const route = location.hash;
+  const current = () => main.isConnected && location.hash === route;
+
+  function renderStatus(body: string) {
+    main.className = "sb-main sb-main--narrow";
+    main.innerHTML = `
+      <header class="sb-screen-head"><span class="sc sb-eyebrow">Run</span><h1 class="t-h1">Opening run</h1></header>
+      ${body}
+      <footer class="colophon"><span class="sc">Colophon</span><span>Catalogue <span class="t-mono">${esc(catalogueStatus().version ?? "—")}</span></span></footer>`;
+  }
+
+  async function load() {
+    renderStatus(`<p class="t-muted" role="status">Loading run…</p>`);
+    try {
+      const store = userStore();
+      const result = await store.runResult(runId);
+      if (!current()) return;
+      if (!result) {
+        mountRunEmpty(main);
+        return;
+      }
+      const pathKeys = [...new Set(result.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes)))];
+      const existing = pathKeys.length ? await store.existingKeys(pathKeys) : new Set<string>();
+      if (!current()) return;
+      const togViews = savedStepViews(result);
+      const bookKeys = [
+        ...new Set([
+          ...result.profile.seeds.map((s) => s.id),
+          ...result.recommendations.map((r) => r.book.id),
+          ...pathKeys.filter((k) => !bridgeType(k)),
+          ...togBooks(togViews),
+        ]),
+      ];
+      const bridgeKeys = [
+        ...new Set([
+          ...pathKeys.filter((k) => bridgeType(k) !== null),
+          ...togViews.flatMap((v) => [...v.chosen, ...v.pruned]).filter((k) => bridgeType(k) !== null),
+        ]),
+      ];
+      await Promise.allSettled([
+        bookKeys.length ? getBooks(bookKeys) : Promise.resolve(),
+        bridgeKeys.length ? getBridgeLabels(bridgeKeys) : Promise.resolve(),
+      ]);
+      if (!current()) return;
+      mountRunResult(main, result, { exists: (key) => existing.has(key), preloaded: true, reopened: true });
+    } catch (error) {
+      if (!current()) return;
+      const message = error instanceof Error ? error.message : String(error);
+      renderStatus(
+        `<div class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__body"><span class="sb-alert__title">This run could not be loaded.</span><span class="sb-alert__text">${esc(message)}</span><span><button type="button" class="sb-btn sb-btn--primary sb-btn--sm" data-action="retry"><span class="sb-icon sb-icon--replay"></span>Try again</button></span></span></div>`,
+      );
+    }
+  }
+
+  main.onclick = (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("[data-action='retry']")) void load();
+  };
+  main.onkeydown = null;
+  void load();
 }
 
 function mountRunEmpty(main: HTMLElement) {
@@ -61,15 +133,7 @@ function togBooks(views: TogStepView[]): string[] {
 function stepViewsOf(result: RunResult): TogStepView[] {
   const live = getTogSteps(result.run.id);
   if (live.length > 0) return live.map((v) => (v.pending ? { ...v, pending: false } : v));
-  if (result.trace.kind !== "tog") return [];
-  let prevFrontier = result.profile.seeds.map((s) => s.id);
-  return result.trace.steps.map((st) => {
-    const bridges = st.chosen.filter((k) => bridgeType(k) !== null);
-    const books = st.chosen.filter((k) => !bridgeType(k));
-    const view: TogStepView = { ...st, frontier: prevFrontier, bridges, books };
-    if (books.length > 0) prevFrontier = books;
-    return view;
-  });
+  return savedStepViews(result);
 }
 
 const nodeLabel = (key: string) => (bridgeType(key) ? bridgeLabel(key) : bookView(key).title);
@@ -96,7 +160,11 @@ function bothTabsHTML(
   </div>`;
 }
 
-function mountRunResult(main: HTMLElement, result: RunResult) {
+function mountRunResult(
+  main: HTMLElement,
+  result: RunResult,
+  options: { exists?: (key: string) => boolean; preloaded?: boolean; reopened?: boolean } = {},
+) {
   const fallbackPixie = result.run.algo === "tog" ? getFallbackPixie(result.run.id) : undefined;
   const notice = togFallbackNotice(result, fallbackPixie);
   const shown = notice && fallbackPixie ? fallbackPixie : result;
@@ -121,15 +189,18 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   const labelOf = (key: string) => (bridgeType(key) ? bridgeLabel(key) : titles.get(key) ?? bookView(key).title);
   const seedIds = shown.profile.seeds.map((s) => s.id);
   const recBooks = shown.recommendations.map((r) => r.book.id);
-  const pathBooks = shown.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes)).filter((k) => !bridgeType(k));
+  const pathNodes = shown.recommendations.flatMap((r) => r.paths.flatMap((p) => p.nodes));
+  const pathBooks = pathNodes.filter((k) => !bridgeType(k));
+  const pathBridges = pathNodes.filter((k) => bridgeType(k) !== null);
   const stepBooks = togBooks(togViews);
+  const stepBridges = togViews.flatMap((v) => [...v.chosen, ...v.pruned]).filter((k) => bridgeType(k) !== null);
   const graph = runGraph(main);
   const route = location.hash;
-  const current = () => location.hash === route;
+  const current = () => main.isConnected && location.hash === route;
 
   const graphState = (): GraphState => {
     const rec = shown.recommendations.find((r) => r.rank === selected) ?? null;
-    return pathGraphState(rec, { seeds: seedIds, claim: rec ? claim : null, label: labelOf });
+    return pathGraphState(rec, { seeds: seedIds, claim: rec ? claim : null, label: labelOf, exists: options.exists });
   };
 
   const feedbackHTML = (r: Recommendation) => {
@@ -189,15 +260,19 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
   const techHTML = () => {
     const trace = result.trace;
     const steps = trace.kind === "pixie"
-      ? `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}`
+      ? options.reopened
+        ? "—"
+        : `${trace.steps_total}${trace.early_stopped ? " (early stop)" : ""}`
       : String(trace.steps.length);
     const params = Object.entries(result.run.params).map(([k, v]) => `${k}=${v}`).join(" ");
     const llmCalls = `${result.run.llm.calls} ${result.run.llm.calls === 1 ? "call" : "calls"}`;
-    const llmText = result.run.algo === "tog"
-      ? `${llmCalls}${result.run.llm.model ? ` · ${result.run.llm.model}` : ""}`
-      : result.run.llm.used
-        ? `${llmCalls} · notes only`
-        : "none";
+    const llmText = options.reopened
+      ? "—"
+      : result.run.algo === "tog"
+        ? `${llmCalls}${result.run.llm.model ? ` · ${result.run.llm.model}` : ""}`
+        : result.run.llm.used
+          ? `${llmCalls} · notes only`
+          : "none";
     const rows: [string, string][] = [["algo", result.run.algo], ["params", params], ["steps", steps], ["duration", `${Math.round(result.run.duration_ms)} ms`], ["LLM", llmText], ["catalogue", result.run.graph_version]];
     return `<details class="sb-tech"><summary class="sc">Technical details</summary><dl class="sb-tech__list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
   };
@@ -221,7 +296,9 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
       : "";
     const belowGraph = runNotebookHTML(result.run.algo, togViews, labelOf, { memory: getTogMemory(result.run.id) });
     const listMeta = shown.run.algo === "tog"
-      ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
+      ? options.reopened
+        ? `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s`
+        : `ToG · ${(shown.run.duration_ms / 1000).toFixed(1)} s · ${shown.run.llm.calls} LLM ${shown.run.llm.calls === 1 ? "call" : "calls"}`
       : `Pixie · ${formatNum(shown.run.duration_ms / 1000)} s · on this device`;
     const colophon = result.run.llm.used || isTog
       ? `Every note points to a real path in the graph — catalogue <span class="t-mono">${esc(result.run.graph_version)}</span>`
@@ -333,9 +410,14 @@ function mountRunResult(main: HTMLElement, result: RunResult) {
     }, () => undefined);
   }
   paint();
-  void getBooks([...seedIds, ...recBooks, ...pathBooks, ...stepBooks]).then(() => {
-    if (current()) paint();
-  });
+  if (!options.preloaded) {
+    void Promise.allSettled([
+      getBooks([...seedIds, ...recBooks, ...pathBooks, ...stepBooks]),
+      getBridgeLabels([...pathBridges, ...stepBridges]),
+    ]).then(() => {
+      if (current()) paint();
+    });
+  }
 }
 
 function openDialogSelector(main: HTMLElement): string | null {
@@ -422,7 +504,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     const slot = main.querySelector<HTMLElement>(".sb-notebook-slot");
     if (!slot) return;
     const reopen = openDialogSelector(slot);
-    slot.innerHTML = runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) });
+    slot.innerHTML = runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) ?? "" });
     reopenDialog(slot, reopen);
   };
   const paint = () => {
@@ -433,7 +515,7 @@ function mountRunPending(main: HTMLElement, pending: PendingRun) {
     const tabs = isBoth
       ? bothTabsHTML(pending.algo, pending.algo === "pixie" ? togPartnerId !== null : hasPixie)
       : "";
-    const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) })}</div>` : "";
+    const belowGraph = pending.algo === "tog" ? `<div class="sb-notebook-slot">${runNotebookHTML(pending.algo, list, nodeLabel, { memory: getTogMemory(pending.id) ?? "" })}</div>` : "";
     const loadingHTML = loadingAreaHTML({
       state: failure ? "failed" : "running",
       reducedMotion: prefersReducedMotion(),

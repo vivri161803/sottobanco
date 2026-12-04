@@ -1,5 +1,6 @@
 import type { Snapshot } from "./snapshot";
 import { clearCatalog, importCatalog, readCatalogVersion, searchText, searchVector, writeCatalogVersion, type Execute, type OnProgress } from "./relateImport";
+import { importUser } from "./relateImportUser";
 import { BACKUP_FILE, BACKUP_TMP_FILE, exportUser, forgetUser, memoryBackupStorage, prepareBackup, relinkUser, type BackupStorage } from "./relateReimport";
 
 export const STORE_LOCKED_MESSAGE = "Sottobanco is already open in another tab. Close it, then reload this page.";
@@ -41,6 +42,7 @@ export function createRelateService(deps: RelateServiceDeps) {
       return { version };
     },
     export: (execute) => exportUser(execute),
+    importUser: (execute, { text }: { text: string }) => importUser(execute, text),
     forget: async (execute) => {
       forgetUser(execute);
       await backupStorage.remove(BACKUP_FILE);
