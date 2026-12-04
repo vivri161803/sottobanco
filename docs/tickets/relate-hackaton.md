@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto dall'autore il 2026-12-04, criteri da approvare)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
