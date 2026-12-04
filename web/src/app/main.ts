@@ -3,6 +3,7 @@
 // #/library, #/history, #/profile, #/settings, #/states (with the shell).
 import { shellHTML, type NavKey } from "./shell";
 import { state } from "./state";
+import { routeFor } from "./startRoute";
 import { catalogueStatus, startCatalogue } from "./catalogue";
 import { loadUser } from "./userState";
 import { mountWelcome, mountUnsupported, isSupportedBrowser } from "../screens/welcome";
@@ -20,8 +21,9 @@ const app = document.getElementById("app")!;
 const FULL_BLEED = new Set(["welcome", "onboarding", "unsupported"]);
 
 function route() {
+  const redirect = routeFor(location.hash, { supported: isSupportedBrowser(), onboarded: state.onboarded });
+  if (redirect) { location.replace(redirect); return; }
   const raw = location.hash.slice(1);
-  if (!raw) { location.replace(isSupportedBrowser() ? (state.onboarded ? "#/new" : "#/welcome") : "#/unsupported"); return; }
   const [path, query = ""] = raw.split("?");
   const parts = path.split("/").filter(Boolean);
   const params = new URLSearchParams(query);
