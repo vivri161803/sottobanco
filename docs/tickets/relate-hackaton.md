@@ -1930,7 +1930,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) il controllo di sola lettura è una lista di parole: non conosce altre istruzioni di scrittura che Relate potesse avere (CALL di procedure, LOAD, ALTER); una protezione vera richiederebbe una connessione in sola lettura nel worker; (2) rifiuta per errore query di lettura con proprietà o alias chiamati `set`, `remove` e simili; (3) aggiornato il commento esistente con l'elenco delle rotte in `main.ts`.
   - Da guardare a mano in Chrome: voce "Explore the graph" nel menu, esempi, Ctrl/Cmd+Enter, tabella con le sessioni demo caricate.
 
-## T68 · README: diagramma del grafo e risultato di ToG   [in-corso]
+## T68 · README: diagramma del grafo e risultato di ToG   [fatto]
 
 Tipo: fetta verticale
 Fonte: Valutazione; README (T52); decisione dell'autore del 4 dicembre (requisito "what connects to what")
@@ -1949,6 +1949,9 @@ Accettazione:
   - caratterizzazione: nessun test nuovo; le parti del README da non cambiare sono già fissate da `build/tests/test_readme.py` e dal confronto delle query di esempio in `web/src/app/explore.test.ts`.
   - test congelati: 6044053 — `build/tests/test_readme_t68.py`
   - esecutore: claude
+  - feat: 83e264a. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) la frase "ToG's citations are valid more often than Pixie's" (0.667 contro 0.582) è chiesta da T68-A2, ma gli intervalli al 95% si sovrappongono e la stessa sezione dice di leggere come reali solo le differenze fuori dagli intervalli: conviene aggiungere "in this sample, though the intervals overlap"; (2) in History "Load demo sessions" compare solo a storico vuoto (nel Profilo sempre); (3) il README scrive "Export my data", il pulsante è "Export my data (JSON)".
+  - Da guardare a mano: il diagramma Mermaid su GitHub (nessun renderer Mermaid in locale).
 
 ## T69 · Sfogliare il catalogo all'onboarding, con filtri per lingua e genere   [todo]
 
