@@ -109,7 +109,8 @@ describe("T69 sfogliare il catalogo", () => {
       expect(html).toContain(String(b.year));
       expect(html).toContain(`data-pick="${k}"`);
     }
-    expect(html).toContain("EN");
+    expect(html).toContain("DE");
+    expect(html).toContain("IT");
     expect(html.indexOf(book(keys[0]).title)).toBeLessThan(html.indexOf(book(keys[1]).title));
   });
 
