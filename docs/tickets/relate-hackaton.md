@@ -1902,7 +1902,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) il testo sotto "This run is not open on this device" dice ancora che i run restano solo in memoria; (2) `existingKeys` dello store non ha un test proprio (A3 è coperto sul filtro del grafo); (3) il passaggio da run inesistente alla schermata vuota e il link dallo storico non hanno test con DOM; (4) per un run riaperto la scheda "Compare" resta disattivata, perché il legame run-sessione è solo in memoria; lo storico non ha un link al confronto, quindi per le sessioni riaperte o importate il confronto Pixie/ToG non è raggiungibile dall'interfaccia.
   - Da guardare a mano in Chrome: dallo storico, dopo un ricaricamento e con le sessioni demo, aprire un run Pixie e uno ToG (taccuino, finestra dei passi, grafo).
 
-## T66 · Esplorare il grafo con Cypher   [todo]
+## T66 · Esplorare il grafo con Cypher   [fatto]
 
 Tipo: fetta verticale
 Fonte: D44; Architettura (un solo worker apre lo store); D11
@@ -1918,7 +1918,17 @@ Accettazione:
 - T66-A4 — Data una query che restituisce più di 200 righe, quando l'utente la esegue, allora vede le prime 200 e una riga che dice che il risultato è stato tagliato.
 - T66-A5 — Date le query di esempio, quando si eseguono su uno store con le sessioni demo (T64), allora ognuna restituisce almeno una riga.
   Fuori scope: query di scrittura; salvare le query; disegnare il risultato come grafo.
-  Registro: —
+  Registro:
+  - base: 58025db
+  - caratterizzazione: nessun test nuovo; servizio Relate e menu già fissati da `relateService.test.ts` e `welcome.test.ts`.
+  - test congelati: 5c10aca — `web/src/app/explore.test.ts` (le query di esempio sono confrontate con i blocchi Cypher del README: se T68 le cambia, va aggiornata anche la lista dell'app)
+  - agy: tentativo 1 avviato
+  - agy: conversation 1342519c-89d3-4afd-b1c7-09da2816520e, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo file di produzione e CSS (`web/src/app/explore.ts`, `web/src/screens/explore.ts`, `shell.ts`, `main.ts`, `styles/app.css`), test congelati intatti, unico commento toccato è l'elenco delle rotte già esistente in `main.ts`, suite verde (741 vitest, build, 183 pytest). Servizio Relate, `protocol.ts` e `relateClient.ts` non sono serviti: si usa la richiesta `query` esistente, con il controllo di sola lettura e il taglio a 200 righe nell'app.
+  - esecutore: agy (tentativi 1)
+  - feat: adfc5ff. Review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
+  - Rilievi MINORE (non corretti): (1) il controllo di sola lettura è una lista di parole: non conosce altre istruzioni di scrittura che Relate potesse avere (CALL di procedure, LOAD, ALTER); una protezione vera richiederebbe una connessione in sola lettura nel worker; (2) rifiuta per errore query di lettura con proprietà o alias chiamati `set`, `remove` e simili; (3) aggiornato il commento esistente con l'elenco delle rotte in `main.ts`.
+  - Da guardare a mano in Chrome: voce "Explore the graph" nel menu, esempi, Ctrl/Cmd+Enter, tabella con le sessioni demo caricate.
 
 ## T68 · README: diagramma del grafo e risultato di ToG   [todo]
 
