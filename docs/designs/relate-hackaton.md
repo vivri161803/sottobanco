@@ -876,6 +876,7 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
 | Embedding al posto di LDA nel pruning | Un solo modello nella build | Ci allontanerebbe dal paper di Pixie, che il progetto segue |
 | Taglio degli archi per similarità (⌈\|E(p)\|^δ⌉ con δ = 0,91, dal paper) | Grafo più vicino al paper | Con 3–10 archi per libro non toglierebbe quasi nulla (stima); decisione dell'autore del 27 novembre |
 | Proxy con tetto di spesa per la chiave LLM | Demo senza chiave dell'utente | Richiede un server; l'app è statica (D14) |
+| Import della libreria da Goodreads o StoryGraph | Partire dalla propria cronologia di lettura reale | Troppo complesso per una demo: riconoscere i libri per titolo e autore senza ISBN nel catalogo, due formati CSV, e il catalogo 2022–2026 ne troverebbe pochi; passo futuro (decisione dell'autore, 4 dicembre) |
 
 ### Fonti
 
@@ -1273,4 +1274,27 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Nel primo passo dell'onboarding, sotto il campo di ricerca, l'app mostra i 10 libri del catalogo con grado più alto (archi verso autori, subject e liste nello snapshot dopo il pruning), dal più collegato. Si calcolano da `graphIndex` o con una query sullo store, senza rete. Un clic aggiunge il libro a quelli scelti, come un risultato di ricerca; un libro già scelto non compare più tra i suggerimenti. Quando la ricerca ha testo, i risultati compaiono come prima e i suggerimenti restano sotto.
   Perché: il catalogo copre solo il 2022–2026 e chi non conosce quei titoli fatica a trovarne tre a memoria; i libri più collegati danno anche a Pixie e ToG più cammini, e un giudice arriva al primo run in pochi clic (decisione dell'autore, 3 dicembre).
   Alternativa scartata: libri scelti a mano e fissati nel codice, che vanno rifatti a ogni nuova versione del catalogo.
+  Difficile da cambiare: no
+
+- **D41: Importare un export.**
+  Dal Profilo, con "Import my data" accanto a "Export my data", l'utente carica un file `sottobanco-export-v1` (lo stesso formato di "Export my data", D13). Sessioni, run, raccomandazioni, prove (`EVIDENCE`), passi di ToG e giudizi si aggiungono al sottografo utente con `MERGE` sugli id, così un file importato due volte non crea doppioni. I libri della libreria del file si aggiungono a quelli presenti; le preferenze del file (lingue, modalità, generi) si ignorano e restano quelle dell'utente. Gli archi verso `Work` e nodi B si ricreano per chiave dove i nodi esistono, come nel reimport (D24); se il file viene da un'altra versione del catalogo, l'app dice quanti libri non ha trovato. Un file non valido non cambia lo store. "Forget everything" cancella anche i dati importati.
+  Perché: rende utili le sessioni registrate (D42) e permette di spostare i propri dati su un altro dispositivo, come promette "Export it to keep a copy or move it" (decisione dell'autore, 4 dicembre).
+  Alternativa scartata: sostituire tutto il sottografo utente con il file, che cancellerebbe le sessioni dell'utente.
+  Difficile da cambiare: sì (scrive nel sottografo utente)
+
+- **D42: Sessioni demo con un clic.**
+  L'app serve una copia di `demo/demo-session.json` sotto `web/public/data/`. Lo storico vuoto mostra "Load demo sessions" accanto a "Go to the counter", e il Profilo ha lo stesso pulsante; il caricamento usa l'import di D41, senza richieste a servizi esterni. Le sessioni demo si mescolano a quelle dell'utente, senza contrassegno.
+  Perché: un giudice senza chiave LLM vede i run di ToG, i loro passi e il confronto con Pixie (decisione dell'autore, 4 dicembre).
+  Alternativa scartata: un proxy con tetto di spesa per far girare ToG senza chiave (vedi Considerati e scartati).
+  Difficile da cambiare: no
+
+- **D43: Riaprire un run salvato.**
+  La pagina di un run si apre anche dopo un ricaricamento e per i run importati: raccomandazioni, spiegazioni, affermazioni e cammini si leggono dai nodi `Rec` (`paths`, `claims`), i passi di ToG dai nodi `Step` (`cypher`, `chosen`, `pruned`). Un libro uscito dal catalogo si mostra col titolo salvato e il grafo disegna solo i nodi che esistono ancora. Il riquadro della memoria di ToG non compare per i run riaperti, perché la memoria non è salvata nel run.
+  Perché: lo storico promette di rivedere grafo e taccuino; senza questa lettura le sessioni demo non mostrano i passi di ToG (decisione dell'autore, 4 dicembre).
+  Difficile da cambiare: no
+
+- **D44: Esplorare il grafo con Cypher.**
+  Una schermata "Explore the graph", nel menu, esegue query Cypher sullo store del browser attraverso il worker di Relate e mostra il risultato in tabella, al massimo 200 righe. Sono di sola lettura: l'app rifiuta, senza eseguirla, una query con `CREATE`, `MERGE`, `SET`, `DELETE`, `REMOVE`, `DROP` o la creazione di un indice. Le query di esempio sono quelle del README ("Exploring the demo store").
+  Perché: il criterio "Relate and connected context" chiede che i giudici esplorino il grafo; lo store in OPFS non si apre da fuori e il `.rl` va scompattato (decisione dell'autore, 4 dicembre).
+  Alternativa scartata: scrittura libera, che potrebbe rompere catalogo, indici e sottografo utente.
   Difficile da cambiare: no

@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04; T62: chiesto e approvato dall'autore il 2026-12-04; T63–T66 e T68: approvati dall'autore il 2026-12-04)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1813,6 +1813,93 @@ Accettazione:
   - Da guardare a mano in Chrome: le finestre dei passi e dell'info si aprono con i pulsanti e si chiudono con "Close" ed Esc.
   - Esito: fatto.
 
+
+## T63 · Importare un export nell'app   [todo]
+
+Tipo: fetta verticale
+Fonte: D41; Memoria delle sessioni; D13 (esporta, dimentica); D24 (ricollegamento per chiave)
+Dipende da: T45, T46
+Codice esistente toccato: `web/src/core/userStore.ts`, `web/src/core/protocol.ts`, `web/src/core/relateService.ts`, `web/src/screens/profile.ts`, `web/src/types.ts`
+Esecutore: claude
+Obiettivo: Dal Profilo, con il pulsante "Import my data" accanto a "Export my data", l'utente carica un file esportato da Sottobanco e ritrova sessioni, run, prove, passi di ToG e giudizi nello storico, nel confronto e nel profilo, sullo stesso dispositivo o su un altro.
+Accettazione:
+
+- T63-A1 — Dato un file `sottobanco-export-v1` della stessa versione del catalogo, quando l'utente lo importa dal Profilo, allora lo storico mostra le sue sessioni, il confronto le legge da Relate e il profilo conta i suoi giudizi, come se le sessioni fossero state fatte qui.
+- T63-A2 — Dato lo stesso file importato due volte, quando si guarda lo storico, allora ogni sessione, run, raccomandazione e giudizio compare una volta sola.
+- T63-A3 — Dato un file che non è un export di Sottobanco (JSON non valido, `format` diverso, campi mancanti), quando l'utente lo importa, allora l'app dice che il file non è valido e lo store non cambia.
+- T63-A4 — Dato un export di un'altra versione del catalogo, quando l'utente lo importa, allora le sessioni entrano lo stesso, gli archi verso libri e nodi B si ricreano per chiave solo dove esistono ancora (come nel reimport, D24) e l'app dice quanti libri non ha trovato.
+- T63-A5 — Dato un import riuscito, quando l'utente preme "Forget everything", allora anche i dati importati spariscono.
+  Fuori scope: importare preferenze e libreria in sostituzione di quelle presenti (vedi Q5); riaprire la pagina di un run importato (T65); file di altri servizi (scartato, vedi Considerati e scartati).
+  Registro: —
+
+## T64 · Sessioni demo con un clic   [todo]
+
+Tipo: fetta verticale
+Fonte: D42; D17 (sessioni demo)
+Dipende da: T63
+Codice esistente toccato: `web/src/screens/history.ts`, `web/src/screens/profile.ts`, `web/public/data/` (copia di `demo/demo-session.json`)
+Esecutore: agy
+Obiettivo: Chi apre la demo senza una chiave LLM vede subito le 8 sessioni registrate, con i run di ToG, i loro passi e il confronto con Pixie, premendo un pulsante.
+Accettazione:
+
+- T64-A1 — Dato uno storico vuoto, quando l'utente lo apre, allora oltre a "Go to the counter" c'è un pulsante "Load demo sessions" con una riga che spiega che sono sessioni registrate dagli autori, ToG compreso.
+- T64-A2 — Dato il pulsante, quando l'utente lo preme, allora l'app carica il file demo servito con l'app (nessuna richiesta a servizi esterni) con lo stesso import di T63, e lo storico mostra le 8 sessioni, 5 delle quali con un run ToG.
+- T64-A3 — Date le sessioni demo già caricate, quando l'utente preme di nuovo il pulsante (dal Profilo), allora non compaiono doppioni.
+- T64-A4 — Dato un caricamento fallito (file non raggiungibile, offline al primo avvio), quando l'utente preme il pulsante, allora vede un messaggio con "Try again" e lo storico resta com'era.
+  Fuori scope: aggiornare il file demo; contrassegnare le sessioni demo come diverse dalle proprie (vedi Q6).
+  Registro: —
+
+## T65 · Riaprire un run salvato   [todo]
+
+Tipo: fetta verticale
+Fonte: D43; Fondamenta comuni › Visualizzazione; D22; storico ("with its graph and the bookseller's notebook to replay"); limite di T48 e T62 (la pagina del run è vuota dopo un ricaricamento)
+Dipende da: T63
+Codice esistente toccato: `web/src/screens/run.ts`, `web/src/app/runController.ts`, `web/src/core/userStore.ts`
+Esecutore: agy
+Obiettivo: Un run dello storico, anche importato o dopo un ricaricamento, si riapre con le raccomandazioni, le spiegazioni, il grafo dei cammini e, per ToG, il taccuino con i passi, letti da Relate.
+Accettazione:
+
+- T65-A1 — Dato un run Pixie salvato e la pagina ricaricata, quando l'utente lo apre dallo storico, allora vede le raccomandazioni in ordine, con spiegazione e affermazioni citate, e selezionandone una il grafo mostra i suoi cammini.
+- T65-A2 — Dato un run ToG salvato, quando l'utente lo apre, allora "The bookseller's notebook" mostra i passi con i libri scelti, e la finestra di ogni passo mostra frontiera, ponti, elementi messi da parte e query Cypher salvati.
+- T65-A3 — Dato un run salvato di cui un libro non è più nel catalogo, quando l'utente lo apre, allora la raccomandazione si vede col titolo salvato e il grafo mostra solo i nodi che esistono ancora.
+- T65-A4 — Dato un id di run che non esiste, quando l'utente apre il suo indirizzo, allora vede ancora "This run is not open on this device".
+  Fuori scope: rieseguire il run; il riquadro della memoria per i run riaperti (la memoria non è salvata nel run).
+  Registro: —
+
+## T66 · Esplorare il grafo con Cypher   [todo]
+
+Tipo: fetta verticale
+Fonte: D44; Architettura (un solo worker apre lo store); D11
+Dipende da: —
+Codice esistente toccato: `web/src/app/shell.ts`, `web/src/app/main.ts` (rotta nuova), `web/src/core/relateService.ts`, `web/src/core/protocol.ts`
+Esecutore: agy
+Obiettivo: Una schermata "Explore the graph" permette di eseguire query Cypher di sola lettura sullo store del browser, con le query di esempio del README già pronte, e mostra il risultato in tabella.
+Accettazione:
+
+- T66-A1 — Dato lo store pronto, quando l'utente apre "Explore the graph", sceglie una query di esempio e la esegue, allora vede le righe in una tabella con i nomi delle colonne e il numero di righe.
+- T66-A2 — Data una query che modifica lo store (CREATE, MERGE, SET, DELETE, REMOVE, DROP, o un indice), quando l'utente la esegue, allora l'app la rifiuta con un messaggio, senza eseguirla, e lo store non cambia.
+- T66-A3 — Data una query con un errore di sintassi, quando l'utente la esegue, allora vede l'errore di Relate e può correggerla.
+- T66-A4 — Data una query che restituisce più di 200 righe, quando l'utente la esegue, allora vede le prime 200 e una riga che dice che il risultato è stato tagliato.
+- T66-A5 — Date le query di esempio, quando si eseguono su uno store con le sessioni demo (T64), allora ognuna restituisce almeno una riga.
+  Fuori scope: query di scrittura; salvare le query; disegnare il risultato come grafo.
+  Registro: —
+
+## T68 · README: diagramma del grafo e risultato di ToG   [todo]
+
+Tipo: fetta verticale
+Fonte: Valutazione; README (T52); decisione dell'autore del 4 dicembre (requisito "what connects to what")
+Dipende da: T63, T64, T65, T66 (il README descrive le funzioni nuove)
+Codice esistente toccato: `README.md`
+Esecutore: claude
+Obiettivo: Il README mostra in un diagramma come si collegano catalogo e sottografo utente, spiega perché ToG non supera la baseline e cita le funzioni nuove.
+Accettazione:
+
+- T68-A1 — Dato il README su GitHub, quando lo si apre, allora un diagramma Mermaid in "Graph model" mostra `Work`, `Author`, `Subject`, `List` con le loro relazioni e il sottografo utente (`User`, `Session`, `Run`, `Rec`, `Step` e gli archi `CANDIDATE`, `HAD`, `SEEDED_BY`, `RAN`, `PRODUCED`, `OF`, `EVIDENCE`, `STEP`, `FEEDBACK`), con gli stessi nomi dello schema.
+- T68-A2 — Dato "Evaluation", quando lo si legge, allora spiega perché ToG non supera la baseline (2 salti con 3 cammini: vede meno candidati di Pixie) e che le sue citazioni sono valide più spesso, senza numeri diversi da quelli della tabella.
+- T68-A3 — Dato "Try it", quando lo si legge, allora cita "Load demo sessions" per vedere ToG senza chiave, "Import my data" e "Explore the graph", con i nomi che compaiono nell'app.
+  Fuori scope: la storia su Devpost e il video (attività dell'autore, Q2).
+  Registro: —
+
 ---
 
 ## Copertura
@@ -1922,6 +2009,10 @@ Accettazione:
 | D38                                       | Orchestrazione di un run                                                                                                                        | T1, T37, T38, T40                                                   |
 | D39                                       | Build per finestre e test della build                                                                                                           | T4, T6, T8, T9                                                      |
 | D40 | Libri suggeriti all'onboarding | T56 |
+| D41, D42 | Importare un export; sessioni demo con un clic | T63, T64 |
+| D43 | Riaprire un run salvato (storico "to replay") | T65 |
+| D44 | Esplorare lo store con Cypher di sola lettura | T66 |
+| Decisione dell'autore del 4 dicembre | Diagramma del grafo e spiegazione di ToG nel README | T68 |
 
 ## Domande aperte
 
@@ -1929,6 +2020,10 @@ Accettazione:
 - Q2 — Risolta (2026-11-27): video demo, topic del repo e invio su Devpost restano fuori dai ticket, come attività manuali dell'autore (nota in T52).
 - Q3 — Risolta (2026-11-27): in T1 la libreria resta in memoria; diventa persistente in T17.
 - Q4 — Risolta (2026-12-03, approvata la proposta; T43-A3 riscritto e D36 aggiornato): T43-A3 chiedeva che il grafo del confronto mostri l'unione dei due vicinati, ma con D22 nuovo il vicinato non si mostra più. Decisione: il grafo del confronto mostra solo i cammini del libro selezionato, quelli di Pixie e quelli di ToG, con gli archi di ToG più sottili e chiari.
+- Q5 — Risolta (2026-12-04, approvata la proposta; D41): un export importato porta anche preferenze (lingue, generi) e libreria. Proposta: le sessioni, i run e i giudizi si aggiungono; i libri della libreria si aggiungono a quelli presenti; le preferenze dell'utente restano le sue e quelle del file si ignorano.
+- Q6 — Risolta (2026-12-04, approvata la proposta; D42): le sessioni demo si mescolano alle proprie nello storico, senza contrassegno; "Forget everything" le toglie con il resto.
+- Q7 — Risolta (2026-12-04: T65 si fa, con esecutore agy; D43): oggi la pagina di un run si apre solo nella sessione del browser in cui è nato. Senza T65 le sessioni demo si vedono nello storico e nel confronto, ma il loro taccuino di ToG no. Proposta: fare T65, perché è ciò che rende utili le sessioni demo.
+- Q8 — Risolta (2026-12-04): decisioni scritte nel design doc come D41–D44. L'import da Goodreads o StoryGraph (T67) è tolto e messo in Considerati e scartati, troppo complesso per una demo.
 
 ## Deviazioni
 
