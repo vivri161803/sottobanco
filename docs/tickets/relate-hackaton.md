@@ -1503,7 +1503,7 @@ Accettazione:
   - Parte manuale fatta dall'autore (2026-12-03): app e `eval.html` aperte insieme in Chrome. Valutazione completa con ToG su 34 liste (Recall@10 [IC 95%]): Pixie 0,406 [0,273; 0,549], ToG 0,156 [0,092; 0,226], baseline 0,175 [0,103; 0,257]; hit rate@10: 0,706, 0,559, 0,500; citazioni valide: Pixie 0,582, ToG 0,667; Pixie senza taglio degli hub 0,415. Le 34 liste sono tutte le liste di test, quindi la tabella principale e le righe "all lists" coincidono. La tabella dell'autore è in `demo/eval.md` (non versionato: va nel README con T52).
   - Esito: fatto.
 
-## T51 · Deploy dell'app [todo]
+## T51 · Deploy dell'app [in-corso]
 
 Tipo: fetta verticale
 Fonte: Vincoli (Concorso, Browser); D4; Rischi (isolamento cross-origin); Piano › Fase 5 (deploy, Uscita)
@@ -1517,7 +1517,8 @@ Accettazione:
 - T51-A2 — Dato l'indirizzo pubblicato, quando l'autore lo apre su Chrome da un profilo pulito, allora l'app importa il catalogo e un run di Pixie funziona. _manuale_
 - T51-A3 — Dato un browser diverso da Chrome, quando apre l'app, allora vede la schermata "unsupported browser" del prototipo.
   Fuori scope: —
-  Registro: —
+  Registro:
+  - base: a683a21
 
 ## T52 · README del progetto [todo]
 
