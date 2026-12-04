@@ -1304,3 +1304,9 @@ Per la demo vince la versione più semplice. Queste varianti restano possibili m
   Perché: il catalogo copre solo il 2022–2026 e mescola lingue, così i suggerimenti mostrano libri in tedesco e in inglese insieme; sfogliando con i filtri l'utente vede cosa c'è e sceglie i libri nella sua lingua (decisione dell'autore, 4 dicembre; Q9–Q11 del file dei ticket).
   Alternativa scartata: togliere i passi 2 e 3 e usare solo i filtri, che perderebbe la scelta tra "Prefer these" e "Only these"; ricerca che ignora i filtri, che mescolerebbe di nuovo le lingue.
   Difficile da cambiare: no
+
+- **D46: Barra di download del modello alla prima ricerca per gusto.**
+  La prima ricerca per gusto scarica il modello che trasforma la frase in un vettore (`Xenova/multilingual-e5-small`, circa 135 MB tra modello e tokenizer) da Hugging Face; il browser lo tiene in cache e le ricerche seguenti partono subito. Mentre "Find starting books" lavora, sotto il campo compare una barra nello stile di quelle del download del catalogo (`sb-phase`), con percentuale e MB scaricati e una riga che dice che succede una volta sola. L'avanzamento arriva dal worker degli algoritmi (evento `encoderProgress`, dal `progress_total` di transformers.js); la barra sparisce a download finito.
+  Perché: al primo uso la ricerca sembrava bloccata per molti secondi senza dire perché (decisione dell'autore, 4 dicembre).
+  Alternativa scartata: servire il modello dall'app o renderla offline con un service worker, più lavoro per un problema che si presenta una volta sola.
+  Difficile da cambiare: no

@@ -11,6 +11,8 @@ import { catalogueStatus } from "../app/catalogue";
 import { coverHTML } from "../lib/cover";
 import { seedWeights, formatNum, MIN_SEEDS, MAX_SEEDS } from "../lib/weights";
 import { esc } from "../lib/explain";
+import type { DownloadProgress } from "../core/encoder";
+import { modelDownloadHTML, modelDownloadPercent, modelDownloadVisible } from "./modelDownload";
 
 const ALGOS: { id: AlgoChoice; name: string; desc: string; meta: string; icons: string[] }[] = [
   { id: "pixie", name: "Pixie", desc: "Explores the catalogue by affinity. Fast, all on your device.", meta: "under a second · nothing leaves", icons: ["pixie"] },
@@ -28,6 +30,7 @@ export function mountCounter(main: HTMLElement) {
   const seeds = () => (s.mode === "taste" ? s.moodSeeds : s.mineSeeds);
   let running = false;
   let finding = false;
+  let modelProgress: DownloadProgress | null = null;
   let runError: string | null = null;
   let poolQuery = "";
   let found: BookView[] = [];
@@ -84,6 +87,7 @@ export function mountCounter(main: HTMLElement) {
         <button class="sb-btn" data-action="find" ${!s.phrase.trim() || finding ? "disabled" : ""}>${finding ? "Finding…" : "Find starting books"}</button></div>
         <span class="t-small t-faint g-inline"><span class="sb-icon sb-icon--16 sb-icon--on-device"></span>Your sentence stays on this device: the search runs here.</span>
       </div>
+      ${finding && modelDownloadVisible(modelProgress) ? modelDownloadHTML(modelProgress) : ""}
       ${list.length ? `<div class="g-between"><h2 class="t-h3" style="font-size:1.5rem">I'd start from these ${WORDS[list.length] ?? list.length}</h2><span class="t-small t-faint">The first one counts most · weights ${w.map((x) => formatNum(x)).join(" · ")}</span></div>
       <div class="sb-seed-grid">${list.map((id, i) => { const b = bookView(id); return `
         <div class="sb-seed"><div class="sb-seed__head">${coverHTML(b, "md")}<span class="sb-seed__pos">${i + 1}</span></div>
@@ -148,9 +152,17 @@ export function mountCounter(main: HTMLElement) {
   const findSeeds = async () => {
     const phrase = s.phrase.trim();
     if (!phrase || finding) return;
-    finding = true; runError = null; render();
+    finding = true; runError = null; modelProgress = null; render();
+    let stopProgress: (() => void) | null = null;
     try {
       const algo = await readyAlgoClient();
+      stopProgress = algo.onEvent((event) => {
+        if (event.type !== "encoderProgress" || !finding) return;
+        const next = event.payload as DownloadProgress;
+        const changed = !modelProgress || modelDownloadPercent(next) !== modelDownloadPercent(modelProgress) || modelDownloadVisible(next) !== modelDownloadVisible(modelProgress);
+        modelProgress = next;
+        if (changed) renderKeepingFocus("#mood");
+      });
       const { seeds: proposed, vector } = await findTasteSeeds(phrase, state.seedsPerSession, {
         relate: relateClient(),
         algo,
@@ -170,7 +182,9 @@ export function mountCounter(main: HTMLElement) {
     } catch (error) {
       runError = error instanceof Error ? error.message : String(error);
     } finally {
+      stopProgress?.();
       finding = false;
+      modelProgress = null;
       render();
     }
   };

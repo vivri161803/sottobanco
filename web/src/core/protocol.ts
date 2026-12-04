@@ -71,7 +71,8 @@ export type AlgoEvent =
   | WorkerEvent<"frontier", { runId: string; hop: number; keys: string[] }>
   | WorkerEvent<"prune", { runId: string; hop: number; bridges: string[]; books: string[]; pruned: string[] }>
   | WorkerEvent<"relateQuery", RelateQueryPayload>
-  | WorkerEvent<"done", { runId: string }>;
+  | WorkerEvent<"done", { runId: string }>
+  | WorkerEvent<"encoderProgress", { loaded: number; total: number }>;
 
 export const isResponse = (data: unknown): data is Response =>
   typeof data === "object" && data !== null && "id" in data && "ok" in data;
