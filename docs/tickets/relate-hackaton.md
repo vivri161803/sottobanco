@@ -1,7 +1,7 @@
 # Ticket — Relate Hackathon: book recommender su grafo (Sottobanco)
 
 Design doc: docs/designs/relate-hackaton.md (commit e2ada5f)
-Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, criteri scritti dal master senza revisione dell'autore, da rivedere al ritorno)
+Criteri approvati: sì (2026-11-27; T53–T56 e Q4: 2026-12-03; T57–T61: patch prima del deploy chieste dall'autore il 2026-12-03, approvate dall'autore il 2026-12-04)
 Comando test: `cd web && npm test && npm run build && cd ../build && uv run pytest`
 Branch: feat/relate-hackaton
 
@@ -1418,7 +1418,7 @@ Accettazione:
   - sha finale: 819f71a
   - MINORE: i subject ricorrenti si contano solo sui consigli piaciuti (scelta d'implementazione, il design dice solo "subject ricorrenti"); la query dei subject duplica quella del profilo (`EVIDENCE_QUERIES`); nel riassunto titoli separati da ", " e sezioni da "; " (un titolo con virgole è ambiguo per l'LLM); cablaggio in `runController`, protocollo e worker senza test (serve un Worker); che la valutazione di ToG non passi la memoria va garantito in T50.
 
-## T48 · Il prototipo senza dati finti [attesa-umano]
+## T48 · Il prototipo senza dati finti [fatto]
 
 Tipo: fetta verticale
 Fonte: Struttura del repo (`data/mock.ts`…, `graph-svg.ts`); D30 (Quando si spostano); Piano › Fase 4 (Uscita)
@@ -1443,6 +1443,8 @@ Accettazione:
   - review: correttezza OK, conformità OK, nessun BLOCCANTE o IMPORTANTE.
   - MINORE: `mountRun` tiene il parametro `_params` che non usa più; nello stato vuoto del run il titolo e il sottotitolo dicono quasi la stessa cosa ("This run is no longer open" / "This run is not open on this device").
   - In attesa dell'autore (parte manuale, A3): aprire `gallery.html` e `#/states` con `npm run dev` e controllare che i componenti si vedano come prima.
+  - Parte manuale fatta dall'autore (2026-12-04): galleria e pagina degli stati controllate, i componenti si vedono come prima.
+  - Esito: fatto.
 
 ## T49 · Store `.rl` con le sessioni demo [fatto]
 
