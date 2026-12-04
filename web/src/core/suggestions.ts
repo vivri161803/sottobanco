@@ -1,4 +1,5 @@
 import { GENRES, langName } from "../data/genres";
+import type { BookView } from "./labels";
 
 export const SUGGESTED_BOOKS = 10;
 
@@ -17,6 +18,18 @@ export interface CatalogueFilters {
 export interface CataloguePage {
   keys: string[];
   total: number;
+}
+
+export type BookSearch = (text: string, k: number) => Promise<BookView[]>;
+
+export interface FilteredSearch {
+  books: BookView[];
+  unfilteredFound: boolean;
+}
+
+export interface ChosenPreferences {
+  languages: string[];
+  genres: string[];
 }
 
 const TOP_CONNECTED_WORKS =
@@ -104,4 +117,42 @@ export async function browseCatalogue(
     { ...params, offset: start, limit: max },
   );
   return { keys: pageRows.map((row) => String(row.key)), total };
+}
+
+function hasActiveFilters(filters: CatalogueFilters): boolean {
+  return filters.languages.length > 0 || filters.genres.length > 0;
+}
+
+function matchesFilters(book: BookView, filters: CatalogueFilters): boolean {
+  const langOk = !filters.languages.length || book.languages.some((l) => filters.languages.includes(l));
+  const genreOk = !filters.genres.length || filters.genres.includes(book.genre);
+  return langOk && genreOk;
+}
+
+export async function searchCatalogue(
+  search: BookSearch,
+  text: string,
+  filters: CatalogueFilters,
+  k = 8,
+): Promise<FilteredSearch> {
+  const max = Math.max(0, Math.floor(k));
+  if (!text.trim() || max === 0) {
+    return { books: [], unfilteredFound: false };
+  }
+  const active = hasActiveFilters(filters);
+  const fetchLimit = active ? Math.max(max * 10, 80) : max;
+  const hits = await search(text, fetchLimit);
+  const unfilteredFound = hits.length > 0;
+  const books = active ? hits.filter((b) => matchesFilters(b, filters)).slice(0, max) : hits.slice(0, max);
+  return { books, unfilteredFound };
+}
+
+export function prefilledPreferences(
+  filters: CatalogueFilters,
+  chosen: ChosenPreferences,
+): ChosenPreferences {
+  return {
+    languages: chosen.languages.length ? [...chosen.languages] : [...filters.languages],
+    genres: chosen.genres.length ? [...chosen.genres] : [...filters.genres],
+  };
 }

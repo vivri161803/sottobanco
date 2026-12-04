@@ -1985,7 +1985,7 @@ Accettazione:
   - Rilievi MINORE (non corretti): (1) se "Show more" fallisce, l'avviso prende il posto della lista già vista e non c'è un pulsante per riprovare (si riprova cambiando un filtro); (2) dopo un clic su un filtro, finché la query non risponde, la riga del conteggio mostra per un attimo i filtri nuovi con il totale vecchio; (3) l'offset di "Show more" conta i libri caricati, non le chiavi chieste (diverso solo se `getBooks` perdesse un libro); (4) `SUGGESTED_BOOKS`, `topConnectedWorks` e `visibleSuggestions` restano solo per i test di T56; (5) il collegamento dei clic nell'onboarding non ha test con DOM.
   - Da guardare a mano in Chrome: filtri, "Show more", "Clear filters", "Added" e "Next" con tre libri, anche offline dopo il primo avvio.
 
-## T70 · Ricerca con i filtri e preferenze precompilate   [todo]
+## T70 · Ricerca con i filtri e preferenze precompilate   [in-corso]
 
 Tipo: fetta verticale
 Fonte: D45; Memoria delle sessioni (punto 1: lingue, modalità e generi); Q9, Q10
@@ -2000,7 +2000,15 @@ Accettazione:
 - T70-A3 — Date delle lingue attive nei filtri e nessuna lingua scelta prima, quando l'utente arriva al passo 2, allora quelle lingue sono già selezionate e può cambiarle; lo stesso vale per i generi al passo 3.
 - T70-A4 — Dato un utente che torna al passo 1 e cambia i filtri dopo aver già scelto lingue o generi nei passi 2 e 3, quando avanza di nuovo, allora le scelte fatte nei passi 2 e 3 restano le sue.
   Fuori scope: togliere i passi 2 e 3; filtri nella ricerca della modalità "dai miei libri".
-  Registro: —
+  Registro:
+  - base: 6766b92
+  - caratterizzazione: nessun test nuovo; la ricerca (`searchBooks`) e i passi 2 e 3 dell'onboarding non hanno test con DOM, e i loro comportamenti da cambiare sono proprio quelli dei criteri; restano verdi i test esistenti di onboarding e suggerimenti.
+  - test congelati: 1261512 — `web/src/core/suggestions.search.test.ts`
+  - nota: lingue e generi hanno valori iniziali non vuoti (`eng`; `literary`, `scifi`, `poetry` in `state.ts`), quindi "nessuna scelta fatta" si riconosce con un segno nell'onboarding (l'utente ha già cambiato o confermato il passo), non da liste vuote.
+  - agy: tentativo 1 avviato
+  - agy: conversation 14f6c3b5-839e-42ce-b756-32ec28d2ae53, status SUCCESS, esito FATTO
+  - verifica: HEAD invariato, solo `suggestions.ts`, `catalogueBrowser.ts`, `onboarding.ts`; `labels.ts` non è servito; test congelati intatti, nessun commento, suite verde. La ricerca ora mostra fino a 8 risultati (prima 5), come chiede T70-A1.
+  - esecutore: agy (tentativi 1)
 
 ---
 

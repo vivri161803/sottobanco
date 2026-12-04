@@ -4,8 +4,16 @@ import type { LlmSettings } from "../core/llm";
 import { finishOnboarding } from "../app/userState";
 import { bookView, getBooks, searchBooks, type BookView } from "../core/labels";
 import { relateClient } from "../core/relateClient";
-import { browseCatalogue, canContinue, toggleFilter, type CatalogueFilters } from "../core/suggestions";
-import { catalogueFiltersHTML, catalogueSectionHTML } from "./catalogueBrowser";
+import {
+  browseCatalogue,
+  canContinue,
+  prefilledPreferences,
+  searchCatalogue,
+  toggleFilter,
+  type CatalogueFilters,
+  type FilteredSearch,
+} from "../core/suggestions";
+import { catalogueFiltersHTML, catalogueSectionHTML, searchAllNoteHTML } from "./catalogueBrowser";
 import { GENRES, languageOptions } from "../data/genres";
 import type { GenreId } from "../types";
 import { coverHTML } from "../lib/cover";
@@ -51,11 +59,17 @@ export function buildOnboardingLlmSettings(provider: Provider, fields: Onboardin
 
 export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   const PAGE_SIZE = 20;
+  const EMPTY_FILTERS: CatalogueFilters = { languages: [], genres: [] };
+  const initialLanguages = [...state.languages];
+  const initialGenres = [...state.genres];
   let step = Math.min(4, Math.max(1, Number(params.get("step") ?? 1)));
   let query = "";
   let picked = [...state.library];
-  let results: BookView[] = [];
+  let searchResult: FilteredSearch = { books: [], unfilteredFound: false };
+  let searchFilters: CatalogueFilters = EMPTY_FILTERS;
   let filters: CatalogueFilters = { languages: [], genres: [] };
+  let languagesChosen = false;
+  let genresChosen = false;
   let catalogueBooks: BookView[] = [];
   let catalogueTotal = 0;
   let catalogueLoaded = false;
@@ -74,9 +88,10 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
 
   function stepHTML() {
     if (step === 1) {
-      const hasSearch = results.length > 0 || query.trim().length > 0;
-      const searchList = hasSearch
-        ? `<ul class="sb-pool sb-pool--boxed">${results.map(bookRow).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>`
+      const hasSearch = searchResult.books.length > 0 || query.trim().length > 0;
+      const searchNote = hasSearch ? searchAllNoteHTML(searchResult, searchFilters) : "";
+      const searchList = hasSearch && (searchResult.books.length > 0 || !searchNote)
+        ? `<ul class="sb-pool sb-pool--boxed">${searchResult.books.map(bookRow).join("") || `<li class="t-muted" style="display:block">Nothing matches «${esc(query)}». Try the author's surname.</li>`}</ul>`
         : "";
       const catalogueBody = catalogueError
         ? `<p class="sb-alert sb-alert--error" role="alert"><span class="sb-alert__text">Could not load the catalogue: ${esc(catalogueError)}</span></p>`
@@ -88,6 +103,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       <div class="sb-onb__intro"><h1 class="t-h1">Your books</h1><p class="t-muted">Pick at least three books from recent years that you liked. They go into your library, and you'll use them to start from your own books.</p></div>
       <div class="sb-field"><label class="sb-field__label" for="onb-q">Search by title or author</label><input id="onb-q" class="sb-input" value="${esc(query)}" autocomplete="off"></div>
       ${searchList}
+      ${searchNote}
       ${catalogueSection}
       <div class="g-between" style="align-items:center"><span class="sb-seed-chips">${picked.map((id) => `<span class="sb-seed-chip" style="--cover-bg:var(--g-${bookView(id).genre})"><span class="sb-seed-chip__swatch"></span><span class="serif">${esc(bookView(id).title)}</span></span>`).join("")}</span>
         <strong role="status" style="color:${canContinue(picked) ? "var(--ink)" : "var(--accent)"}">${picked.length} of at least 3</strong></div>`;
@@ -126,17 +142,40 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     </div>`;
   }
 
+  const applyFilters = (next: CatalogueFilters) => {
+    filters = next;
+    renderKeepingFocus();
+    void loadCatalogue(false);
+    if (query.trim()) void search(false);
+  };
+
   main.onclick = (e) => {
     const t = e.target as HTMLElement;
-    const nav = t.closest<HTMLElement>("[data-nav]")?.dataset.nav; if (nav) { step += Number(nav); return render(); }
+    const nav = t.closest<HTMLElement>("[data-nav]")?.dataset.nav;
+    if (nav) {
+      const delta = Number(nav);
+      if (delta > 0 && step === 2) languagesChosen = true;
+      if (delta > 0 && step === 3) genresChosen = true;
+      step += delta;
+      if (step === 2 && !languagesChosen) {
+        const prefilled = prefilledPreferences(filters, { languages: [], genres: state.genres }).languages;
+        state.languages = prefilled.length ? prefilled : [...initialLanguages];
+      }
+      if (step === 3 && !genresChosen) {
+        const prefilled = prefilledPreferences(filters, { languages: state.languages, genres: [] }).genres as GenreId[];
+        state.genres = prefilled.length ? prefilled : [...initialGenres];
+      }
+      return render();
+    }
     const pick = t.closest<HTMLElement>("[data-pick]")?.dataset.pick; if (pick) { picked = picked.includes(pick) ? picked.filter((x) => x !== pick) : [...picked, pick]; return render(); }
-    const catLang = t.closest<HTMLElement>("[data-cat-lang]")?.dataset.catLang; if (catLang) { filters = toggleFilter(filters, "languages", catLang); renderKeepingFocus(); void loadCatalogue(false); return; }
-    const catGenre = t.closest<HTMLElement>("[data-cat-genre]")?.dataset.catGenre; if (catGenre) { filters = toggleFilter(filters, "genres", catGenre); renderKeepingFocus(); void loadCatalogue(false); return; }
-    if (t.closest("[data-cat-clear]")) { filters = { languages: [], genres: [] }; renderKeepingFocus(); void loadCatalogue(false); return; }
+    const catLang = t.closest<HTMLElement>("[data-cat-lang]")?.dataset.catLang; if (catLang) { applyFilters(toggleFilter(filters, "languages", catLang)); return; }
+    const catGenre = t.closest<HTMLElement>("[data-cat-genre]")?.dataset.catGenre; if (catGenre) { applyFilters(toggleFilter(filters, "genres", catGenre)); return; }
+    if (t.closest("[data-cat-clear]")) { applyFilters({ languages: [], genres: [] }); return; }
+    if (t.closest("[data-search-all]")) { void search(true); return; }
     if (t.closest("[data-cat-more]")) { void loadCatalogue(true); return; }
-    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; return render(); }
-    const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; return render(); }
-    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; return render(); }
+    const lang = t.closest<HTMLElement>("[data-lang]")?.dataset.lang; if (lang) { state.languages = state.languages.includes(lang) ? state.languages.filter((x) => x !== lang) : [...state.languages, lang]; languagesChosen = true; return render(); }
+    const strict = t.closest<HTMLElement>("[data-strict]")?.dataset.strict; if (strict) { state.languagesStrict = strict === "1"; languagesChosen = true; return render(); }
+    const g = t.closest<HTMLElement>("[data-genre]")?.dataset.genre as GenreId | undefined; if (g) { state.genres = state.genres.includes(g) ? state.genres.filter((x) => x !== g) : [...state.genres, g]; genresChosen = true; return render(); }
     const llm = t.closest<HTMLElement>("[data-llm]")?.dataset.llm as Provider | undefined; if (llm) { if (llm !== choice) llmFields.key = ""; choice = llm; return render(); }
     if (t.closest("[data-action='finish']")) void finish();
   };
@@ -164,11 +203,18 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
   const wasConnected = main.isConnected;
   let active = true;
   const isMounted = () => active && (!wasConnected || main.isConnected);
-  const search = async () => {
+  const search = async (ignoreFilters = false) => {
     const seq = ++searchSeq;
-    const found = query.trim() ? await searchBooks(query, 5).catch(() => []) : [];
+    const text = query.trim();
+    const activeFilters: CatalogueFilters = ignoreFilters
+      ? EMPTY_FILTERS
+      : { languages: [...filters.languages], genres: [...filters.genres] };
+    const found = text
+      ? await searchCatalogue(searchBooks, text, activeFilters).catch(() => ({ books: [], unfilteredFound: false }))
+      : { books: [], unfilteredFound: false };
     if (seq !== searchSeq) return;
-    results = found;
+    searchResult = found;
+    searchFilters = activeFilters;
     if (isMounted() && step === 1) renderKeepingFocus();
   };
   let catalogueLoading = false;
@@ -246,7 +292,7 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
       if (seq === catalogueSeq) catalogueLoading = false;
     }
   };
-  const scheduleSearch = debounce(() => { void search(); }, 200);
+  const scheduleSearch = debounce(() => { void search(false); }, 200);
   main.oninput = (e) => {
     const t = e.target as HTMLInputElement;
     const llmField = ({ "onb-url": "url", "onb-key": "key", "onb-model": "model" } as const)[t.id as "onb-url" | "onb-key" | "onb-model"];
@@ -263,7 +309,8 @@ export function mountOnboarding(main: HTMLElement, params: URLSearchParams) {
     query = t.value;
     if (!query.trim()) {
       searchSeq++;
-      results = [];
+      searchResult = { books: [], unfilteredFound: false };
+      searchFilters = EMPTY_FILTERS;
       renderKeepingFocus();
       return;
     }

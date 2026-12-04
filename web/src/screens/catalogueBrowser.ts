@@ -1,5 +1,5 @@
 import type { BookView } from "../core/labels";
-import { catalogueCountLine, type CatalogueFilters } from "../core/suggestions";
+import { catalogueCountLine, type CatalogueFilters, type FilteredSearch } from "../core/suggestions";
 import { GENRES, LANGS, langLabel } from "../data/genres";
 import { coverHTML } from "../lib/cover";
 import { esc } from "../lib/explain";
@@ -51,4 +51,10 @@ export function catalogueSectionHTML({ books, total, filters, picked }: Catalogu
     ? `<div class="sb-cat-more"><button type="button" class="sb-btn sb-btn--quiet" data-cat-more>Show more</button></div>`
     : "";
   return `<div class="g-col">${countLine}<ul class="sb-pool sb-pool--boxed" aria-label="Catalogue">${rows}</ul>${more}</div>`;
+}
+
+export function searchAllNoteHTML(result: FilteredSearch, filters: CatalogueFilters): string {
+  const hasFilters = filters.languages.length > 0 || filters.genres.length > 0;
+  if (result.books.length > 0 || !result.unfilteredFound || !hasFilters) return "";
+  return `<div class="sb-empty" role="status"><p class="t-body">No matches with these filters, though there are results in other languages or genres.</p><button type="button" class="sb-btn sb-btn--sm" data-search-all>Search all languages and genres</button></div>`;
 }
