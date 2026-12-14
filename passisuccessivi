@@ -1,0 +1,3 @@
+1. /to-tickets docs/designs/relate-hackaton.md
+2. /implement docs/designs/relate-hackaton.md
+3. "Non mi piace" annullabile (T42): oggi è definitivo; per annullarlo registrare in D13 un nuovo feedback (es. value "undo") senza cancellare l'arco, e far contare solo l'ultimo feedback per consiglio.
